@@ -12,11 +12,13 @@ import { quantityMillis } from "@/modules/pricing/order-markup";
 import { writeAudit } from "@/modules/audit/service";
 import { ApiError } from "@/server/api-error";
 import { getStorage } from "@/server/storage";
+import { assertProjectOwner } from "./projects";
 import { validateListFile } from "./files";
 
 const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const inputSchema = z.object({
   submissionKey: z.string().uuid(),
+  projectId: z.uuid().optional(),
   autoPrepare: z.boolean().default(false),
   accessToken: z
     .string()
@@ -80,6 +82,7 @@ export async function submitProcurementRequest(
     contactPhone: normalizePhone(data.contactPhone),
     contactEmail: data.contactEmail?.trim() || null,
     note: data.note || null,
+    ...(data.projectId ? { projectId: data.projectId } : {}),
     lines,
   };
   const digest = hash(
@@ -121,6 +124,7 @@ export async function submitProcurementRequest(
           accessToken: existing.guestTokenHash ? data.accessToken : undefined,
         };
       }
+      await assertProjectOwner(tx, data.projectId, customerId);
       const [record] = await tx
         .insert(procurementRequests)
         .values({

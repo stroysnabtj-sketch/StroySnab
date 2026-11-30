@@ -1,3 +1,4 @@
+import { listProjects } from "@/modules/procurement/projects";
 import { configuredDocumentProvider } from "@/modules/procurement/document-provider-settings";
 import { eq } from "drizzle-orm";
 import { SiteHeader } from "@/components/site-header";
@@ -34,6 +35,7 @@ export default async function Page() {
           <h1>Новая заявка</h1>
         </header>
         <ProcurementRequestForm
+          projects={await listProjects(user.id)}
           autoPreparation={Boolean(await configuredDocumentProvider())}
           contactName={customer?.fullName ?? ""}
           contactPhone={user.phone ?? ""}

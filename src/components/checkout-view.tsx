@@ -1,4 +1,5 @@
 "use client";
+import { ProjectSelect, type ProjectOption } from "@/components/project-select";
 import { useLocale } from "@/i18n/provider";
 import { AddressFields } from "./address-fields";
 import type { MapPoint } from "./address-map";
@@ -35,8 +36,10 @@ type Quote = {
 export function CheckoutView({
   initialCart,
   currentUser,
+  projects = [],
 }: {
   initialCart: { id: string | null; items: CartItem[]; totalDirams: string };
+  projects?: ProjectOption[];
   currentUser?: { phone?: string; email?: string; fullName?: string };
 }) {
   const { tr } = useLocale();
@@ -86,7 +89,7 @@ export function CheckoutView({
       active = false;
     };
   }, [fulfillment, quoteRefresh, tr]);
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !quote || quoteLoading) return;
     if (
@@ -107,6 +110,7 @@ export function CheckoutView({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idempotencyKey: key.current,
+          projectId: new FormData(event.currentTarget).get("projectId") || undefined,
           expectedTotalDirams: quote.totalDirams,
           customerName,
           customerPhone,
@@ -164,6 +168,7 @@ export function CheckoutView({
       <div className="checkout-grid">
         <div className="checkout-main">
           <section className="checkout-section">
+            <ProjectSelect projects={projects} />
             <h2 className={styles.sectionTitle}>{tr("Получение заказа")}</h2>
             <fieldset className={styles.choices}>
               <legend className="sr-only">{tr("Способ получения")}</legend>

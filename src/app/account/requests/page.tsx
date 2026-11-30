@@ -5,6 +5,8 @@ import { CustomerWorkspace } from "@/components/customer-workspace";
 import { CustomerRequestList } from "@/components/customer-request-list";
 import { customerRequestRows } from "./data";
 import { CustomSelect } from "@/components/custom-select";
+import { listProjects } from "@/modules/procurement/projects";
+import { ProjectSelect } from "@/components/project-select";
 import styles from "@/components/account.module.css";
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Мои заявки — Stroysnab.tj" };
@@ -12,7 +14,7 @@ export const metadata = { title: "Мои заявки — Stroysnab.tj" };
 export default async function AccountRequestsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; status?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; status?: string; projectId?: string }>;
 }) {
   const tr = await getTranslator();
   const user = await requirePageUser(["CUSTOMER"], "/account/requests");
@@ -21,7 +23,9 @@ export default async function AccountRequestsPage({
   const status = ["active", "offered", "closed"].includes(params.status ?? "")
     ? params.status!
     : "";
-  const rows = (await customerRequestRows(user)).filter(
+  const projects = await listProjects(user.id);
+  const projectId = projects.find(({ id }) => id === params.projectId)?.id;
+  const rows = (await customerRequestRows(user, projectId)).filter(
     (item) =>
       (!status || item.group === status) &&
       (!query ||
@@ -36,7 +40,7 @@ export default async function AccountRequestsPage({
     Math.max(1, Number.isSafeInteger(requestedPage) ? requestedPage : 1),
   );
   const href = (nextPage: number) =>
-    `/account/requests?${new URLSearchParams({ q: query, status, page: String(nextPage) })}`;
+    `/account/requests?${new URLSearchParams({ q: query, status, page: String(nextPage), ...(projectId ? { projectId } : {}) })}`;
   return (
     <CustomerWorkspace
       title={tr("Заявки")}
@@ -47,7 +51,10 @@ export default async function AccountRequestsPage({
         </Link>
       }
     >
-      <form className={styles.requestFilters} action="/account/requests">
+      <form
+        className={`${styles.requestFilters} ${projects.length ? styles.requestProjectFilters : ""}`}
+        action="/account/requests"
+      >
         <label className="field">
           <span className="field-label">Поиск</span>
           <input
@@ -67,6 +74,7 @@ export default async function AccountRequestsPage({
             <option value="closed">Завершены</option>
           </CustomSelect>
         </label>
+        <ProjectSelect projects={projects} selected={projectId} filter />
         <button className="button button-secondary">Найти</button>
       </form>
       <p className={styles.resultCount}>Найдено: {rows.length}</p>

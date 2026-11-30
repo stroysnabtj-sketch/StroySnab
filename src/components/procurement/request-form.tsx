@@ -1,4 +1,5 @@
 "use client";
+import { ProjectSelect, type ProjectOption } from "@/components/project-select";
 import { useLocale } from "@/i18n/provider";
 
 import { useRef, useState, type FormEvent } from "react";
@@ -17,10 +18,12 @@ export function ProcurementRequestForm({
   contactPhone = "",
   contactEmail = "",
   autoPreparation = false,
+  projects = [],
 }: {
   contactName?: string;
   contactPhone?: string;
   contactEmail?: string;
+  projects?: ProjectOption[];
   autoPreparation?: boolean;
 }) {
   const { tr } = useLocale();
@@ -55,6 +58,7 @@ export function ProcurementRequestForm({
           mode === "file" ? tr("Прикрепите список материалов") : tr("Добавьте материал"),
         );
       const payload = {
+        projectId: form.get("projectId") || undefined,
         contactName: form.get("contactName"),
         contactPhone: form.get("contactPhone"),
         contactEmail: form.get("contactEmail"),
@@ -245,6 +249,7 @@ export function ProcurementRequestForm({
           )}
         </section>
         <section className={`${s.card} ${styles.contact}`}>
+          <ProjectSelect projects={projects} />
           {contactsComplete ? (
             <details>
               <summary>

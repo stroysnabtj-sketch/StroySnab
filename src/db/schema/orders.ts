@@ -1,3 +1,4 @@
+import { constructionProjects } from "./projects";
 import {
   jsonb,
   index,
@@ -17,6 +18,9 @@ export const orders = pgTable(
   {
     id: uuid("id").primaryKey().defaultRandom(),
     orderNumber: text("order_number").notNull().unique(),
+    projectId: uuid("project_id").references(() => constructionProjects.id, {
+      onDelete: "restrict",
+    }),
     customerId: uuid("customer_id").references(() => customers.id, { onDelete: "set null" }),
     guestAccessTokenHash: text("guest_access_token_hash"),
     idempotencyKey: text("idempotency_key").unique(),
@@ -58,6 +62,7 @@ export const orders = pgTable(
   },
   (table) => [
     index("orders_customer_idx").on(table.customerId),
+    index("orders_project_idx").on(table.projectId),
     index("orders_status_idx").on(table.status),
     index("orders_created_idx").on(table.createdAt),
   ],

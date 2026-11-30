@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   UserRound,
+  Building2,
   UsersRound,
   ShoppingBag,
   ClipboardList,
@@ -28,6 +29,7 @@ export function AccountNav({ identity }: { identity?: string }) {
     { href: "/account", label: "Обзор", icon: LayoutDashboard },
     { href: "/account/orders", label: "Заказы", icon: ShoppingBag },
     { href: "/account/requests", label: "Заявки", icon: ClipboardList },
+    { href: "/account/projects", label: "Мои объекты", icon: Building2 },
     { href: "/account/profile", label: "Профиль", icon: UserRound },
   ];
   const secondaryLinks = [

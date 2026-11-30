@@ -36,6 +36,7 @@ import { visibleCategoryIds } from "@/modules/catalog/category-visibility";
 import { writeAudit } from "@/modules/audit/service";
 import { getOrderPaymentSummary } from "@/modules/orders/payment-service";
 import { ApiError } from "@/server/api-error";
+import { assertProjectOwner } from "./projects";
 export const PROCUREMENT_LABELS: Record<string, string> = {
   NEW: "Новая",
   IN_REVIEW: "В работе",
@@ -74,6 +75,7 @@ const line = z.object({
 const money = z.string().regex(/^\d{1,14}$/, "Некорректная сумма в дирам");
 const requestInput = z.object({
   title: z.string().trim().min(2).max(200),
+  projectId: z.uuid().optional(),
   contactName: z.string().trim().min(2).max(120),
   contactPhone: z.string().min(8).max(30),
   contactEmail: z.union([z.string().email().max(254), z.literal("")]).optional(),
@@ -86,6 +88,7 @@ export async function createProcurementRequest(input: unknown, actor: SessionUse
   const token = randomBytes(32).toString("base64url");
   const db = await getDb();
   return db.transaction(async (tx) => {
+    await assertProjectOwner(tx, data.projectId, actor?.role === "CUSTOMER" ? actor.id : null);
     const [record] = await tx
       .insert(procurementRequests)
       .values({
@@ -536,6 +539,7 @@ export async function decideQuotation(
       .values({
         orderNumber: await nextDocNumber(tx, "ORD"),
         customerId: customer?.id ?? null,
+        projectId: r.projectId,
         guestAccessTokenHash: customer ? null : r.guestTokenHash,
         idempotencyKey: `quotation:${q.id}`,
         customerName: r.contactName,
@@ -645,7 +649,7 @@ export async function updateProcurementStatus(id: string, actor: SessionUser, in
 }
 export async function listProcurementRequests(
   actor: SessionUser,
-  params: { q?: string; status?: string; payment?: string; page?: number } = {},
+  params: { q?: string; status?: string; payment?: string; page?: number; projectId?: string } = {},
 ) {
   const manager = procurementManager(actor);
   if (!manager && actor.role !== "CUSTOMER")
@@ -653,6 +657,7 @@ export async function listProcurementRequests(
   const db = await getDb();
   const where = and(
     !manager ? eq(procurementRequests.userId, actor.id) : undefined,
+    params.projectId ? eq(procurementRequests.projectId, params.projectId) : undefined,
     params.status && PROCUREMENT_LABELS[params.status]
       ? eq(procurementRequests.status, params.status)
       : undefined,

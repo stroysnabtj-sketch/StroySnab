@@ -27,10 +27,12 @@ import { nextDocNumber } from "@/modules/system/doc-number";
 import { normalizePhone } from "@/modules/system/phone";
 import { hasPermission, type Role } from "@/modules/rbac/permissions";
 import { verifyGuestOrderLink } from "./guest-link";
+import { assertProjectOwner } from "@/modules/procurement/projects";
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 export const orderInputSchema = z
   .object({
     idempotencyKey: z.string().uuid(),
+    projectId: z.uuid().optional(),
     expectedTotalDirams: z.string().regex(/^\d+$/).optional(),
     customerName: z.string().trim().min(2).max(120),
     customerPhone: z.string().regex(/^\+?[\d ()-]{9,24}$/),
@@ -182,6 +184,7 @@ export async function createOrder(input: OrderInput) {
       .limit(1);
     if (existing)
       return { id: existing.id, orderNumber: existing.orderNumber, status: existing.status };
+    await assertProjectOwner(tx, body.projectId, who.customerId ? input.userId : null);
     const calculated = await quote(tx, who.cart.id);
     const knownWeight = knownCartWeight(calculated.items);
     if (
@@ -223,6 +226,7 @@ export async function createOrder(input: OrderInput) {
       .values({
         orderNumber: await nextDocNumber(tx, "ORD"),
         customerId: who.customerId,
+        projectId: body.projectId,
         guestAccessTokenHash: who.tokenHash,
         idempotencyKey: key,
         customerName: body.customerName,

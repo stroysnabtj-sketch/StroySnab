@@ -5,7 +5,7 @@ import { DataTable, Badge } from "@/components/admin-ui";
 import { requirePagePermission } from "@/modules/auth/page";
 import { getDb } from "@/db";
 import { PAYMENT_LABELS } from "@/modules/orders/payment-service";
-import { orders, orderPayments } from "@/db/schema";
+import { constructionProjects, orders, orderPayments } from "@/db/schema";
 import { formatTJS } from "@/modules/system/money";
 import { formatDateTime } from "@/i18n";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
@@ -45,6 +45,7 @@ export default async function AdminOrders({
         ilike(orders.orderNumber, `%${q}%`),
         ilike(orders.customerName, `%${q}%`),
         ilike(orders.customerPhone, `%${q}%`),
+        ilike(constructionProjects.name, `%${q}%`),
       ),
     );
   if (status) conditions.push(eq(orders.status, status));
@@ -55,6 +56,7 @@ export default async function AdminOrders({
       .select({ value: sql<number>`count(*)::int` })
       .from(orders)
       .leftJoin(totals, eq(totals.orderId, orders.id))
+      .leftJoin(constructionProjects, eq(constructionProjects.id, orders.projectId))
       .where(where),
     db
       .select({ status: orders.status, value: sql<number>`count(*)::int` })
@@ -67,12 +69,14 @@ export default async function AdminOrders({
   const rows = await db
     .select({
       ...getTableColumns(orders),
+      projectName: constructionProjects.name,
       paymentStatus,
       paidDirams: sql<string>`${netPaid}::text`,
       balanceDirams: sql<string>`(${orders.totalDirams}::numeric - ${netPaid})::text`,
     })
     .from(orders)
     .leftJoin(totals, eq(totals.orderId, orders.id))
+    .leftJoin(constructionProjects, eq(constructionProjects.id, orders.projectId))
     .where(where)
     .orderBy(desc(orders.createdAt), desc(orders.id))
     .limit(20)
@@ -109,7 +113,7 @@ export default async function AdminOrders({
           name="q"
           defaultValue={q}
           aria-label="Поиск заказов"
-          placeholder="Номер заказа, получатель или телефон"
+          placeholder="Номер заказа, получатель, телефон или объект"
         />
         <select name="payment" className="input" defaultValue={payment} aria-label="Статус оплаты">
           <option value="">Любая оплата</option>
@@ -139,6 +143,7 @@ export default async function AdminOrders({
               </Link>
               <br />
               <small className="muted">{formatDateTime(order.createdAt)}</small>
+              {order.projectName && <div>{order.projectName}</div>}
             </td>
             <td>
               {order.customerName}
@@ -148,9 +153,7 @@ export default async function AdminOrders({
               </a>
               <br />
               <small className="muted">
-                {order.vehicleType === "PICKUP"
-                  ? "Самовывоз"
-                  : `Доставка · ${order.deliveryCity}`}
+                {order.vehicleType === "PICKUP" ? "Самовывоз" : `Доставка · ${order.deliveryCity}`}
               </small>
             </td>
             <td>

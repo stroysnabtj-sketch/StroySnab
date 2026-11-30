@@ -799,6 +799,17 @@
   align-items: end;
   gap: 12px;
 }
+.requestProjectFilters {
+  grid-template-columns: minmax(0, 1fr) repeat(2, minmax(140px, 200px)) auto;
+}
+.orderProjectFilter {
+  display: grid;
+  grid-template-columns: minmax(0, 280px) auto;
+  justify-content: start;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+}
 .resultCount {
   font-size: 12px;
   color: #53657c;
@@ -958,6 +969,9 @@
     grid-template-columns: minmax(0, 1fr) auto;
   }
   .requestFilters > label:first-child {
+    grid-column: 1 / -1;
+  }
+  .requestProjectFilters > label {
     grid-column: 1 / -1;
   }
   .compactRequest {

@@ -1,3 +1,4 @@
+import { constructionProjects } from "./projects";
 import {
   pgTable,
   numeric,
@@ -19,6 +20,9 @@ export const procurementRequests = pgTable(
     number: text("number").notNull().unique(),
     submissionKey: text("submission_key").unique(),
     submissionDigest: text("submission_digest"),
+    projectId: uuid("project_id").references(() => constructionProjects.id, {
+      onDelete: "restrict",
+    }),
     userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
     guestTokenHash: text("guest_token_hash"),
     title: text("title").notNull(),
@@ -34,6 +38,7 @@ export const procurementRequests = pgTable(
   },
   (t) => [
     index("procurement_owner_idx").on(t.userId),
+    index("procurement_project_idx").on(t.projectId),
     index("procurement_status_idx").on(t.status),
   ],
 );

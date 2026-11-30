@@ -1,3 +1,4 @@
+import { listProjects } from "@/modules/procurement/projects";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -39,6 +40,7 @@ export default async function CheckoutPage() {
       <main className="shell checkout-page-shell">
         {cart.items.length > 0 ? (
           <CheckoutView
+            projects={user?.role === "CUSTOMER" ? await listProjects(user.id) : []}
             initialCart={{ id: cart.id, items: cart.items, totalDirams: cart.totalDirams }}
             currentUser={
               user?.role === "CUSTOMER"

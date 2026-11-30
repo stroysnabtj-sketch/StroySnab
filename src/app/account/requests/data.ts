@@ -13,15 +13,18 @@ const legacyLabels: Record<string, string> = {
 };
 
 // Keep both sources behind their existing ownership checks. Only row data leaves this module.
-export async function customerRequestRows(user: SessionUser): Promise<CustomerRequestRow[]> {
+export async function customerRequestRows(
+  user: SessionUser,
+  projectId?: string,
+): Promise<CustomerRequestRow[]> {
   const [procurement, legacy] = await Promise.all([
-    listProcurementRequests(user),
-    listOwnRequests(user.id, { pageSize: 100 }),
+    listProcurementRequests(user, { projectId }),
+    projectId ? { items: [], total: 0 } : listOwnRequests(user.id, { pageSize: 100 }),
   ]);
   const [procurementRest, legacyRest] = await Promise.all([
     Promise.all(
       Array.from({ length: procurement.pages - 1 }, (_, index) =>
-        listProcurementRequests(user, { page: index + 2 }),
+        listProcurementRequests(user, { page: index + 2, projectId }),
       ),
     ),
     Promise.all(
