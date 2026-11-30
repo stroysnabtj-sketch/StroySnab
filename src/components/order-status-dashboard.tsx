@@ -43,6 +43,7 @@ const UNLOADING_LABELS: Record<string, string> = {
 export type OrderDashboardProps = {
   payment: { status: string; paidDirams: string; balanceDirams: string };
   guestRegistrationHref?: string;
+  claimHref?: string;
   order: {
     id: string;
     orderNumber: string;
@@ -58,6 +59,8 @@ export type OrderDashboardProps = {
     unloadingType: string;
     preferredDeliveryDate?: string | null;
     preferredTimeSlot?: string | null;
+    neededByDate?: string | null;
+    confirmedDeliveryDate?: string | null;
     status: string;
     paymentMethod: string;
     materialsTotalDirams: string;
@@ -94,6 +97,7 @@ export function OrderStatusDashboard({
   order,
   payment,
   guestRegistrationHref,
+  claimHref,
 }: OrderDashboardProps) {
   const { tr } = useLocale();
   const router = useRouter();
@@ -203,6 +207,11 @@ export function OrderStatusDashboard({
         </div>
 
         <div className={styles.actions}>
+          {claimHref && (
+            <Link href={claimHref} className={styles.refreshButton}>
+              {tr("Есть замечание")}
+            </Link>
+          )}
           {guestRegistrationHref && (
             <Link href={guestRegistrationHref} className={styles.refreshButton}>
               {tr("Создать аккаунт")}
@@ -432,6 +441,26 @@ export function OrderStatusDashboard({
                 </div>
               </div>
             ) : null}
+            {!isPickup && (order.neededByDate || order.confirmedDeliveryDate) && (
+              <div className={styles.vehicleDetailsGrid}>
+                {order.neededByDate && (
+                  <div className={styles.infoTile}>
+                    <span className={styles.infoTileLabel}>{tr("Нужно к дате")}</span>
+                    <span className={styles.infoTileValue}>
+                      {deliveryDateLabel(order.neededByDate)}
+                    </span>
+                  </div>
+                )}
+                <div className={styles.infoTile}>
+                  <span className={styles.infoTileLabel}>{tr("Подтверждённая дата доставки")}</span>
+                  <span className={styles.infoTileValue}>
+                    {order.confirmedDeliveryDate
+                      ? deliveryDateLabel(order.confirmedDeliveryDate)
+                      : tr("Дата не подтверждена")}
+                  </span>
+                </div>
+              </div>
+            )}
           </section>
 
           {/* Destination & Contacts Card */}

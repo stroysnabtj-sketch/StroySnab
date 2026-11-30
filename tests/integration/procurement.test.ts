@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { addTestOffer } from "../fixtures/test-offer";
 import { getDb } from "@/db";
 import { users, supplierOffers, orders, orderItems } from "@/db/schema";
 import {
@@ -10,6 +11,7 @@ import {
 } from "@/modules/procurement/service";
 import { recordOrderPayment, getOrderPaymentSummary } from "@/modules/orders/payment-service";
 import type { SessionUser } from "@/modules/auth/session";
+import { deliveryToday } from "@/modules/delivery/preferences";
 
 it("turns a private multi-line request into a quoted order once, reserves its offer, and accounts payments/refunds", async () => {
   const db = await getDb();
@@ -31,11 +33,7 @@ it("turns a private multi-line request into a quoted order once, reserves its of
     customer,
   );
   await expect(getProcurementRequest(request.id, null)).rejects.toThrow();
-  const [offer] = await db
-    .select()
-    .from(supplierOffers)
-    .where(sql`stock_qty::numeric-reserved_qty::numeric >= 3 AND is_active='true'`)
-    .limit(1);
+  const offer = await addTestOffer(db);
   const quote = await saveQuotation(request.id, manager, {
     version: 0,
     send: true,
@@ -50,10 +48,12 @@ it("turns a private multi-line request into a quoted order once, reserves its of
   expect(quote.totalDirams).toBe("27750");
   const view = await getProcurementRequest(request.id, customer);
   expect(JSON.stringify(view)).not.toContain("basePriceDirams");
+  const neededByDate = deliveryToday();
   const accepted = await decideQuotation(request.id, customer, null, {
     action: "ACCEPT",
     version: quote.version,
     deliveryAddress: "Душанбе, стройка 1",
+    neededByDate,
   });
   const again = await decideQuotation(request.id, customer, null, {
     action: "ACCEPT",
@@ -64,6 +64,8 @@ it("turns a private multi-line request into a quoted order once, reserves its of
   const [order] = await db.select().from(orders).where(eq(orders.id, accepted.orderId!));
   expect(order.totalDirams).toBe("27750");
   expect(order.customerEmail).toBe("buyer@example.test");
+  expect(order.neededByDate).toBe(neededByDate);
+  expect(order.confirmedDeliveryDate).toBeNull();
   expect(order.paymentMethod).toBe("CASH_ON_DELIVERY");
   expect((await db.select().from(orderItems).where(eq(orderItems.orderId, order.id))).length).toBe(
     2,

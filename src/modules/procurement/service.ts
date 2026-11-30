@@ -1,4 +1,5 @@
 import { publicProductText } from "@/modules/catalog/public-text";
+import { validDeliveryDate } from "@/modules/delivery/preferences";
 import {
   enqueueOrderNotifications,
   enqueueQuoteReadyNotification,
@@ -447,6 +448,7 @@ export async function decideQuotation(
       version: z.number().int().positive(),
       deliveryAddress: z.string().trim().max(500).optional(),
       deliveryCity: z.string().trim().min(2).max(100).optional(),
+      neededByDate: z.iso.date().optional(),
       deliveryLat: z.number().finite().min(-90).max(90).optional(),
       deliveryLng: z.number().finite().min(-180).max(180).optional(),
     })
@@ -489,7 +491,10 @@ export async function decideQuotation(
     }
     if (!data.deliveryAddress || data.deliveryAddress.length < 5)
       throw new ApiError(400, "address_required", "Укажите адрес доставки");
+    if (data.neededByDate && !validDeliveryDate(data.neededByDate))
+      throw new ApiError(400, "invalid_needed_by_date", "Выберите сегодняшнюю или будущую дату");
     const quantities = new Map<string, bigint>();
+    const referencePrices = new Map<string, string | null>();
     for (const l of q.lines)
       if (l.offerId)
         quantities.set(l.offerId, (quantities.get(l.offerId) ?? 0n) + quantityMillis(l.qty));
@@ -523,13 +528,14 @@ export async function decideQuotation(
             sql`${supplierOffers.minOrderQty}::numeric<=${quantity}::numeric`,
           ),
         )
-        .returning({ id: supplierOffers.id });
+        .returning({ id: supplierOffers.id, referencePriceDirams: supplierOffers.referencePriceDirams });
       if (!updated.length)
         throw new ApiError(
           409,
           "out_of_stock",
           "Недостаточно свободного остатка. Запросите новое КП",
         );
+      referencePrices.set(offerId, updated[0].referencePriceDirams);
     }
     const [customer] = r.userId
       ? await tx.select().from(customers).where(eq(customers.userId, r.userId))
@@ -549,6 +555,7 @@ export async function decideQuotation(
         deliveryLat: data.deliveryLat === undefined ? null : String(data.deliveryLat),
         deliveryLng: data.deliveryLng === undefined ? null : String(data.deliveryLng),
         deliveryAddress: data.deliveryAddress,
+        neededByDate: data.neededByDate,
         deliveryNotes: q.conditions,
         vehicleType: "UNASSIGNED",
         unloadingType: "SELF",
@@ -572,6 +579,7 @@ export async function decideQuotation(
         supplierName: l.supplierName ?? null,
         supplierPriceDirams: l.basePriceDirams,
         supplierSubtotalDirams: l.baseSubtotalDirams,
+        referencePriceDirams: l.offerId ? referencePrices.get(l.offerId) : null,
         imageIds: l.imageIds ?? [],
         productName: l.name,
         sku: `${q.number}-${i + 1}`,

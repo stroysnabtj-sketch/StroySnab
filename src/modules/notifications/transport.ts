@@ -159,7 +159,9 @@ export function configuredNotificationEmail(
                 ? "Результат подбора материалов StroySnab"
                 : message.event === "REQUEST_RECEIVED"
                   ? "Заявка принята — StroySnab"
-                  : "Статус заказа StroySnab",
+                  : message.event === "ORDER_DELIVERY_REMINDER"
+                    ? "Напоминание о доставке StroySnab"
+                    : "Статус заказа StroySnab",
           text: message.body,
           ...(message.attachments?.length ? { attachments: message.attachments } : {}),
         }),

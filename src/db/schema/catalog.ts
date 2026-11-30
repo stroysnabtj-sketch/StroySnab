@@ -106,6 +106,7 @@ export const supplierOffers = pgTable(
       .notNull()
       .references(() => suppliers.id, { onDelete: "cascade" }),
     supplierPriceDirams: bigint("supplier_price_dirams", { mode: "bigint" }).notNull(),
+    referencePriceDirams: numeric("reference_price_dirams", { precision: 38, scale: 0 }),
     stockQty: text("stock_qty").notNull().default("0"),
     reservedQty: text("reserved_qty").notNull().default("0"),
     minOrderQty: text("min_order_qty").notNull().default("1"),

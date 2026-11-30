@@ -246,6 +246,48 @@
       "when": 1794580010000,
       "tag": "0034_construction_projects",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794580011000,
+      "tag": "0035_project_status_deadline",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794580012000,
+      "tag": "0036_order_needed_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794580013000,
+      "tag": "0037_product_certificates",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794580014000,
+      "tag": "0038_order_claims",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794580015000,
+      "tag": "0039_project_estimates",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794580016000,
+      "tag": "0040_order_reference_prices",
+      "breakpoints": true
     }
   ]
 }

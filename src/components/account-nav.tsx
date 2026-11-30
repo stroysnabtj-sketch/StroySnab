@@ -13,6 +13,8 @@ import {
   MapPin,
   Menu,
   ChevronDown,
+  CalendarDays,
+  MessageSquareWarning,
 } from "lucide-react";
 import { LogoutButton } from "./auth/logout-button";
 import styles from "./account.module.css";
@@ -33,6 +35,8 @@ export function AccountNav({ identity }: { identity?: string }) {
     { href: "/account/profile", label: "Профиль", icon: UserRound },
   ];
   const secondaryLinks = [
+    { href: "/account/orders/schedule", label: "Расписание поставок", icon: CalendarDays },
+    { href: "/account/claims", label: "Рекламации", icon: MessageSquareWarning },
     { href: "/account/addresses", label: "Адреса", icon: MapPin },
     { href: "/account/referral", label: "Рефералы", icon: UsersRound },
   ];
@@ -40,7 +44,8 @@ export function AccountNav({ identity }: { identity?: string }) {
     href === "/account"
       ? path === href
       : path === href ||
-        path.startsWith(`${href}/`) ||
+        (path.startsWith(`${href}/`) &&
+          !(href === "/account/orders" && path === "/account/orders/schedule")) ||
         (href === "/account/requests" && path.startsWith("/account/procurement"));
   const secondaryActive = secondaryLinks.some((item) => isActive(item.href));
   return (

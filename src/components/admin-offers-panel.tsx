@@ -24,6 +24,7 @@ type Offer = {
   supplierId: string;
   supplierName: string;
   supplierPriceDirams: string;
+  referencePriceDirams: string | null;
   stockQty: string;
   reservedQty: string;
   minOrderQty: string;
@@ -31,7 +32,9 @@ type Offer = {
   isActive: string;
 };
 function OfferRow({ offer, onSaved }: { offer: Offer; onSaved: () => Promise<void> }) {
+  const reference = offer.referencePriceDirams ? fromDirams(offer.referencePriceDirams) : "";
   const [price, setPrice] = useState(fromDirams(offer.supplierPriceDirams)),
+    [referencePrice, setReferencePrice] = useState(reference),
     [stock, setStock] = useState(offer.stockQty),
     [lead, setLead] = useState(String(offer.leadTimeDays)),
     [busy, setBusy] = useState(false),
@@ -39,11 +42,13 @@ function OfferRow({ offer, onSaved }: { offer: Offer; onSaved: () => Promise<voi
     [saved, setSaved] = useState(false);
   useEffect(() => {
     setPrice(fromDirams(offer.supplierPriceDirams));
+    setReferencePrice(reference);
     setStock(offer.stockQty);
     setLead(String(offer.leadTimeDays));
-  }, [offer.supplierPriceDirams, offer.stockQty, offer.leadTimeDays]);
+  }, [offer.supplierPriceDirams, offer.stockQty, offer.leadTimeDays, reference]);
   const dirty =
     price !== fromDirams(offer.supplierPriceDirams) ||
+    referencePrice !== reference ||
     stock !== offer.stockQty ||
     lead !== String(offer.leadTimeDays);
   async function save() {
@@ -58,6 +63,7 @@ function OfferRow({ offer, onSaved }: { offer: Offer; onSaved: () => Promise<voi
         body: JSON.stringify({
           supplierId: offer.supplierId,
           supplierPriceDirams: toDirams(price).toString(),
+          referencePriceDirams: referencePrice.trim() ? toDirams(referencePrice).toString() : null,
           stockQty: stock,
           leadTimeDays: Number(lead),
         }),
@@ -94,6 +100,18 @@ function OfferRow({ offer, onSaved }: { offer: Offer; onSaved: () => Promise<voi
             aria-label={`Закупочная цена ${offer.sku}`}
           />
         </div>
+      </td>
+      <td data-label="Цена сравнения, TJS">
+        <Input
+          inputMode="decimal"
+          maxLength={38}
+          value={referencePrice}
+          onChange={(event) => {
+            setReferencePrice(event.target.value);
+            setSaved(false);
+          }}
+          aria-label={`Цена сравнения ${offer.sku}`}
+        />
       </td>
       <td data-label="Остаток">
         <div>
@@ -321,6 +339,7 @@ export function AdminOffersPanel() {
           "Товар",
           "Поставщик",
           "Закупочная цена, TJS",
+          "Цена сравнения, TJS",
           "Остаток",
           "Срок, дней",
           "Действие",

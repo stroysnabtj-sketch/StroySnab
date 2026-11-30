@@ -802,13 +802,16 @@
 .requestProjectFilters {
   grid-template-columns: minmax(0, 1fr) repeat(2, minmax(140px, 200px)) auto;
 }
-.orderProjectFilter {
-  display: grid;
-  grid-template-columns: minmax(0, 280px) auto;
-  justify-content: start;
+.orderFilters {
+  display: flex;
+  flex-wrap: wrap;
   align-items: end;
   gap: 12px;
   margin-bottom: 16px;
+}
+.orderFilters > label {
+  flex: 0 1 280px;
+  min-width: 0;
 }
 .resultCount {
   font-size: 12px;

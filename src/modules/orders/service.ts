@@ -46,6 +46,7 @@ export const orderInputSchema = z
     vehicleType: z.enum(VEHICLE_CODES).optional(),
     unloadingType: z.enum(["SELF", "LOADERS", "CRANE_BOOM", "DUMP"]).optional(),
     preferredDeliveryDate: z.string().optional(),
+    neededByDate: z.iso.date().optional(),
     preferredTimeSlot: z.enum(["MORNING", "AFTERNOON", "EVENING"]).optional(),
     cargoWeightKg: z.number().positive().max(1000000).optional(),
     cargoVolumeM3: z.number().positive().max(10000).optional(),
@@ -132,6 +133,7 @@ async function quote(db: DbExecutor, cartId: string) {
       supplierName: supplier.name,
       supplierPriceDirams: offer.supplierPriceDirams.toString(),
       supplierSubtotalDirams: lineBase(offer.supplierPriceDirams, item.qty).toString(),
+      referencePriceDirams: offer.referencePriceDirams,
       offerId: offer.id,
       productId: product.id,
       productName: product.nameRu,
@@ -184,6 +186,8 @@ export async function createOrder(input: OrderInput) {
       .limit(1);
     if (existing)
       return { id: existing.id, orderNumber: existing.orderNumber, status: existing.status };
+    if (body.fulfillment === "DELIVERY" && body.neededByDate && !validDeliveryDate(body.neededByDate))
+      throw new ApiError(400, "invalid_needed_by_date", "Выберите сегодняшнюю или будущую дату");
     await assertProjectOwner(tx, body.projectId, who.customerId ? input.userId : null);
     const calculated = await quote(tx, who.cart.id);
     const knownWeight = knownCartWeight(calculated.items);
@@ -217,9 +221,10 @@ export async function createOrder(input: OrderInput) {
             sql`${supplierOffers.stockQty}::numeric - ${supplierOffers.reservedQty}::numeric >= ${item.qty}::numeric`,
           ),
         )
-        .returning({ id: supplierOffers.id });
+        .returning({ id: supplierOffers.id, referencePriceDirams: supplierOffers.referencePriceDirams });
       if (!reserved.length)
         throw new ApiError(409, "out_of_stock", "Материал уже зарезервирован другим покупателем");
+      item.referencePriceDirams = reserved[0].referencePriceDirams;
     }
     const [order] = await tx
       .insert(orders)
@@ -253,6 +258,7 @@ export async function createOrder(input: OrderInput) {
           body.fulfillment === "DELIVERY" ? (body.preferredDeliveryDate ?? null) : null,
         preferredTimeSlot:
           body.fulfillment === "DELIVERY" ? (body.preferredTimeSlot ?? null) : null,
+        neededByDate: body.fulfillment === "DELIVERY" ? (body.neededByDate ?? null) : null,
         paymentMethod: body.paymentMethod,
         roundingPolicy: "HALF_UP",
         status: "NEW",
@@ -332,6 +338,7 @@ async function loadOrderDetails(
       supplierName: sql<string | null>`coalesce(${orderItems.supplierName},${suppliers.name})`,
       supplierPriceDirams: orderItems.supplierPriceDirams,
       supplierSubtotalDirams: orderItems.supplierSubtotalDirams,
+      referencePriceDirams: orderItems.referencePriceDirams,
       shopStatus: orderItems.shopStatus,
       shopUpdatedAt: orderItems.shopUpdatedAt,
     })

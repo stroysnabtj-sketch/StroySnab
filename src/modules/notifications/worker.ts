@@ -12,6 +12,7 @@ import {
 } from "@/db/schema/notifications";
 import type { SmsTransport } from "./transport";
 import { notificationStatusLabel } from "./events";
+import { deliveryToday } from "@/modules/delivery/preferences";
 
 type DispatchOptions = {
   batchSize?: number;
@@ -137,10 +138,41 @@ export async function dispatchNotifications(
               customerId: orders.customerId,
               orderNumber: orders.orderNumber,
               vehicleType: orders.vehicleType,
+              confirmedDeliveryDate: orders.confirmedDeliveryDate,
+              status: orders.status,
             })
             .from(orders)
             .where(eq(orders.id, claim.entityId))
         : [];
+      if (
+        claim.event === "ORDER_DELIVERY_REMINDER" &&
+        (order?.confirmedDeliveryDate !== claim.version ||
+          !["CONFIRMED", "DISPATCHED"].includes(order.status) ||
+          claim.version <= deliveryToday(now))
+      ) {
+        await db.transaction(async (tx) => {
+          await tx
+            .update(notificationOutbox)
+            .set({
+              state: "cancelled",
+              lastError: "delivery_changed",
+              leaseUntil: null,
+              claimToken: null,
+            })
+            .where(
+              and(
+                eq(notificationOutbox.id, claim.id),
+                eq(notificationOutbox.claimToken, claim.claimToken!),
+              ),
+            );
+          await tx
+            .update(notificationAttempts)
+            .set({ state: "cancelled", error: "delivery_changed", finishedAt: now })
+            .where(eq(notificationAttempts.claimToken, claim.claimToken!));
+        });
+        processed++;
+        continue;
+      }
       if (
         channel === "email" &&
         claim.audience === "customer" &&

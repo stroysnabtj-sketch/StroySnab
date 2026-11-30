@@ -3,7 +3,7 @@ import { publicProductText } from "@/modules/catalog/public-text";
 import { sql } from "drizzle-orm";
 import { visibleCategoryIds } from "@/modules/catalog/category-visibility";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
 import { carts, cartItems, customers, products, supplierOffers, suppliers } from "@/db/schema";
 import { optionalUser } from "@/modules/auth/session";
@@ -154,6 +154,80 @@ export async function getCart(userId?: string, guestToken?: string) {
     totalDirams: pricing.totalDirams.toString(),
     markupPercent: pricing.percent,
   };
+}
+
+export async function fillCustomerCart(
+  userId: string,
+  items: Array<{ offerId: string; qty: string }>,
+) {
+  const { db, customerId } = await identity(userId);
+  if (!customerId) throw new ApiError(403, "customer_required", "Требуется аккаунт покупателя");
+  if (!items.length) throw new ApiError(409, "no_estimate_offers", "В смете нет доступных позиций");
+  return db.transaction(async (tx) => {
+    await tx.insert(carts).values({ customerId }).onConflictDoNothing({ target: carts.customerId });
+    const [cart] = await tx
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.customerId, customerId))
+      .for("update");
+    const ids = items.map(({ offerId }) => offerId);
+    const rows = await tx
+      .select({ offer: supplierOffers, existing: cartItems.qty })
+      .from(supplierOffers)
+      .innerJoin(products, eq(supplierOffers.productId, products.id))
+      .innerJoin(suppliers, eq(supplierOffers.supplierId, suppliers.id))
+      .leftJoin(
+        cartItems,
+        and(eq(cartItems.cartId, cart.id), eq(cartItems.offerId, supplierOffers.id)),
+      )
+      .where(
+        and(
+          inArray(supplierOffers.id, ids),
+          eq(supplierOffers.isActive, "true"),
+          eq(products.status, "PUBLISHED"),
+          eq(suppliers.status, "ACTIVE"),
+          sql`${products.categoryId} IN (${visibleCategoryIds})`,
+          sql`${supplierOffers.supplierPriceDirams} > 0`,
+        ),
+      );
+    const requested = new Map(items.map((item) => [item.offerId, quantityMillis(item.qty)]));
+    const values = rows.flatMap(({ offer, existing }) => {
+      const qty = requested.get(offer.id)!;
+      const available = stockMillis(offer.stockQty) - stockMillis(offer.reservedQty);
+      if (qty < quantityMillis(offer.minOrderQty) || qty > available) return [];
+      if (existing && quantityMillis(existing) >= qty) return [];
+      return [
+        {
+          cartId: cart.id,
+          offerId: offer.id,
+          qty: `${qty / 1000n}.${(qty % 1000n).toString().padStart(3, "0")}`,
+        },
+      ];
+    });
+    if (
+      rows.length !== items.length ||
+      rows.some(({ offer }) => {
+        const qty = requested.get(offer.id)!;
+        return (
+          qty < quantityMillis(offer.minOrderQty) ||
+          qty > stockMillis(offer.stockQty) - stockMillis(offer.reservedQty)
+        );
+      })
+    )
+      throw new ApiError(
+        409,
+        "estimate_offers_changed",
+        "Наличие изменилось. Обновите смету и попробуйте снова",
+      );
+    if (values.length)
+      await tx
+        .insert(cartItems)
+        .values(values)
+        .onConflictDoUpdate({
+          target: [cartItems.cartId, cartItems.offerId],
+          set: { qty: sql`greatest(${cartItems.qty}, excluded.qty)` },
+        });
+  });
 }
 
 export async function getCartCount(userId?: string, guestToken?: string): Promise<number> {

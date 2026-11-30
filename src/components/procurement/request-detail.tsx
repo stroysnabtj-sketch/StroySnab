@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { AddressFields, type AddressValue } from "@/components/address-fields";
+import { deliveryToday } from "@/modules/delivery/preferences";
 import { api, money, statuses, paymentLabels, type Detail } from "./shared";
 import { QuotationEditor } from "./quotation-editor";
 import s from "./procurement.module.css";
@@ -21,6 +22,7 @@ export function ProcurementDetail({
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [address, setAddress] = useState<AddressValue>({ city: "Душанбе", street: "", point: null }),
+    [neededByDate, setNeededByDate] = useState(""),
     [loaded, setLoaded] = useState(false),
     [decision, setDecision] = useState(false);
   const downloaded = useRef<string | null>(null);
@@ -104,6 +106,7 @@ export function ProcurementDetail({
           deliveryCity: address.city,
           deliveryLat: address.point?.lat,
           deliveryLng: address.point?.lng,
+          neededByDate: action === "ACCEPT" && neededByDate ? neededByDate : undefined,
         }),
       });
       setDecision(false);
@@ -341,6 +344,16 @@ export function ProcurementDetail({
               {!manager && q.status === "SENT" && !expired && (
                 <div>
                   <AddressFields value={address} onChange={setAddress} canSave={customer} />
+                  <label className="field">
+                    Нужно к дате (необязательно)
+                    <input
+                      className="input"
+                      type="date"
+                      min={deliveryToday()}
+                      value={neededByDate}
+                      onChange={(event) => setNeededByDate(event.target.value)}
+                    />
+                  </label>
                   <div className={s.actions}>
                     <button
                       className="button button-primary"

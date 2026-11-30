@@ -17,13 +17,19 @@ export const metadata: Metadata = {
   description: "Заказ строительных материалов: контакты, адрес и способ получения.",
 };
 
-export default async function CheckoutPage() {
+export default async function CheckoutPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ projectId?: string }>;
+}) {
   const jar = await cookies();
   const userId = await currentUserId();
   const user = await optionalUser();
   const guestToken = jar.get("kh_cart")?.value;
 
   const cart = await getCart(userId, guestToken);
+  const projects = user?.role === "CUSTOMER" && cart.items.length ? await listProjects(user.id) : [];
+  const { projectId } = await searchParams;
   const [customer] = user?.customerId
     ? await (
         await getDb()
@@ -40,7 +46,8 @@ export default async function CheckoutPage() {
       <main className="shell checkout-page-shell">
         {cart.items.length > 0 ? (
           <CheckoutView
-            projects={user?.role === "CUSTOMER" ? await listProjects(user.id) : []}
+            projects={projects}
+            selectedProjectId={projects.find(({ id }) => id === projectId)?.id}
             initialCart={{ id: cart.id, items: cart.items, totalDirams: cart.totalDirams }}
             currentUser={
               user?.role === "CUSTOMER"

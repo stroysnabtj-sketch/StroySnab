@@ -418,9 +418,14 @@ export function AdminCatalogPanel() {
               </Badge>
             </td>
             <td>
-              <Button variant="ghost" onClick={() => edit(product)}>
-                Изменить
-              </Button>
+              <div className="table-actions">
+                <Button variant="ghost" onClick={() => edit(product)}>
+                  Изменить
+                </Button>
+                <Link className="button button-ghost" href={`/admin/catalog/${product.id}/documents`} prefetch={false}>
+                  Документы
+                </Link>
+              </div>
             </td>
           </tr>
         ))}

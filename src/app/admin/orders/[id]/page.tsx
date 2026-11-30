@@ -290,6 +290,18 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             <dl className={styles.details}>
               <dt>Транспорт</dt>
               <dd>{pickup ? "Со склада" : (vehicle?.title ?? "Уточняется")}</dd>
+              {!pickup && (
+                <>
+                  <dt>Нужно к дате</dt>
+                  <dd>{order.neededByDate ? deliveryDateLabel(order.neededByDate) : "Не указано"}</dd>
+                  <dt>Подтверждённая дата доставки</dt>
+                  <dd>
+                    {order.confirmedDeliveryDate
+                      ? deliveryDateLabel(order.confirmedDeliveryDate)
+                      : "Дата не подтверждена"}
+                  </dd>
+                </>
+              )}
               <dt>Желаемая дата</dt>
               <dd>
                 {order.preferredDeliveryDate
@@ -322,6 +334,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                       driverName: order.driverName,
                       driverPhone: order.driverPhone,
                       vehiclePlate: order.vehiclePlate,
+                      confirmedDeliveryDate: order.confirmedDeliveryDate,
                       updatedAt: order.updatedAt.toISOString(),
                     }}
                   />

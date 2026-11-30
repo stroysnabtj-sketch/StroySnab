@@ -12,6 +12,8 @@ import { publicSiteOrigin } from "@/modules/system/site-url";
 import { generateQrMatrix } from "@/modules/system/qr";
 import type { Locale } from "@/i18n/types";
 import { documentDate, documentLabels, documentUnit } from "@/modules/system/document-language";
+import { referenceSavings } from "./reference-savings";
+import { translate } from "@/i18n/storefront";
 
 export type InvoiceOrder = Pick<
   FullOrder,
@@ -24,6 +26,7 @@ export type InvoiceOrder = Pick<
   | "vehicleType"
 > & {
   id?: string;
+  status?: string;
   driverName?: string | null;
   driverPhone?: string | null;
   vehiclePlate?: string | null;
@@ -35,7 +38,7 @@ export type InvoiceOrder = Pick<
   items: (Pick<
     FullOrder["items"][number],
     "productName" | "unit" | "qty" | "priceDirams" | "subtotalDirams"
-  > & { sku?: string | null })[];
+  > & { sku?: string | null; referencePriceDirams?: string | null })[];
   totalDirams: string;
   deliveryTotalDirams: string | null;
 };
@@ -240,7 +243,8 @@ export async function renderOrderPdf(order: InvoiceOrder, locale: Locale = "ru")
     order.paidDirams !== null &&
     order.balanceDirams !== undefined &&
     order.balanceDirams !== null;
-  const footerBlockHeight = (hasPaymentSummary ? 86 : 64) + 92;
+  const comparison = referenceSavings({ status: order.status ?? "", items: order.items });
+  const footerBlockHeight = (hasPaymentSummary ? 86 : 64) + 92 + (comparison ? 44 : 0);
   if (y + footerBlockHeight > bottom) page();
   y += 16;
   const gap = 12,
@@ -286,6 +290,13 @@ export async function renderOrderPdf(order: InvoiceOrder, locale: Locale = "ru")
       true,
     );
     y += 18;
+  }
+  if (comparison) {
+    const tr = (label: string) => translate(label, locale);
+    text(`${tr("Сравнение цен по заказу")} · ${comparison.covered}/${order.items.length}`, left, y, width, 8.5, true);
+    text(`${tr("По ценам сравнения")} ${formatTJS(comparison.reference)} · ${tr("Факт")} ${formatTJS(comparison.actual)}`, left, y + 12, width, 8);
+    text(`${tr("Разница")} ${formatTJS(comparison.difference)}`, left, y + 24, width, 8);
+    y += 44;
   }
   y += 10;
   const qrReserve = order.id ? 78 : 0;

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { and, desc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
 import { Workspace } from "@/components/workspace";
 import { DataTable, Badge } from "@/components/admin-ui";
 import { requirePagePermission } from "@/modules/auth/page";
@@ -8,13 +8,15 @@ import { PAYMENT_LABELS } from "@/modules/orders/payment-service";
 import { constructionProjects, orders, orderPayments } from "@/db/schema";
 import { formatTJS } from "@/modules/system/money";
 import { formatDateTime } from "@/i18n";
+import { deliveryDateLabel } from "@/modules/delivery/preferences";
+import { deliveryDeadline, urgentUnscheduledDelivery } from "@/modules/orders/delivery-deadline";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
 import styles from "@/components/workspace-design.module.css";
 export const dynamic = "force-dynamic";
 export default async function AdminOrders({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; payment?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; payment?: string; delivery?: string; page?: string }>;
 }) {
   await requirePagePermission("orders:read", "/admin/orders");
   const db = await getDb();
@@ -22,6 +24,9 @@ export default async function AdminOrders({
   const q = (params.q ?? "").trim().slice(0, 200),
     status = params.status && ORDER_STATUS_LABELS[params.status] ? params.status : "";
   const payment = params.payment && PAYMENT_LABELS[params.payment] ? params.payment : "";
+  const urgent = params.delivery === "urgent";
+  const now = new Date();
+  const urgencyCondition = urgent ? urgentUnscheduledDelivery(now) : undefined;
   const totals = db
     .select({
       orderId: orderPayments.orderId,
@@ -50,6 +55,7 @@ export default async function AdminOrders({
     );
   if (status) conditions.push(eq(orders.status, status));
   if (payment) conditions.push(sql`${paymentStatus} = ${payment}`);
+  if (urgencyCondition) conditions.push(urgencyCondition);
   const where = conditions.length ? and(...conditions) : undefined;
   const [[total], counts] = await Promise.all([
     db
@@ -61,6 +67,7 @@ export default async function AdminOrders({
     db
       .select({ status: orders.status, value: sql<number>`count(*)::int` })
       .from(orders)
+      .where(urgencyCondition)
       .groupBy(orders.status),
   ]);
   const pages = Math.max(1, Math.ceil(total.value / 20));
@@ -78,11 +85,11 @@ export default async function AdminOrders({
     .leftJoin(totals, eq(totals.orderId, orders.id))
     .leftJoin(constructionProjects, eq(constructionProjects.id, orders.projectId))
     .where(where)
-    .orderBy(desc(orders.createdAt), desc(orders.id))
+    .orderBy(...(urgent ? [asc(orders.neededByDate)] : []), desc(orders.createdAt), desc(orders.id))
     .limit(20)
     .offset((page - 1) * 20);
-  const href = (next: { status?: string; page?: number }) =>
-    `/admin/orders?${new URLSearchParams({ ...(q ? { q } : {}), ...(payment ? { payment } : {}), ...((next.status ?? status) ? { status: next.status ?? status } : {}), ...(next.page ? { page: String(next.page) } : {}) })}`;
+  const href = (next: { q?: string; status?: string; page?: number }) =>
+    `/admin/orders?${new URLSearchParams({ ...((next.q ?? q) ? { q: next.q ?? q } : {}), ...(payment ? { payment } : {}), ...(urgent ? { delivery: "urgent" } : {}), ...((next.status ?? status) ? { status: next.status ?? status } : {}), ...(next.page ? { page: String(next.page) } : {}) })}`;
   return (
     <Workspace kind="admin">
       <header className={styles.pageHeading}>
@@ -123,19 +130,25 @@ export default async function AdminOrders({
             </option>
           ))}
         </select>
+        <select name="delivery" className="input" defaultValue={urgent ? "urgent" : ""} aria-label="Срок доставки">
+          <option value="">Любой срок доставки</option>
+          <option value="urgent">Срок ≤ 48 ч или прошёл, дата не подтверждена</option>
+        </select>
         {status && <input type="hidden" name="status" value={status} />}
         <button className="button button-primary">Найти</button>
         {q && (
           <Link
             className="button button-secondary"
-            href={`/admin/orders?${new URLSearchParams({ ...(status ? { status } : {}), ...(payment ? { payment } : {}) })}`}
+            href={href({ q: "" })}
           >
             Сбросить поиск
           </Link>
         )}
       </form>
       <DataTable headers={["Заказ", "Получатель", "Сумма", "Оплата", "Статус", "Действие"]}>
-        {rows.map((order) => (
+        {rows.map((order) => {
+          const deadline = deliveryDeadline(order, now);
+          return (
           <tr key={order.id}>
             <td>
               <Link className="inline-link" href={`/admin/orders/${order.id}`}>
@@ -155,6 +168,10 @@ export default async function AdminOrders({
               <small className="muted">
                 {order.vehicleType === "PICKUP" ? "Самовывоз" : `Доставка · ${order.deliveryCity}`}
               </small>
+              {order.neededByDate && (
+                <div><small>Нужно к дате {deliveryDateLabel(order.neededByDate)}</small></div>
+              )}
+              {deadline && <Badge tone={deadline.tone}>{deadline.label}</Badge>}
             </td>
             <td>
               <strong>{formatTJS(order.totalDirams)}</strong>
@@ -199,13 +216,14 @@ export default async function AdminOrders({
               </div>
             </td>
           </tr>
-        ))}
+          );
+        })}
       </DataTable>
       {!rows.length && (
         <div className={styles.resourceState}>
-          <strong>{q || status || payment ? "Заказы не найдены" : "Заказов пока нет"}</strong>
+          <strong>{q || status || payment || urgent ? "Заказы не найдены" : "Заказов пока нет"}</strong>
           <p>
-            {q || status || payment
+            {q || status || payment || urgent
               ? "Измените условия поиска."
               : "Здесь появятся заказы покупателей."}
           </p>

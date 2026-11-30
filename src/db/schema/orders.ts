@@ -1,5 +1,6 @@
 import { constructionProjects } from "./projects";
 import {
+  date,
   jsonb,
   index,
   integer,
@@ -43,6 +44,8 @@ export const orders = pgTable(
     unloadingType: text("unloading_type").notNull().default("SELF"),
     preferredDeliveryDate: text("preferred_delivery_date"),
     preferredTimeSlot: text("preferred_time_slot"),
+    neededByDate: date("needed_by_date"),
+    confirmedDeliveryDate: date("confirmed_delivery_date"),
     status: text("status").notNull().default("CONFIRMED"), // NEW, CONFIRMED, DISPATCHED, DELIVERED, CANCELLED
     paymentMethod: text("payment_method").notNull().default("CASH_ON_DELIVERY"),
     materialsTotalDirams: numeric("materials_total_dirams", { precision: 38, scale: 0 })
@@ -80,6 +83,7 @@ export const orderItems = pgTable(
     supplierId: uuid("supplier_id").references(() => suppliers.id, { onDelete: "set null" }),
     supplierName: text("supplier_name"),
     supplierPriceDirams: numeric("supplier_price_dirams", { precision: 38, scale: 0 }),
+    referencePriceDirams: numeric("reference_price_dirams", { precision: 38, scale: 0 }),
     supplierSubtotalDirams: numeric("supplier_subtotal_dirams", { precision: 38, scale: 0 }),
     shopStatus: text("shop_status").notNull().default("NEW"),
     shopUpdatedAt: timestamp("shop_updated_at", { withTimezone: true }).notNull().defaultNow(),

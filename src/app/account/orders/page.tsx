@@ -3,13 +3,16 @@ import { CustomerWorkspace } from "@/components/customer-workspace";
 import { PrintButton } from "@/components/print-button";
 import { ReorderButton } from "@/components/reorder-button";
 import Link from "next/link";
-import { and, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
 import { ArrowUpRight, ShoppingBag, Truck, CalendarDays } from "lucide-react";
 import { requirePageUser } from "@/modules/auth/page";
 import { getDb } from "@/db";
 import { orders, orderItems, orderPayments, customers } from "@/db/schema";
 import { formatTJS } from "@/modules/system/money";
 import { formatDateTime } from "@/i18n";
+import { deliveryDateLabel } from "@/modules/delivery/preferences";
+import { deliveryDeadline } from "@/modules/orders/delivery-deadline";
+import { Badge } from "@/components/ui";
 import { listProjects } from "@/modules/procurement/projects";
 import { ProjectSelect } from "@/components/project-select";
 import styles from "@/components/account.module.css";
@@ -34,7 +37,7 @@ type OrderTab = "all" | "active" | "unpaid" | "done";
 export default async function AccountOrders({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string; projectId?: string }>;
+  searchParams: Promise<{ tab?: string; projectId?: string; delivery?: string }>;
 }) {
   const tr = await getTranslator();
   const user = await requirePageUser(["CUSTOMER"], "/account/orders");
@@ -46,10 +49,13 @@ export default async function AccountOrders({
   const db = await getDb();
   const projects = await listProjects(user.id);
   const projectId = projects.find(({ id }) => id === params.projectId)?.id;
+  const dated = params.delivery === "dated";
+  const now = new Date();
   const ordersHref = (selectedTab: OrderTab) => {
     const filters = new URLSearchParams();
     if (selectedTab !== "all") filters.set("tab", selectedTab);
     if (projectId) filters.set("projectId", projectId);
+    if (dated) filters.set("delivery", "dated");
     return filters.size ? `/account/orders?${filters}` : "/account/orders";
   };
   const [customer] = await db
@@ -65,9 +71,14 @@ export default async function AccountOrders({
           and(
             eq(orders.customerId, customer.id),
             projectId ? eq(orders.projectId, projectId) : undefined,
+            dated ? or(isNotNull(orders.neededByDate), isNotNull(orders.confirmedDeliveryDate)) : undefined,
           ),
         )
-        .orderBy(desc(orders.createdAt))
+        .orderBy(
+          ...(dated ? [asc(sql`coalesce(${orders.neededByDate}, ${orders.confirmedDeliveryDate})`)] : []),
+          desc(orders.createdAt),
+          desc(orders.id),
+        )
         .limit(100)
     : [];
   const orderIds = items.map((order) => order.id);
@@ -157,18 +168,28 @@ export default async function AccountOrders({
       title={tr("Заказы")}
       identity={user.phone}
       actions={
-        <Link href="/catalog" className="button button-secondary">
-          {tr("В каталог")}
-        </Link>
+        <>
+          <Link href="/account/orders/schedule" className="button button-secondary">
+            {tr("Расписание поставок")}
+          </Link>
+          <Link href="/catalog" className="button button-secondary">
+            {tr("В каталог")}
+          </Link>
+        </>
       }
     >
-      {projects.length > 0 && (
-        <form className={styles.orderProjectFilter} action="/account/orders">
-          <ProjectSelect projects={projects} selected={projectId} filter />
-          {tab !== "all" && <input type="hidden" name="tab" value={tab} />}
-          <button className="button button-secondary">{tr("Найти")}</button>
-        </form>
-      )}
+      <form className={styles.orderFilters} action="/account/orders">
+        <ProjectSelect projects={projects} selected={projectId} filter />
+        <label className="field">
+          {tr("Срок поставки")}
+          <select name="delivery" className="input" defaultValue={dated ? "dated" : ""}>
+            <option value="">{tr("Все заказы по новизне")}</option>
+            <option value="dated">{tr("Заказы с датой поставки по сроку")}</option>
+          </select>
+        </label>
+        {tab !== "all" && <input type="hidden" name="tab" value={tab} />}
+        <button className="button button-secondary">{tr("Найти")}</button>
+      </form>
       {items.length > 0 && (
         <nav className={styles.orderTabs} aria-label={tr("Фильтр заказов")}>
           {tabs.map((item) => (
@@ -186,7 +207,9 @@ export default async function AccountOrders({
       )}
       <section className={styles.orderList} aria-label="История заказов">
         {filtered.length ? (
-          filtered.map(({ order, payment, reorderItems }) => (
+          filtered.map(({ order, payment, reorderItems }) => {
+            const deadline = deliveryDeadline(order, now);
+            return (
             <article className={styles.orderCard} key={order.id}>
               <div className={styles.orderTop}>
                 <div>
@@ -215,6 +238,13 @@ export default async function AccountOrders({
                       {order.vehicleType === "PICKUP" ? tr("Самовывоз") : tr("Доставка")}
                     </strong>
                     <p>{[order.deliveryCity, order.deliveryAddress].filter(Boolean).join(", ")}</p>
+                    {order.neededByDate && (
+                      <p>{tr("Нужно к дате")} {deliveryDateLabel(order.neededByDate)}</p>
+                    )}
+                    {order.confirmedDeliveryDate && (
+                      <p>{tr("Подтверждено на")} {deliveryDateLabel(order.confirmedDeliveryDate)}</p>
+                    )}
+                    {deadline && <Badge tone={deadline.tone}>{tr(deadline.label)}</Badge>}
                   </div>
                 </div>
                 <dl className={styles.amounts}>
@@ -248,7 +278,8 @@ export default async function AccountOrders({
                 </div>
               </footer>
             </article>
-          ))
+            );
+          })
         ) : items.length > 0 ? (
           <div className={`${styles.panel} ${styles.empty}`}>
             <ShoppingBag size={36} aria-hidden="true" />
@@ -256,6 +287,16 @@ export default async function AccountOrders({
             <p>{tr("Выберите другую вкладку или откройте все заказы.")}</p>
             <div className={styles.emptyActions}>
               <Link href={ordersHref("all")} className="button button-secondary">
+                {tr("Показать все")}
+              </Link>
+            </div>
+          </div>
+        ) : dated || projectId ? (
+          <div className={`${styles.panel} ${styles.empty}`}>
+            <CalendarDays size={36} aria-hidden="true" />
+            <h2>{tr("Заказы по выбранным условиям не найдены")}</h2>
+            <div className={styles.emptyActions}>
+              <Link href="/account/orders" className="button button-secondary">
                 {tr("Показать все")}
               </Link>
             </div>
@@ -277,7 +318,7 @@ export default async function AccountOrders({
         )}
       </section>
       {items.length === 100 && (
-        <p className={styles.footnote}>{tr("Показаны последние 100 заказов.")}</p>
+        <p className={styles.footnote}>{tr("Показаны первые 100 заказов по выбранным условиям.")}</p>
       )}
     </CustomerWorkspace>
   );

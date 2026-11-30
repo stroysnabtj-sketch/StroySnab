@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProductDetailView } from "@/components/product-detail-view";
+import { ProductDocuments } from "@/components/product-documents";
 import { getPublicProduct } from "@/modules/catalog/service";
 
 const loadProduct = cache((slug: string) => getPublicProduct(slug));
@@ -70,6 +71,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           images={item.images}
           offers={item.offers}
           relatedProducts={item.relatedProducts ?? []}
+          documents={<ProductDocuments productId={item.product.id} slug={item.product.slug} />}
         />
         <script
           nonce={(await headers()).get("x-nonce") ?? undefined}

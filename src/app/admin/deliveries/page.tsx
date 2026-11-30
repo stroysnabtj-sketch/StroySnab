@@ -9,13 +9,14 @@ import { DeliveryDispatchMap } from "@/components/delivery-dispatch-map";
 import { requirePagePermission } from "@/modules/auth/page";
 import { hasPermission } from "@/modules/rbac/permissions";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
+import { deliveryDeadline, urgentUnscheduledDelivery } from "@/modules/orders/delivery-deadline";
 import { TIME_SLOTS, VEHICLE_OPTIONS, deliveryDateLabel } from "@/modules/delivery/preferences";
 import styles from "@/components/workspace-design.module.css";
 export const dynamic = "force-dynamic";
 export default async function DeliveriesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>;
+  searchParams: Promise<{ q?: string; status?: string; delivery?: string; page?: string }>;
 }) {
   const actor = await requirePagePermission("deliveries:manage", "/admin/deliveries");
   const db = await getDb(),
@@ -23,6 +24,10 @@ export default async function DeliveriesPage({
     q = (params.q ?? "").trim().slice(0, 200),
     status = ORDER_STATUS_LABELS[params.status ?? ""] ? params.status! : "";
   const conditions = [ne(orders.vehicleType, "PICKUP")];
+  const urgent = params.delivery === "urgent";
+  const now = new Date();
+  const urgencyCondition = urgent ? urgentUnscheduledDelivery(now) : undefined;
+  if (urgencyCondition) conditions.push(urgencyCondition);
   if (status) conditions.push(eq(orders.status, status));
   if (q)
     conditions.push(
@@ -76,6 +81,8 @@ export default async function DeliveriesPage({
       vehicleType: orders.vehicleType,
       date: orders.preferredDeliveryDate,
       timeSlot: orders.preferredTimeSlot,
+      neededByDate: orders.neededByDate,
+      confirmedDeliveryDate: orders.confirmedDeliveryDate,
       driverName: orders.driverName,
       driverPhone: orders.driverPhone,
       vehiclePlate: orders.vehiclePlate,
@@ -83,11 +90,11 @@ export default async function DeliveriesPage({
     })
     .from(orders)
     .where(and(...conditions))
-    .orderBy(desc(orders.createdAt))
+    .orderBy(...(urgent ? [asc(orders.neededByDate)] : []), desc(orders.createdAt), desc(orders.id))
     .limit(20)
     .offset((page - 1) * 20);
   const href = (n: number) =>
-    `/admin/deliveries?${new URLSearchParams({ q, status, page: String(n) })}`;
+    `/admin/deliveries?${new URLSearchParams({ q, status, ...(urgent ? { delivery: "urgent" } : {}), page: String(n) })}`;
   return (
     <Workspace kind="admin">
       <header className={styles.pageHeading}>
@@ -113,6 +120,10 @@ export default async function DeliveriesPage({
             </option>
           ))}
         </select>
+        <select name="delivery" className="input" defaultValue={urgent ? "urgent" : ""} aria-label="Срок доставки">
+          <option value="">Любой срок доставки</option>
+          <option value="urgent">Срок ≤ 48 ч или прошёл, дата не подтверждена</option>
+        </select>
         <button className="button button-primary">Найти</button>
       </form>
       <DeliveryDispatchMap
@@ -126,12 +137,14 @@ export default async function DeliveriesPage({
           "Заказ",
           "Получатель и адрес",
           "Транспорт",
-          "Желаемая дата",
+          "Сроки доставки",
           "Водитель",
           "Действие",
         ]}
       >
-        {rows.map((order) => (
+        {rows.map((order) => {
+          const deadline = deliveryDeadline(order, now);
+          return (
           <tr key={order.id}>
             <td>
               {hasPermission(actor.role, "orders:read") ? (
@@ -168,9 +181,16 @@ export default async function DeliveriesPage({
                 order.vehicleType}
             </td>
             <td>
-              {order.date ? deliveryDateLabel(order.date) : "По согласованию"}
-              <br />
-              {TIME_SLOTS[order.timeSlot as keyof typeof TIME_SLOTS] ?? "Время по согласованию"}
+              {order.neededByDate && <div>Нужно к дате {deliveryDateLabel(order.neededByDate)}</div>}
+              {order.confirmedDeliveryDate
+                ? <strong>Подтверждено на {deliveryDateLabel(order.confirmedDeliveryDate)}</strong>
+                : <div>Дата не подтверждена</div>}
+              {order.date && (
+                <div className="muted">
+                  Пожелание: {deliveryDateLabel(order.date)} {TIME_SLOTS[order.timeSlot as keyof typeof TIME_SLOTS]}
+                </div>
+              )}
+              {deadline && <Badge tone={deadline.tone}>{deadline.label}</Badge>}
             </td>
             <td>
               {order.driverName ? (
@@ -204,7 +224,8 @@ export default async function DeliveriesPage({
               )}
             </td>
           </tr>
-        ))}
+          );
+        })}
       </DataTable>
       {!rows.length && (
         <p className={styles.emptyText}>Доставки по выбранным условиям не найдены.</p>

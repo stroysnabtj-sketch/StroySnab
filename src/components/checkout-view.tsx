@@ -4,7 +4,7 @@ import { useLocale } from "@/i18n/provider";
 import { AddressFields } from "./address-fields";
 import type { MapPoint } from "./address-map";
 import { DeliveryTimePicker } from "@/components/delivery-time-picker";
-import { type DeliveryTimeSlot } from "@/modules/delivery/preferences";
+import { deliveryToday, type DeliveryTimeSlot } from "@/modules/delivery/preferences";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ArrowLeft, Truck, Store, Banknote, Check, MapPin } from "lucide-react";
@@ -37,9 +37,11 @@ export function CheckoutView({
   initialCart,
   currentUser,
   projects = [],
+  selectedProjectId,
 }: {
   initialCart: { id: string | null; items: CartItem[]; totalDirams: string };
   projects?: ProjectOption[];
+  selectedProjectId?: string;
   currentUser?: { phone?: string; email?: string; fullName?: string };
 }) {
   const { tr } = useLocale();
@@ -104,13 +106,14 @@ export function CheckoutView({
     setBusy(true);
     setError("");
     key.current ??= crypto.randomUUID();
+    const fields = new FormData(event.currentTarget);
     try {
       const response = await fetch("/api/public/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           idempotencyKey: key.current,
-          projectId: new FormData(event.currentTarget).get("projectId") || undefined,
+          projectId: fields.get("projectId") || undefined,
           expectedTotalDirams: quote.totalDirams,
           customerName,
           customerPhone,
@@ -124,6 +127,7 @@ export function CheckoutView({
             ? {
                 deliveryLat: point?.lat,
                 deliveryLng: point?.lng,
+                neededByDate: fields.get("neededByDate") || undefined,
                 preferredDeliveryDate: deliveryDate || undefined,
                 preferredTimeSlot: deliverySlot || undefined,
               }
@@ -168,7 +172,7 @@ export function CheckoutView({
       <div className="checkout-grid">
         <div className="checkout-main">
           <section className="checkout-section">
-            <ProjectSelect projects={projects} />
+            <ProjectSelect projects={projects} selected={selectedProjectId} />
             <h2 className={styles.sectionTitle}>{tr("Получение заказа")}</h2>
             <fieldset className={styles.choices}>
               <legend className="sr-only">{tr("Способ получения")}</legend>
@@ -213,6 +217,12 @@ export function CheckoutView({
                 <MapPin size={18} /> Менеджер сообщит адрес склада и время выдачи после
                 подтверждения заказа.
               </p>
+            )}
+            {fulfillment === "DELIVERY" && (
+              <label className="field">
+                {tr("Нужно к дате (необязательно)")}
+                <input type="date" name="neededByDate" className="input" min={deliveryToday()} />
+              </label>
             )}
           </section>
           <section className="checkout-section">

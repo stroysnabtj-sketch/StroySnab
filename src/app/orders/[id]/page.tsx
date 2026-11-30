@@ -10,6 +10,9 @@ import { getManagedOrder, getOrder } from "@/modules/orders/service";
 import { OrderStatusDashboard } from "@/components/order-status-dashboard";
 import { getOrderPaymentSummary } from "@/modules/orders/payment-service";
 import { customerOrderView } from "@/modules/orders/customer-view";
+import { referenceSavings } from "@/modules/orders/reference-savings";
+import { formatTJS } from "@/modules/system/money";
+import { getTranslator } from "@/i18n/server";
 
 export const metadata: Metadata = {
   title: "Статус заказа | Stroysnab.tj",
@@ -38,7 +41,8 @@ export default async function OrderPage({
         });
 
   if (!order) notFound();
-  const payment = await getOrderPaymentSummary(id);
+  const [payment, tr] = await Promise.all([getOrderPaymentSummary(id), getTranslator()]);
+  const comparison = referenceSavings(order);
 
   return (
     <>
@@ -46,6 +50,14 @@ export default async function OrderPage({
       <main className="shell">
         <OrderStatusDashboard
           order={customerOrderView(order)}
+          claimHref={
+            actor?.role === "CUSTOMER" &&
+            actor.customerId === order.customerId &&
+            order.status === "DELIVERED" &&
+            order.items.length > 0
+              ? `/account/claims/new?order=${order.id}`
+              : undefined
+          }
           guestRegistrationHref={
             !actor && !order.customerId
               ? `/auth/register?next=${encodeURIComponent(`/orders/${order.id}`)}`
@@ -57,6 +69,22 @@ export default async function OrderPage({
             balanceDirams: payment.balanceDirams,
           }}
         />
+        {comparison && (
+          <section className="card">
+            <h2>{tr("Сравнение цен по заказу")}</h2>
+            <p>
+              {tr("Сопоставлено позиций")} {comparison.covered}/{order.items.length}
+            </p>
+            <dl>
+              <dt>{tr("По ценам сравнения")}</dt>
+              <dd>{formatTJS(comparison.reference)}</dd>
+              <dt>{tr("Факт")}</dt>
+              <dd>{formatTJS(comparison.actual)}</dd>
+              <dt>{tr("Разница")}</dt>
+              <dd>{formatTJS(comparison.difference)}</dd>
+            </dl>
+          </section>
+        )}
       </main>
       <SiteFooter />
     </>

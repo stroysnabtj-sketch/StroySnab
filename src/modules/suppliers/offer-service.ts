@@ -19,6 +19,7 @@ export const offerInput = z.object({
     .string()
     .regex(/^\d+$/)
     .refine((value) => BigInt(value) > 0n),
+  referencePriceDirams: z.string().regex(/^[1-9]\d{0,37}$/).nullable().optional(),
   stockQty: qty,
   minOrderQty: qty.refine((value) => Number(value.replace(",", ".")) > 0),
   leadTimeDays: z.number().int().min(0).max(365),
@@ -35,6 +36,7 @@ export type OfferDTO = {
   supplierId: string;
   supplierName?: string;
   supplierPriceDirams: string;
+  referencePriceDirams: string | null;
   stockQty: string;
   reservedQty: string;
   minOrderQty: string;
@@ -53,6 +55,7 @@ export function serializeOffer(row: {
   supplierId: string;
   supplierName?: string | null;
   supplierPriceDirams: bigint | string | number;
+  referencePriceDirams?: string | null;
   stockQty: string;
   reservedQty: string;
   minOrderQty: string;
@@ -71,6 +74,7 @@ export function serializeOffer(row: {
     supplierId: row.supplierId,
     supplierName: row.supplierName ?? undefined,
     supplierPriceDirams: row.supplierPriceDirams.toString(),
+    referencePriceDirams: row.referencePriceDirams ?? null,
     stockQty: row.stockQty,
     reservedQty: row.reservedQty,
     minOrderQty: row.minOrderQty,
@@ -97,6 +101,7 @@ export async function listOffers(supplierId?: string): Promise<OfferDTO[]> {
       supplierId: supplierOffers.supplierId,
       supplierName: suppliers.name,
       supplierPriceDirams: sql<string>`${supplierOffers.supplierPriceDirams}::text`,
+      referencePriceDirams: supplierOffers.referencePriceDirams,
       stockQty: supplierOffers.stockQty,
       reservedQty: supplierOffers.reservedQty,
       minOrderQty: supplierOffers.minOrderQty,
@@ -197,6 +202,7 @@ export async function upsertOffer(
         setWhere: sql`${supplierOffers.reservedQty}::numeric <= ${data.stockQty.replace(",", ".")}::numeric`,
         set: {
           supplierPriceDirams: BigInt(data.supplierPriceDirams),
+          referencePriceDirams: data.referencePriceDirams,
           stockQty: data.stockQty.replace(",", "."),
           minOrderQty: data.minOrderQty.replace(",", "."),
           leadTimeDays: data.leadTimeDays,
@@ -353,6 +359,8 @@ export async function bulkUpdateOffers(
         {
           productId: product.id,
           supplierPriceDirams,
+          referencePriceDirams: row.referencePriceDirams?.trim() ||
+            (row.referencePriceTjs?.trim() ? toDirams(row.referencePriceTjs).toString() : undefined),
           stockQty: row.stockQty ?? "0",
           minOrderQty: row.minOrderQty || "1",
           leadTimeDays: Number(row.leadTimeDays ?? 1),

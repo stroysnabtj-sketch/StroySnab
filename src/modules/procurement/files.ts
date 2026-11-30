@@ -61,6 +61,31 @@ export async function importList(file: File) {
   if (valid.ext === "docx") return extractDocxLines(valid.bytes);
   if (!["csv", "xlsx"].includes(valid.ext))
     throw new ApiError(400, "manual_review", "PDF и фото приложите к заявке для менеджера");
+  const rows = await parseMaterialTable(file, valid);
+  const result = rows
+    .map((row) => {
+      const value = (keys: string[]) =>
+        String(Object.entries(row).find(([k]) => keys.includes(k.trim().toLowerCase()))?.[1] ?? "");
+      return {
+        name: value(["наименование", "название", "товар", "name", "nameru", "материал"]),
+        qty: value(["количество", "кол-во", "qty", "quantity"]) || "1",
+        unit: value(["единица", "ед.", "ед", "ед. изм.", "unit"]) || "шт.",
+      };
+    })
+    .filter((r) => r.name);
+  if (!result.length)
+    throw new ApiError(
+      400,
+      "empty_list",
+      "Не найдены строки. Нужны колонки Наименование, Количество, Единица",
+    );
+  return result;
+}
+
+export async function parseMaterialTable(
+  file: File,
+  valid: Awaited<ReturnType<typeof validateListFile>>,
+) {
   let input = file;
   if (valid.ext === "csv") {
     const source = valid.bytes.toString("utf8");
@@ -86,24 +111,7 @@ export async function importList(file: File) {
   }
   const rows = await parseProductFile(input);
   if (rows.length > 200) throw new ApiError(400, "too_many", "Не более 200 позиций");
-  const result = rows
-    .map((row) => {
-      const value = (keys: string[]) =>
-        String(Object.entries(row).find(([k]) => keys.includes(k.trim().toLowerCase()))?.[1] ?? "");
-      return {
-        name: value(["наименование", "название", "товар", "name", "nameru", "материал"]),
-        qty: value(["количество", "кол-во", "qty", "quantity"]) || "1",
-        unit: value(["единица", "ед.", "ед", "ед. изм.", "unit"]) || "шт.",
-      };
-    })
-    .filter((r) => r.name);
-  if (!result.length)
-    throw new ApiError(
-      400,
-      "empty_list",
-      "Не найдены строки. Нужны колонки Наименование, Количество, Единица",
-    );
-  return result;
+  return rows;
 }
 export async function attachList(
   id: string,

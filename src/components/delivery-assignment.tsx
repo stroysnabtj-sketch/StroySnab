@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { deliveryToday } from "@/modules/delivery/preferences";
 import { Button, Field, Input, Modal, adminRequest } from "./admin-ui";
 export function DeliveryAssignment({
   order,
@@ -11,6 +12,7 @@ export function DeliveryAssignment({
     driverName: string | null;
     driverPhone: string | null;
     vehiclePlate: string | null;
+    confirmedDeliveryDate: string | null;
     updatedAt: string;
   };
 }) {
@@ -18,7 +20,8 @@ export function DeliveryAssignment({
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
-    [form, setForm] = useState({ driverName: "", driverPhone: "", vehiclePlate: "" });
+    [form, setForm] = useState({ driverName: "", driverPhone: "", vehiclePlate: "" }),
+    [confirmedDate, setConfirmedDate] = useState("");
   async function save(e: React.FormEvent) {
     e.preventDefault();
     if (busy) return;
@@ -28,7 +31,14 @@ export function DeliveryAssignment({
       await adminRequest(`/api/admin/orders/${order.id}/delivery`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, expectedUpdatedAt: order.updatedAt }),
+        body: JSON.stringify({
+          ...form,
+          confirmedDeliveryDate:
+            confirmedDate === (order.confirmedDeliveryDate ?? "")
+              ? undefined
+              : confirmedDate || null,
+          expectedUpdatedAt: order.updatedAt,
+        }),
       });
       setOpen(false);
       router.refresh();
@@ -49,6 +59,7 @@ export function DeliveryAssignment({
             vehiclePlate: order.vehiclePlate ?? "",
           });
           setError("");
+          setConfirmedDate(order.confirmedDeliveryDate ?? "");
           setOpen(true);
         }}
       >
@@ -89,6 +100,18 @@ export function DeliveryAssignment({
               maxLength={30}
               value={form.vehiclePlate}
               onChange={(e) => setForm({ ...form, vehiclePlate: e.target.value })}
+            />
+          </Field>
+          <Field label="Подтверждённая дата доставки">
+            <Input
+              type="date"
+              min={
+                order.confirmedDeliveryDate === confirmedDate && confirmedDate < deliveryToday()
+                  ? confirmedDate || deliveryToday()
+                  : deliveryToday()
+              }
+              value={confirmedDate}
+              onChange={(event) => setConfirmedDate(event.target.value)}
             />
           </Field>
           {error && (

@@ -15,6 +15,8 @@ export function customerOrderView(order: FullOrder) {
     unloadingType: order.unloadingType,
     preferredDeliveryDate: order.preferredDeliveryDate,
     preferredTimeSlot: order.preferredTimeSlot,
+    neededByDate: order.neededByDate,
+    confirmedDeliveryDate: order.confirmedDeliveryDate,
     status: order.status,
     paymentMethod: order.paymentMethod,
     materialsTotalDirams: order.materialsTotalDirams,

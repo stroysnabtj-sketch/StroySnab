@@ -2,7 +2,7 @@
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import Image from "next/image";
-import { useRef, useState, type MouseEvent } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import {
   ArrowRight,
   Check,
@@ -45,6 +45,7 @@ interface Props {
   images: { id: string; fileId: string; sort: number }[];
   offers: OfferItem[];
   relatedProducts: PublicProduct[];
+  documents?: ReactNode;
 }
 export function ProductDetailView({
   product,
@@ -53,6 +54,7 @@ export function ProductDetailView({
   images,
   offers,
   relatedProducts,
+  documents,
 }: Props) {
   const { locale, tr } = useLocale();
   const name = locale === "tg" ? product.nameTg?.trim() || product.nameRu : product.nameRu;
@@ -168,6 +170,7 @@ export function ProductDetailView({
           </div>
           <h1 className="product-info-title">{name}</h1>
           <p className="product-reference">{tr(categoryName)}</p>
+          {documents}
           {offer ? (
             <div className="product-buy">
               <div className="product-price">

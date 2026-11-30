@@ -1,9 +1,11 @@
 import { expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
+import { addTestOffer } from "../fixtures/test-offer";
 import { getDb } from "@/db";
 import { supplierOffers, users } from "@/db/schema";
 import { addCartItem } from "@/modules/cart/service";
+import { deliveryToday } from "@/modules/delivery/preferences";
 import {
   createOrder,
   getOrder,
@@ -13,11 +15,7 @@ import {
 } from "@/modules/orders/service";
 it("prices from offers, reserves once, protects guest access and rejects excess stock", async () => {
   const db = await getDb();
-  const [offer] = await db
-    .select()
-    .from(supplierOffers)
-    .where(sql`stock_qty::numeric - reserved_qty::numeric >= 2 AND min_order_qty::numeric <= 1`)
-    .limit(1);
+  const offer = await addTestOffer(db);
   const token = randomBytes(32).toString("hex");
   await addCartItem({ offerId: offer.id, qty: "1", guestToken: token });
   const input = {
@@ -67,11 +65,7 @@ it("allows only the owning customer and keeps customer prices on linked lines", 
     .values({ phone: `test-order-${crypto.randomUUID()}`, passwordHash: "test", role: "CUSTOMER" })
     .returning();
   await db.insert(customers).values({ userId, fullName: "Покупатель" });
-  const [offer] = await db
-    .select()
-    .from(supplierOffers)
-    .where(sql`stock_qty::numeric - reserved_qty::numeric >= 2 AND min_order_qty::numeric <= 1`)
-    .limit(1);
+  const offer = await addTestOffer(db);
   try {
     await addCartItem({ offerId: offer.id, qty: "1", userId });
     const input = {
@@ -82,6 +76,7 @@ it("allows only the owning customer and keeps customer prices on linked lines", 
       deliveryCity: "Кушониён",
       deliveryAddress: "Улица 10",
       fulfillment: "DELIVERY" as const,
+      neededByDate: deliveryToday(),
       paymentMethod: "CASH_ON_DELIVERY" as const,
     };
     const quote = await quoteOrder(input);
@@ -98,6 +93,8 @@ it("allows only the owning customer and keeps customer prices on linked lines", 
       order?.items.reduce((sum, item) => sum + BigInt(item.subtotalDirams), 0n).toString(),
     ).toBe(order?.materialsTotalDirams);
     expect(order?.driverName).toBeNull();
+    expect(order?.neededByDate).toBe(input.neededByDate);
+    expect(order?.confirmedDeliveryDate).toBeNull();
     expect(order?.guestAccessTokenHash).toBeNull();
     expect(await getOrder(result.id, { userId: crypto.randomUUID() })).toBeNull();
     expect(await getOrder(result.id, { guestToken: "anything" })).toBeNull();
@@ -147,11 +144,7 @@ it("accepts a delivery comment in place of a street address", () => {
 
 async function makeStatusOrder() {
   const db = await getDb();
-  const [offer] = await db
-    .select()
-    .from(supplierOffers)
-    .where(sql`stock_qty::numeric - reserved_qty::numeric >= 2 AND min_order_qty::numeric <= 1`)
-    .limit(1);
+  const offer = await addTestOffer(db);
   const token = randomBytes(32).toString("hex");
   await addCartItem({ offerId: offer.id, qty: "1", guestToken: token });
   const order = await createOrder({

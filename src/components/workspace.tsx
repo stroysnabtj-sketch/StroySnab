@@ -12,6 +12,7 @@ import {
   Truck,
   Bell,
   Gift,
+  MessageSquareWarning,
 } from "lucide-react";
 import { getCurrentUser } from "@/modules/auth/session";
 import { hasPermission, type Permission } from "@/modules/rbac/permissions";
@@ -42,6 +43,7 @@ export async function Workspace({
       icon: Bell,
     },
     { href: "/admin/orders", label: "Заказы", permission: "orders:read", icon: ShoppingBag },
+    { href: "/admin/claims", label: "Рекламации", permission: "orders:read", icon: MessageSquareWarning },
     {
       href: "/admin/procurement",
       label: "Закупки и КП",
@@ -95,7 +97,7 @@ export async function Workspace({
   const groups = [
     {
       label: "Продажи",
-      hrefs: ["/admin/orders", "/admin/procurement", "/admin/product-requests", "/admin/deliveries"],
+      hrefs: ["/admin/orders", "/admin/procurement", "/admin/product-requests", "/admin/deliveries", "/admin/claims"],
     },
     {
       label: "Каталог",

@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { ApiError } from "@/server/api-error";
 import { toDirams } from "@/modules/system/money";
+import { projectStatuses } from "./project-status";
 
 export async function listProjects(userId: string) {
   return (await getDb())
@@ -18,31 +19,57 @@ export async function listProjects(userId: string) {
       id: constructionProjects.id,
       name: constructionProjects.name,
       address: constructionProjects.address,
+      status: constructionProjects.status,
     })
     .from(constructionProjects)
     .where(eq(constructionProjects.userId, userId))
     .orderBy(desc(constructionProjects.createdAt));
 }
 
+const projectInput = z.object({
+  name: z.string().trim().min(2).max(120),
+  address: z.string().trim().min(3).max(500),
+  budget: z.string().trim().max(24).optional(),
+  status: z.enum(projectStatuses).default("ACTIVE"),
+  deadline: z
+    .union([z.iso.date().refine((value) => !value.startsWith("0000")), z.literal("")])
+    .optional(),
+});
+
+function projectValues(input: unknown) {
+  const { name, address, budget, status, deadline } = projectInput.parse(input);
+  return {
+    name,
+    address,
+    status,
+    deadline: deadline || null,
+    budgetDirams: budget ? toDirams(budget, "budget").toString() : null,
+  };
+}
+
 export async function createProject(userId: string, input: unknown) {
-  const body = z
-    .object({
-      name: z.string().trim().min(2).max(120),
-      address: z.string().trim().min(3).max(500),
-      budget: z.string().trim().max(24).optional(),
-    })
-    .parse(input);
+  const values = projectValues(input);
   const [project] = await (
     await getDb()
   )
     .insert(constructionProjects)
-    .values({
-      name: body.name,
-      address: body.address,
-      userId,
-      budgetDirams: body.budget ? toDirams(body.budget, "budget").toString() : null,
-    })
+    .values({ ...values, userId })
     .returning({ id: constructionProjects.id });
+  return project;
+}
+
+export async function updateProject(userId: string, id: string, input: unknown) {
+  if (!z.uuid().safeParse(id).success)
+    throw new ApiError(404, "project_not_found", "Объект не найден");
+  const values = projectValues(input);
+  const [project] = await (
+    await getDb()
+  )
+    .update(constructionProjects)
+    .set(values)
+    .where(and(eq(constructionProjects.id, id), eq(constructionProjects.userId, userId)))
+    .returning({ id: constructionProjects.id });
+  if (!project) throw new ApiError(404, "project_not_found", "Объект не найден");
   return project;
 }
 

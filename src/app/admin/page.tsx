@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
 import {
   ArrowRight,
   Package,
   Store,
   ClipboardList,
+  MessageSquareWarning,
   ShoppingBag,
   Truck,
 } from "lucide-react";
@@ -12,9 +13,12 @@ import { Workspace } from "@/components/workspace";
 import { requirePageUser } from "@/modules/auth/page";
 import { ROLES, hasPermission } from "@/modules/rbac/permissions";
 import { getDb } from "@/db";
-import { orders, products, suppliers, productRequests } from "@/db/schema";
+import { orderItems, orders, products, suppliers, productRequests } from "@/db/schema";
 import { formatTJS } from "@/modules/system/money";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
+import { AdminProductDocumentExpiry } from "@/components/admin-product-document-expiry";
+import { urgentUnscheduledDelivery } from "@/modules/orders/delivery-deadline";
+import { countOpenOrderClaims } from "@/modules/orders/claims";
 import styles from "@/components/workspace-design.module.css";
 export const dynamic = "force-dynamic";
 export default async function AdminPage() {
@@ -25,7 +29,17 @@ export default async function AdminPage() {
   const db = await getDb();
   const can = (permission: Parameters<typeof hasPermission>[1]) =>
     hasPermission(actor.role, permission);
-  const [orderStats, productStats, shopStats, requestStats, recent, pending] = await Promise.all([
+  const [
+    orderStats,
+    productStats,
+    shopStats,
+    requestStats,
+    recent,
+    pending,
+    urgentDeliveries,
+    openClaims,
+    [savings],
+  ] = await Promise.all([
     can("orders:read")
       ? db
           .select({
@@ -76,15 +90,63 @@ export default async function AdminPage() {
           .orderBy(desc(products.updatedAt))
           .limit(5)
       : Promise.resolve([]),
-  ]);
-  const [deliveryCount] =
-    can("deliveries:manage")
-      ? await db
+    can("orders:read") || can("deliveries:manage")
+      ? db
           .select({ value: sql<number>`count(*)::int` })
           .from(orders)
-          .where(sql`vehicle_type != 'PICKUP' and status not in ('DELIVERED','CANCELLED')`)
-      : [];
+          .where(urgentUnscheduledDelivery())
+      : Promise.resolve([]),
+    can("orders:read") ? countOpenOrderClaims() : null,
+    can("orders:read")
+      ? db
+          .select({
+            orders: sql<number>`count(distinct ${orders.id})::int`,
+            coverage: sql<number>`count(*)::int`,
+            reference: sql<string>`coalesce(sum(round(${orderItems.referencePriceDirams} * ${orderItems.qty})), 0)::text`,
+            actual: sql<string>`coalesce(sum(${orderItems.subtotalDirams}), 0)::text`,
+          })
+          .from(orderItems)
+          .innerJoin(orders, eq(orders.id, orderItems.orderId))
+          .where(
+            and(
+              eq(orders.status, "DELIVERED"),
+              gte(orders.createdAt, new Date(Date.now() - 30 * 86_400_000)),
+              isNotNull(orderItems.referencePriceDirams),
+            ),
+          )
+      : Promise.resolve([]),
+  ]);
+  const [deliveryCount] = can("deliveries:manage")
+    ? await db
+        .select({ value: sql<number>`count(*)::int` })
+        .from(orders)
+        .where(sql`vehicle_type != 'PICKUP' and status not in ('DELIVERED','CANCELLED')`)
+    : [];
   const cards = [
+    ...(openClaims === null
+      ? []
+      : [
+          {
+            href: "/admin/claims",
+            label: "Открытые рекламации",
+            value: openClaims,
+            note: "Новые и на рассмотрении",
+            icon: MessageSquareWarning,
+            attention: openClaims > 0,
+          },
+        ]),
+    ...(urgentDeliveries[0]
+      ? [
+          {
+            href: `${can("orders:read") ? "/admin/orders" : "/admin/deliveries"}?delivery=urgent`,
+            label: "Поставки без подтверждённой даты",
+            value: urgentDeliveries[0].value,
+            note: "Срок в ближайшие 48 ч или уже прошёл",
+            icon: Truck,
+            attention: urgentDeliveries[0].value > 0,
+          },
+        ]
+      : []),
     ...(deliveryCount
       ? [
           {
@@ -222,6 +284,31 @@ export default async function AdminPage() {
               ))}
               {!pending.length && <p className={styles.emptyText}>Все товары проверены.</p>}
             </div>
+          </section>
+        )}
+        {(can("catalog:manage") || actor.role === "PROCUREMENT_MANAGER") && (
+          <AdminProductDocumentExpiry canManage={can("catalog:manage")} />
+        )}
+        {savings && (
+          <section className={styles.panel}>
+            <div className={styles.panelHead}>
+              <h2>Сравнение закупок за 30 дней</h2>
+            </div>
+            {savings.coverage ? (
+              <div className={styles.queue}>
+                <p>Доставленные заказы, оформленные за последние 30 дней: {savings.orders}</p>
+                <p>Позиций с ценой сравнения: {savings.coverage}</p>
+                <p>
+                  По ценам сравнения {formatTJS(savings.reference)} · Факт{" "}
+                  {formatTJS(savings.actual)}
+                </p>
+                <p>Разница {formatTJS(BigInt(savings.reference) - BigInt(savings.actual))}</p>
+              </div>
+            ) : (
+              <p className={styles.emptyText}>
+                За период пока нет доставленных позиций с ценой сравнения.
+              </p>
+            )}
           </section>
         )}
         {!cards.length && (

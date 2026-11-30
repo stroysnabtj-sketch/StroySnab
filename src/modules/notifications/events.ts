@@ -5,6 +5,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { DbTransaction } from "@/db";
 import { orders, users } from "@/db/schema";
 import { notificationOutbox } from "@/db/schema/notifications";
+import { deliveryDateLabel, deliveryToday } from "@/modules/delivery/preferences";
 
 export type OrderNotificationEvent =
   | "ORDER_CREATED"
@@ -60,6 +61,7 @@ async function enqueue(
     supplierId?: string;
     body: string;
     channel?: "sms" | "email";
+    availableAt?: Date;
   },
 ) {
   if (!input.recipient) return;
@@ -76,6 +78,27 @@ async function enqueue(
     .values({ ...input, recipient, eventKey, channel })
     .onConflictDoNothing({ target: notificationOutbox.eventKey });
   await tx.execute(sql`select pg_notify('stroysnab_notifications', '')`);
+}
+
+export async function enqueueDeliveryReminder(
+  tx: DbTransaction,
+  order: Pick<typeof orders.$inferSelect, "id" | "orderNumber" | "customerEmail">,
+  confirmedDate: string,
+  now = new Date(),
+) {
+  if (!order.customerEmail || confirmedDate <= deliveryToday(now)) return;
+  const deliveryMorning = new Date(`${confirmedDate}T09:00:00+05:00`);
+  const reminder = new Date(deliveryMorning.getTime() - 24 * 60 * 60 * 1000);
+  await enqueue(tx, {
+    entityId: order.id,
+    event: "ORDER_DELIVERY_REMINDER",
+    version: confirmedDate,
+    recipient: order.customerEmail,
+    audience: "customer",
+    channel: "email",
+    availableAt: reminder,
+    body: `Доставка заказа ${safeLabel(order.orderNumber)} запланирована на ${deliveryDateLabel(confirmedDate)}.`,
+  });
 }
 
 /** Must run inside the transaction which writes the order/payment/status change. */

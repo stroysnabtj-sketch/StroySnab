@@ -1,9 +1,7 @@
 import { parseProductFile } from "@/modules/catalog/import-export";
 import { ApiError } from "@/server/api-error";
-import { extractDocxText, type MaterialDocumentProvider } from "./documents";
+import { extractDocxText, type DocumentInput, type MaterialDocumentProvider } from "./documents";
 import { extractionPrompt, parseExtraction } from "./extraction-result";
-
-type DocumentInput = Parameters<MaterialDocumentProvider["extract"]>[0];
 
 async function contentBlock(input: DocumentInput) {
   const { mime, bytes } = input;
@@ -30,49 +28,58 @@ async function contentBlock(input: DocumentInput) {
 }
 
 export function createClaudeDocumentProvider(key: string, model: string): MaterialDocumentProvider {
+  async function extractStructured(input: DocumentInput, prompt: string, signal?: AbortSignal) {
+    const timeout = AbortSignal.timeout(150000);
+    const abort = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    try {
+      abort.throwIfAborted();
+      const content = await contentBlock(input);
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": key,
+          "anthropic-version": "2023-06-01",
+          "Content-Type": "application/json",
+        },
+        redirect: "error",
+        signal: abort,
+        body: JSON.stringify({
+          model,
+          max_tokens: 12000,
+          system: prompt,
+          messages: [
+            {
+              role: "user",
+              content: [
+                content,
+                { type: "text", text: "Apply the extraction instructions to the document." },
+              ],
+            },
+          ],
+        }),
+      });
+      if (!response.ok) throw new Error("completion_failed");
+      const data = await response.json();
+      if (data.stop_reason !== "end_turn" || !Array.isArray(data.content))
+        throw new Error("incomplete");
+      const text = data.content
+        .filter((block: { type?: string; text?: string }) => block?.type === "text")
+        .map((block: { text: string }) => block.text)
+        .join("");
+      return text;
+    } catch {
+      throw new ApiError(
+        503,
+        "ai_extraction_failed",
+        "Не удалось распознать список. Менеджер проверит файл вручную.",
+      );
+    }
+  }
   return {
     name: "claude",
+    extractStructured,
     async extract(input, signal) {
-      const timeout = AbortSignal.timeout(150000);
-      const abort = signal ? AbortSignal.any([signal, timeout]) : timeout;
-      try {
-        abort.throwIfAborted();
-        const content = await contentBlock(input);
-        const response = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: {
-            "x-api-key": key,
-            "anthropic-version": "2023-06-01",
-            "Content-Type": "application/json",
-          },
-          redirect: "error",
-          signal: abort,
-          body: JSON.stringify({
-            model,
-            max_tokens: 12000,
-            system: extractionPrompt,
-            messages: [{
-              role: "user",
-              content: [content, { type: "text", text: "Extract the complete material list as JSON." }],
-            }],
-          }),
-        });
-        if (!response.ok) throw new Error("completion_failed");
-        const data = await response.json();
-        if (data.stop_reason !== "end_turn" || !Array.isArray(data.content))
-          throw new Error("incomplete");
-        const text = data.content
-          .filter((block: { type?: string; text?: string }) => block?.type === "text")
-          .map((block: { text: string }) => block.text)
-          .join("");
-        return parseExtraction(text);
-      } catch {
-        throw new ApiError(
-          503,
-          "ai_extraction_failed",
-          "Не удалось распознать список. Менеджер проверит файл вручную.",
-        );
-      }
+      return parseExtraction(await extractStructured(input, extractionPrompt, signal));
     },
   };
 }

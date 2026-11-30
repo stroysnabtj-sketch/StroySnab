@@ -1,0 +1,70 @@
+.list,
+.form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.card {
+  min-width: 0;
+  border: 1px solid oklch(var(--line));
+  border-radius: var(--radius);
+  background: oklch(var(--paper));
+  padding: clamp(16px, 3vw, 24px);
+  display: grid;
+  gap: 12px;
+}
+
+.form {
+  max-width: 44rem;
+}
+
+.form textarea {
+  resize: vertical;
+}
+
+.claimHeader,
+.actions,
+.photoList {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.claimHeader {
+  justify-content: space-between;
+}
+
+.card h2,
+.card p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.card h2 {
+  font-size: 18px;
+}
+
+.claimText {
+  white-space: pre-wrap;
+}
+
+.photoList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.photoList a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+.resolution {
+  border-top: 1px solid oklch(var(--line));
+  padding-top: 12px;
+  display: grid;
+  gap: 4px;
+}

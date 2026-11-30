@@ -77,6 +77,42 @@
   color: #596b80;
   margin-bottom: 24px;
 }
+.documents {
+  margin-bottom: 24px;
+}
+.documents h2 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.documents ul {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.documents li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 8px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.documents li svg {
+  align-self: start;
+  flex: none;
+  color: var(--brand);
+}
+.documents li small {
+  display: block;
+  color: #596b80;
+}
+.documents a {
+  color: var(--brand);
+  font-size: 13px;
+  text-decoration: underline;
+}
 .product :global(.product-key-specs) {
   grid-template-columns: 1fr 1fr;
   gap: 0 22px;

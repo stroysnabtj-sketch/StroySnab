@@ -2,13 +2,15 @@ import { unzipSync } from "fflate";
 import { XMLParser } from "fast-xml-parser";
 import { ApiError } from "@/server/api-error";
 export type ExtractedMaterial = { name: string; qty: string; unit: string };
+export type DocumentInput = { bytes: Uint8Array; mime: string; filename: string };
 /** Extension point for a future provider. Contacts and access tokens must never be included. */
 export interface MaterialDocumentProvider {
   readonly name: string;
   extract(
-    input: { bytes: Uint8Array; mime: string; filename: string },
+    input: DocumentInput,
     signal?: AbortSignal,
   ): Promise<{ lines: ExtractedMaterial[]; warnings: string[] }>;
+  extractStructured?(input: DocumentInput, prompt: string, signal?: AbortSignal): Promise<string>;
 }
 export const disconnectedDocumentProvider: MaterialDocumentProvider = {
   name: "not-connected",
@@ -85,7 +87,9 @@ export function extractDocxText(bytes: Buffer): string {
       if (key === "w:p") return [text(value)];
       if (key === "w:tbl") {
         return collect(value, "w:tr").map((row) =>
-          collect(row, "w:tc").map((cell) => text(cell).trim()).join("\t"),
+          collect(row, "w:tc")
+            .map((cell) => text(cell).trim())
+            .join("\t"),
         );
       }
       return key === ":@" ? [] : blocks(value);
