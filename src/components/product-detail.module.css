@@ -78,7 +78,7 @@
   margin-bottom: 24px;
 }
 .documents {
-  margin-bottom: 24px;
+  margin-top: 16px;
 }
 .documents h2 {
   margin: 0 0 8px;
@@ -446,7 +446,7 @@
   font-size: 13px;
 }
 .lineTotal {
-  margin: 14px 0;
+  margin: 8px 0 10px;
 }
 .product :global(.product-actions-row) {
   display: grid;
@@ -463,8 +463,8 @@
   padding: 10px 14px;
 }
 .product :global(.product-delivery-note) {
-  margin-top: 16px;
-  padding-top: 14px;
+  margin-top: 12px;
+  padding-top: 12px;
 }
 @media (max-width: 760px) {
   .product :global(.product-gallery-section) {
@@ -478,7 +478,7 @@
     margin: 12px 0 8px;
   }
   .product :global(.product-reference) {
-    margin-bottom: 16px;
+    margin-bottom: 12px;
   }
   .product :global(.product-buy) {
     padding: 14px;
@@ -671,79 +671,4 @@
 }
 .product :global(.product-buy .button-label[data-label]::after) {
   content: none;
-}
-
-.product :global(.product-detail) {
-  grid-template-areas: "gallery heading" "gallery purchase";
-  align-content: start;
-  grid-template-rows: auto 1fr;
-  border: 1px solid #dce5ee;
-  border-radius: 20px;
-}
-.productHeading {
-  grid-area: heading;
-  min-width: 0;
-  padding: 28px 28px 0;
-}
-.productHeading :global(.product-info-meta) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.productHeading :global(.product-info-title) {
-  margin-block: 10px 0;
-}
-.product :global(.product-gallery-section) {
-  grid-area: gallery;
-  border-radius: 0;
-  align-self: start;
-}
-.product :global(.product-gallery-main) {
-  aspect-ratio: 5 / 4 !important;
-}
-.product :global(.product-info) {
-  grid-area: purchase;
-  padding: 16px 28px 28px;
-}
-.product :global(.product-buy) {
-  background: #eef4fb;
-  padding: 18px;
-  border-radius: 14px;
-}
-.product :global(.product-delivery-note) {
-  padding-top: 13px;
-  margin-top: 14px;
-}
-.documents {
-  padding: 18px 22px;
-  background: white;
-  border: 1px solid #dce5ee;
-  border-radius: 14px;
-}
-@media (max-width: 760px) {
-  .product :global(.product-detail) {
-    grid-template-areas: "heading" "gallery" "purchase";
-    grid-template-rows: auto;
-    margin-bottom: 20px;
-  }
-  .productHeading {
-    padding: 16px 16px 0;
-  }
-  .productHeading :global(.product-info-title) {
-    font-size: clamp(21px, 5.8vw, 26px);
-  }
-  .product :global(.product-gallery-main) {
-    aspect-ratio: 1.65 !important;
-  }
-  .product :global(.product-info) {
-    padding: 0 12px 12px;
-  }
-  .product :global(.product-buy) {
-    padding: 13px;
-  }
-}
-@media (max-width: 350px) {
-  .product :global(.product-actions-row) {
-    grid-template-columns: 1fr;
-  }
 }
