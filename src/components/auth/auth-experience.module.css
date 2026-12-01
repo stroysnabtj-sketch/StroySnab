@@ -447,3 +447,111 @@
   margin: 0;
   overflow-wrap: anywhere;
 }
+
+.loginScene {
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  min-height: 100svh;
+  padding: clamp(104px, 24svh, 200px) 20px max(28px, env(safe-area-inset-bottom));
+  background:
+    linear-gradient(180deg, #081a2c16, #081a2c36 30%, #081a2c 79%),
+    #081a2c url("/images/editorial/construction-crane-v2.webp") center 27% / cover no-repeat;
+}
+.loginPanel {
+  display: grid;
+  gap: 14px;
+  width: min(100%, 392px);
+  color: #fff;
+}
+.loginPanel h1 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(22px, 5.5vw, 27px);
+  line-height: 1.25;
+  text-align: center;
+}
+.loginPanel > .authBrand {
+  justify-self: center;
+  color: inherit;
+}
+.loginPanelForm {
+  width: min(100%, 430px);
+  padding: 24px;
+  border-radius: 20px;
+  background: #fff;
+  color: #102f57;
+}
+.loginMethods {
+  display: grid;
+  gap: 9px;
+}
+.providerButton,
+.contactButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 10px 16px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 650;
+  text-decoration: none;
+}
+.providerButton {
+  background: #fff;
+  color: #102f57;
+}
+.providerButton:hover {
+  background: #e8f0fa;
+}
+.contactButton {
+  background: #163553;
+  border-color: #597795;
+  color: #fff;
+}
+.contactButton:hover {
+  background: #214566;
+}
+.loginMethods svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.loginPanel :is(button, a):focus-visible {
+  outline: 2px solid #54a1e8;
+  outline-offset: 3px;
+}
+.providerNotice {
+  min-height: 1.4em;
+  color: #dce9f7;
+  font-size: 13px;
+  text-align: center;
+}
+.loginLinks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 14px;
+}
+.loginLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.loginPanelForm .loginLinks {
+  border-top: 1px solid #dce3ec;
+}
+@media (min-width: 760px) {
+  .loginScene {
+    padding-bottom: clamp(40px, 9svh, 88px);
+    background-position: center 34%;
+  }
+}

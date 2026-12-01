@@ -17,12 +17,14 @@ export function AuthForm({
   refCode = "",
   token = "",
   onChallengeChange,
+  loginChannel,
 }: {
   mode: Mode;
   next?: string;
   refCode?: string;
   token?: string;
   onChallengeChange?: (active: boolean) => void;
+  loginChannel?: "email" | "sms";
 }) {
   const { tr } = useLocale();
   const router = useRouter();
@@ -174,8 +176,7 @@ export function AuthForm({
     return (
       <form className={`auth-form ${styles.form}`} onSubmit={submit} aria-busy={loading}>
         <p className={styles.codeRecipient}>
-          {tr("Код отправлен на")}{" "}
-          {challenge.maskedRecipient}
+          {tr("Код отправлен на")} {challenge.maskedRecipient}
         </p>
         {errors.root && (
           <div className="form-alert" role="alert">
@@ -183,11 +184,11 @@ export function AuthForm({
           </div>
         )}
         <VerificationCodeInput
-            label={tr("Код подтверждения")}
-            value={staffCode}
-            onChange={setStaffCode}
-            disabled={loading}
-          />
+          label={tr("Код подтверждения")}
+          value={staffCode}
+          onChange={setStaffCode}
+          disabled={loading}
+        />
         <Button type="submit" disabled={loading || secondsLeft > 0 || staffCode.length !== 6}>
           {secondsLeft > 0 ? retryLabel : tr("Подтвердить вход")}
         </Button>
@@ -229,8 +230,26 @@ export function AuthForm({
         </Field>
       ) : null}
       {mode === "login" ? (
-        <Field label={tr(t("auth.identifier"))} error={errors.identifier}>
+        <Field
+          label={
+            loginChannel === "sms"
+              ? tr("Телефон")
+              : loginChannel === "email"
+                ? "E-mail"
+                : tr(t("auth.identifier"))
+          }
+          error={errors.identifier}
+        >
           <Input
+            name="identifier"
+            type={loginChannel === "sms" ? "tel" : loginChannel === "email" ? "email" : "text"}
+            placeholder={
+              loginChannel === "sms"
+                ? "+992 000 00 00 00"
+                : loginChannel === "email"
+                  ? "name@example.com"
+                  : undefined
+            }
             required
             value={form.identifier}
             onChange={(e) => set("identifier", e.target.value)}
@@ -348,19 +367,21 @@ export function AuthForm({
         </div>
       ) : null}
       <Button type="submit" disabled={loading || secondsLeft > 0}>
-        {secondsLeft > 0 ? retryLabel : loading
-          ? tr(t("common.loading"))
-          : tr(
-              t(
-                mode === "login"
-                  ? "auth.loginAction"
-                  : mode === "register"
-                    ? "auth.registerAction"
-                    : mode === "forgot"
-                      ? "auth.forgotAction"
-                      : "auth.resetAction",
-              ),
-            )}
+        {secondsLeft > 0
+          ? retryLabel
+          : loading
+            ? tr(t("common.loading"))
+            : tr(
+                t(
+                  mode === "login"
+                    ? "auth.loginAction"
+                    : mode === "register"
+                      ? "auth.registerAction"
+                      : mode === "forgot"
+                        ? "auth.forgotAction"
+                        : "auth.resetAction",
+                ),
+              )}
       </Button>
       {mode === "login" ? (
         <>

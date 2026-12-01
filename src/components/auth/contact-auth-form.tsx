@@ -34,15 +34,17 @@ export function ContactAuthForm({
   next = "/account",
   refCode = "",
   captchaSiteKey,
+  loginChannel,
 }: {
   mode: "login" | "register" | "recover";
   next?: string;
   refCode?: string;
   captchaSiteKey?: string;
+  loginChannel?: "email" | "sms";
 }) {
   const { tr } = useLocale();
   const nonce = useCspNonce();
-  const [channel, setChannel] = useState<"sms" | "email">("sms"),
+  const [channel, setChannel] = useState<"sms" | "email">(loginChannel ?? "sms"),
     [identifier, setIdentifier] = useState(""),
     [fullName, setFullName] = useState(""),
     [password, setPassword] = useState(""),
@@ -174,32 +176,34 @@ export function ContactAuthForm({
       )}
       {!codeStep ? (
         <>
-          <div className={styles.channelTabs} aria-label={tr("Куда отправить код")}>
-            <button
-              type="button"
-              aria-pressed={channel === "sms"}
-              disabled={busy}
-              onClick={() => {
-                setChannel("sms");
-                setIdentifier("");
-                setError("");
-              }}
-            >
-              {tr("По телефону")}
-            </button>
-            <button
-              type="button"
-              aria-pressed={channel === "email"}
-              disabled={busy}
-              onClick={() => {
-                setChannel("email");
-                setIdentifier("");
-                setError("");
-              }}
-            >
-              {tr("По почте")}
-            </button>
-          </div>
+          {!loginChannel && (
+            <div className={styles.channelTabs} aria-label={tr("Куда отправить код")}>
+              <button
+                type="button"
+                aria-pressed={channel === "sms"}
+                disabled={busy}
+                onClick={() => {
+                  setChannel("sms");
+                  setIdentifier("");
+                  setError("");
+                }}
+              >
+                {tr("По телефону")}
+              </button>
+              <button
+                type="button"
+                aria-pressed={channel === "email"}
+                disabled={busy}
+                onClick={() => {
+                  setChannel("email");
+                  setIdentifier("");
+                  setError("");
+                }}
+              >
+                {tr("По почте")}
+              </button>
+            </div>
+          )}
           {mode === "register" && (
             <Field label={tr("Имя и фамилия")}>
               <Input
@@ -353,8 +357,8 @@ export function ContactAuthForm({
         <>
           {challenge && (
             <p className={styles.caption}>
-              {tr("Код отправлен")}{" "}
-              {channel === "sms" ? tr("на телефон") : tr("на почту")} {challenge.maskedRecipient}
+              {tr("Код отправлен")} {channel === "sms" ? tr("на телефон") : tr("на почту")}{" "}
+              {challenge.maskedRecipient}
             </p>
           )}
           <VerificationCodeInput

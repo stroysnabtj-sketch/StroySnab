@@ -22,12 +22,30 @@ test("registration requires terms before requesting a contact code", async ({ pa
   ).toHaveAttribute("href", "/privacy");
 });
 
-test("login offers SMS and email without authenticator keys", async ({ page }) => {
-  await page.goto("/auth/login");
+test("login offers Apple and Google placeholders plus phone and email", async ({ page }, testInfo) => {
+  await page.goto("/auth/login?next=%2Fcheckout");
+  await expect(page.getByRole("heading", { name: "Вход в кабинет" })).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath("login-desktop.png") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.screenshot({ path: testInfo.outputPath("login-mobile.png") });
+  await page.getByRole("button", { name: "Продолжить с Apple" }).click();
+  await expect(page.getByRole("status")).toContainText("Вход через Apple пока недоступен");
+  await page.getByRole("button", { name: "Продолжить с Google" }).click();
+  await expect(page.getByRole("status")).toContainText("Вход через Google пока недоступен");
+  await page.getByRole("link", { name: "Продолжить с телефоном" }).click();
   await expect(page.getByLabel("Телефон", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "По почте", exact: true }).click();
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+  await page.getByRole("link", { name: "Войти по коду" }).click();
+  await expect(page.getByLabel("Телефон", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Получить код" })).toBeVisible();
+  await page.getByRole("link", { name: "Другой способ входа" }).click();
+  await page.getByRole("link", { name: "Продолжить с почтой" }).click();
+  await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Войти по коду" }).click();
   await expect(page.getByLabel("E-mail", { exact: true })).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
+  expect(new URL(page.url()).searchParams.get("next")).toBe("/checkout");
   await expect(page.getByText(/резервн|аутентификатор/i)).toHaveCount(0);
   await expect(page.getByText("Вход сохраняется на 30 дней.", { exact: true })).toHaveCount(0);
 });
