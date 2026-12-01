@@ -288,6 +288,13 @@
       "when": 1794580016000,
       "tag": "0040_order_reference_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794580017000,
+      "tag": "0041_home_hero_photos",
+      "breakpoints": true
     }
   ]
 }

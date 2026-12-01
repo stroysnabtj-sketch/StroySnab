@@ -456,7 +456,7 @@
   padding: clamp(104px, 24svh, 200px) 20px max(28px, env(safe-area-inset-bottom));
   background:
     linear-gradient(180deg, #081a2c16, #081a2c36 30%, #081a2c 79%),
-    #081a2c url("/images/editorial/construction-crane-v2.webp") center 27% / cover no-repeat;
+    #081a2c url("/images/editorial/sign-in-yard-mobile.webp") center 31% / cover no-repeat;
 }
 .loginPanel {
   display: grid;
@@ -552,6 +552,9 @@
 @media (min-width: 760px) {
   .loginScene {
     padding-bottom: clamp(40px, 9svh, 88px);
+    background-image:
+      linear-gradient(180deg, #081a2c10, #081a2c32 34%, #081a2cf3 90%),
+      url("/images/editorial/sign-in-yard-desktop.webp");
     background-position: center 34%;
   }
 }

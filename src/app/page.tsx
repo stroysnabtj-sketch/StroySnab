@@ -91,7 +91,8 @@ export default async function HomePage() {
                   src={content.hero.image}
                   alt=""
                   fill
-                  priority
+                  loading="eager"
+                  fetchPriority="high"
                   sizes="(max-width: 1440px) 100vw, 1400px"
                   className="hero-editorial-photo"
                 />

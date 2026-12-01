@@ -62,8 +62,8 @@ export const defaultHomeContent: HomeContent = {
   hero: {
     title: "Строите?\nНачните\nс материалов.",
     subtitle: "Подберите всё для стройки в каталоге или отправьте список на расчёт.",
-    image: "/images/editorial/construction-crane-v2.webp",
-    mobileImage: "",
+    image: "/images/editorial/home-materials-yard-desktop.webp",
+    mobileImage: "/images/editorial/home-materials-yard-mobile.webp",
     primaryLabel: "Каталог",
     primaryHref: "/catalog",
     secondaryLabel: "Получить КП",
