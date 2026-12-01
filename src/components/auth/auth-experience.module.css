@@ -362,6 +362,12 @@
   border-color: #fff;
   color: #102f57;
 }
+.loginPanelForm .form :global(.button .button-label) {
+  transform: none;
+}
+.loginPanelForm .form :global(.button-label[data-label]::after) {
+  content: none;
+}
 .loginPanelForm
   :is(
     .passwordLink,
@@ -452,6 +458,14 @@
 }
 .loginPanelForm .loginLinks {
   border-top: 1px solid #597795;
+}
+.loginScene:has(.loginPanelForm) {
+  align-items: center;
+  padding-block: max(28px, env(safe-area-inset-top)) max(28px, env(safe-area-inset-bottom));
+}
+.loginScene:has(.loginPanelForm)::before {
+  background-image:
+    linear-gradient(180deg, #081a2c38, #081a2cbf 35%, #081a2c 100%), var(--auth-photo);
 }
 @media (min-width: 760px) {
   .loginScene {

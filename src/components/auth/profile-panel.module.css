@@ -1,0 +1,125 @@
+.layout {
+  display: grid;
+  gap: 16px;
+}
+.summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: clamp(18px, 3vw, 30px);
+  border-radius: 16px;
+  background: linear-gradient(122deg, #102f57, #184779);
+  color: #fff;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 13px;
+  border: 1px solid #7897b9;
+  background: #234f80;
+}
+.identity {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.identity h2 {
+  color: inherit;
+  font-size: clamp(20px, 3vw, 29px);
+  line-height: 1.2;
+  margin: 0 0 5px;
+}
+.identity p {
+  margin: 0;
+  color: #d2e0f2;
+}
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.contacts li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.contacts svg,
+.sectionHeading svg,
+.sessions svg {
+  flex: none;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+.section {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 24px);
+}
+.sectionHeading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 18px;
+  color: #174679;
+}
+.sectionHeading h2 {
+  margin: 0;
+  font-size: 18px;
+}
+.form {
+  gap: 12px;
+}
+.form :global(.field) {
+  margin: 0;
+}
+.form :global(.button[type="submit"]) {
+  justify-self: start;
+}
+.sessions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sessions li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 10px;
+  padding: 12px 0;
+}
+.sessions li + li {
+  border-top: 1px solid #dce5ee;
+}
+.sessions li > div {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.sessions span {
+  color: #526681;
+  font-size: 12px;
+}
+.sessions button {
+  grid-column: 2;
+  justify-self: start;
+  min-height: 44px;
+}
+@media (max-width: 960px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 540px) {
+  .form :global(.button[type="submit"]) {
+    width: 100%;
+  }
+}

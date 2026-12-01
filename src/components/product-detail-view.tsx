@@ -127,6 +127,19 @@ export function ProductDetailView({
         </Link>
       </nav>
       <article className="product-detail">
+        <header className={styles.productHeading}>
+          <div className="product-info-meta">
+            <Link href={`/catalog?category=${encodeURIComponent(category.slug)}`}>
+              {tr(categoryName)}
+            </Link>
+            {product.brand && (
+              <Link href={`/catalog?brand=${encodeURIComponent(product.brand)}`}>
+                {product.brand}
+              </Link>
+            )}
+          </div>
+          <h1 className="product-info-title">{name}</h1>
+        </header>
         <div className="product-gallery-section">
           <div className="product-gallery-main">
             {images[activeImage] ? (
@@ -160,17 +173,6 @@ export function ProductDetailView({
           )}
         </div>
         <div className="product-info">
-          <div className="product-info-meta">
-            <span>Арт. {product.sku}</span>
-            {product.brand && (
-              <Link href={`/catalog?brand=${encodeURIComponent(product.brand)}`}>
-                {product.brand}
-              </Link>
-            )}
-          </div>
-          <h1 className="product-info-title">{name}</h1>
-          <p className="product-reference">{tr(categoryName)}</p>
-          {documents}
           {offer ? (
             <div className="product-buy">
               <div className="product-price">
@@ -181,7 +183,7 @@ export function ProductDetailView({
                 <span className="status-indicator" />
                 {inStock ? `В наличии · ${offer.stockQty} ${product.unit}` : "Нет в наличии"}
               </div>
-              {lineTotal !== null && (
+              {lineTotal !== null && amount !== 1 && (
                 <div className={styles.lineTotal}>
                   <span>
                     За {qty} {product.unit}
@@ -262,7 +264,7 @@ export function ProductDetailView({
                 </span>
                 <span className="ai-quote-badge">AI</span>
               </Link>
-              {qty && !validAmount && (
+              {inStock && qty && !validAmount && (
                 <p className={styles.quantityHint} role="status">
                   Укажите от {min} до {offer.stockQty} {product.unit}, не более трёх знаков после
                   запятой.
@@ -307,9 +309,14 @@ export function ProductDetailView({
           ) : (
             <div className="card">
               <Package size={24} />
-              <h2>{tr("1 сомони")} / {tr(product.unit)}</h2>
+              <h2>
+                {tr("1 сомони")} / {tr(product.unit)}
+              </h2>
               <p>{tr("Предварительная цена")}</p>
-              <Link href={`/catalog/request?product=${encodeURIComponent(product.nameRu)}`} className="button button-primary">
+              <Link
+                href={`/catalog/request?product=${encodeURIComponent(product.nameRu)}`}
+                className="button button-primary"
+              >
                 Оставить заявку
               </Link>
             </div>
@@ -407,6 +414,7 @@ export function ProductDetailView({
           </section>
         </div>
       </div>
+      {documents}
       {relatedProducts.length > 0 && (
         <section className="related-products-section" id="related-products">
           <div className="section-head">

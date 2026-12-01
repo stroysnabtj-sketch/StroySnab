@@ -19,6 +19,7 @@ export default async function AccountProfilePage() {
       <ProfilePanel
         initialName={customer?.fullName ?? ""}
         initialPhone={user.phone ?? ""}
+        email={user.email}
         initialType={customer?.type === "COMPANY" ? "COMPANY" : "PERSON"}
         initialCompanyName={customer?.companyName ?? ""}
         initialTaxId={customer?.taxId ?? ""}
