@@ -52,14 +52,14 @@ export function ProductCard({ product }: { product: PublicProduct }) {
         <Link href={`/product/${product.slug}`} className="product-card-title-link">
           <h3 className="product-card-title">{name}</h3>
         </Link>
-        {product.priceDirams !== null && (
-          <div className="price-container">
+        <div className="price-container">
+          {product.priceDirams !== null && (
             <div className="product-card-price-row">
               <strong className="product-card-price">{formatTJS(product.priceDirams)}</strong>
               <span className="product-card-unit">/ {tr(product.unit)}</span>
             </div>
-          </div>
-        )}
+          )}
+        </div>
         <div className="product-card-status" data-stock={inStock}>
           <span className="status-indicator" />
           <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
