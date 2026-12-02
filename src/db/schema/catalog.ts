@@ -1,5 +1,6 @@
 import {
   bigint,
+  boolean,
   index,
   integer,
   numeric,
@@ -108,6 +109,7 @@ export const supplierOffers = pgTable(
     supplierPriceDirams: bigint("supplier_price_dirams", { mode: "bigint" }).notNull(),
     referencePriceDirams: numeric("reference_price_dirams", { precision: 38, scale: 0 }),
     stockQty: text("stock_qty").notNull().default("0"),
+    unlimitedStock: boolean("unlimited_stock").notNull().default(false),
     reservedQty: text("reserved_qty").notNull().default("0"),
     minOrderQty: text("min_order_qty").notNull().default("1"),
     leadTimeDays: integer("lead_time_days").notNull().default(1),

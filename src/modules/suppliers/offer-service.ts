@@ -199,7 +199,7 @@ export async function upsertOffer(
       })
       .onConflictDoUpdate({
         target: [supplierOffers.productId, supplierOffers.supplierId],
-        setWhere: sql`${supplierOffers.reservedQty}::numeric <= ${data.stockQty.replace(",", ".")}::numeric`,
+        setWhere: sql`${supplierOffers.unlimitedStock} OR ${supplierOffers.reservedQty}::numeric <= ${data.stockQty.replace(",", ".")}::numeric`,
         set: {
           supplierPriceDirams: BigInt(data.supplierPriceDirams),
           referencePriceDirams: data.referencePriceDirams,

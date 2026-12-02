@@ -4,7 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronRight, Minus, Plus, ShoppingCart, Truck } from "lucide-react";
+import { ArrowRight, Check, ChevronRight, ShoppingCart, Truck } from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
 import { formatTJS } from "@/modules/system/money";
@@ -64,30 +64,16 @@ export function ProductDetailView({
     .filter(({ name }) => !/артикул|модель|штрихкод|код idh|^характеристика$/i.test(name))
     .slice(0, 3);
   const [activeTab, setActiveTab] = useState("description");
-  const [qty, setQty] = useState(offers[0]?.minOrderQty ?? "1");
   const [activeImage, setActiveImage] = useState(0);
   const [pending, setPending] = useState<"cart" | "checkout" | null>(null);
   const submitting = useRef(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
   const offer = offers[0];
-  const available = offer ? Number(offer.stockQty) : 0;
-  const min = Number(offer?.minOrderQty ?? 1);
-  const amount = Number(qty);
-  const inStock = available >= min;
+  const inStock = Boolean(offer && Number(offer.stockQty) >= Number(offer.minOrderQty));
   const art = getArtVariant(category.slug, product.nameRu);
-  const validAmount = /^\d+(?:\.\d{1,3})?$/.test(qty) && amount >= min && amount <= available;
-  const lineTotal =
-    offer && validAmount
-      ? (BigInt(offer.priceDirams) * BigInt(Math.round(amount * 1000)) + 500n) / 1000n
-      : null;
-  function changeQuantity(value: string) {
-    setQty(value);
-    setAdded(false);
-    setError("");
-  }
   async function add(event: MouseEvent<HTMLButtonElement>, destination: "cart" | "checkout") {
-    if (!offer || !validAmount || submitting.current) return;
+    if (!offer || !inStock || submitting.current) return;
     if (destination === "checkout" && added) {
       router.push("/checkout");
       return;
@@ -104,7 +90,7 @@ export function ProductDetailView({
       const response = await fetch("/api/public/cart/items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ offerId: offer.id, qty }),
+        body: JSON.stringify({ offerId: offer.id, qty: offer.minOrderQty }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message ?? "Не удалось добавить товар");
@@ -188,100 +174,30 @@ export function ProductDetailView({
               </div>
               <div className="product-stock-line" data-stock={inStock}>
                 <span className="status-indicator" />
-                {inStock ? `В наличии · ${offer.stockQty} ${product.unit}` : "Нет в наличии"}
+                {tr(inStock ? "В наличии" : "Нет в наличии")}
               </div>
-              {lineTotal !== null && amount !== 1 && (
-                <div className={styles.lineTotal}>
-                  <span>
-                    За {qty} {product.unit}
-                  </span>
-                  <strong>{formatTJS(lineTotal)}</strong>
-                </div>
-              )}
               {inStock && (
-                <div className="product-actions-row" data-in-stock={inStock}>
-                  <div className="quantity-stepper">
-                    <button
-                      type="button"
-                      aria-label="Уменьшить количество"
-                      disabled={amount <= min}
-                      onClick={() =>
-                        changeQuantity(
-                          String(
-                            Math.max(
-                              min,
-                              Math.round(((Number.isFinite(amount) ? amount : min) - 1) * 1000) /
-                                1000,
-                            ),
-                          ),
-                        )
-                      }
-                    >
-                      <Minus size={16} />
-                    </button>
-                    <input
-                      type="number"
-                      aria-label={`Количество, ${product.unit}`}
-                      min={min}
-                      max={available}
-                      step="0.001"
-                      value={qty}
-                      onChange={(e) => {
-                        changeQuantity(e.target.value);
-                      }}
-                    />
-                    <button
-                      type="button"
-                      aria-label="Увеличить количество"
-                      disabled={amount >= available}
-                      onClick={() =>
-                        changeQuantity(
-                          String(
-                            Math.min(
-                              available,
-                              Math.round(((Number.isFinite(amount) ? amount : min) + 1) * 1000) /
-                                1000,
-                            ),
-                          ),
-                        )
-                      }
-                    >
-                      <Plus size={16} />
-                    </button>
-                  </div>
+                <div className="product-actions-row">
                   <Button
                     variant="primary"
                     className="buy-btn"
                     onClick={(event) => add(event, "checkout")}
                     loading={pending === "checkout"}
-                    disabled={!!pending || !validAmount}
+                    disabled={!!pending}
                   >
                     {tr(added ? "К оформлению" : "Купить сейчас")}
                   </Button>
+                  <Button
+                    variant="secondary"
+                    className={styles.cartAction}
+                    onClick={(event) => add(event, "cart")}
+                    loading={pending === "cart"}
+                    disabled={!!pending || added}
+                  >
+                    {added ? <Check size={18} /> : <ShoppingCart size={18} />}
+                    {added ? tr("Добавлено") : tr("В корзину")}
+                  </Button>
                 </div>
-              )}
-              {inStock && (
-                <Button
-                  variant="secondary"
-                  className={styles.cartAction}
-                  onClick={(event) => add(event, "cart")}
-                  loading={pending === "cart"}
-                  disabled={!!pending || !validAmount || added}
-                >
-                  {added ? <Check size={18} /> : <ShoppingCart size={18} />}
-                  {added ? tr("Добавлено") : tr("В корзину")}
-                </Button>
-              )}
-              {inStock && qty && !validAmount && (
-                <p className={styles.quantityHint} role="status">
-                  Укажите от {min} до {offer.stockQty} {product.unit}, не более трёх знаков после
-                  запятой.
-                </p>
-              )}
-              {min > 1 && (
-                <p className="muted">
-                  Минимальный заказ — {offer.minOrderQty} {product.unit}
-                </p>
               )}
               {error && (
                 <p className="form-alert" role="alert">

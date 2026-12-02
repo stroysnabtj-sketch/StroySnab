@@ -295,6 +295,13 @@
       "when": 1794580017000,
       "tag": "0041_home_hero_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1794580018000,
+      "tag": "0042_storefront_launch_offers",
+      "breakpoints": true
     }
   ]
 }

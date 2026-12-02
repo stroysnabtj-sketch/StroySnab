@@ -163,11 +163,12 @@ export async function listCatalog(query: CatalogQuery) {
     const offers = priced
       .filter((o) => o.productId === product.id)
       .sort((a, b) =>
-        a.customerPriceDirams < b.customerPriceDirams
+        Number(b.unlimitedStock) - Number(a.unlimitedStock) ||
+        (a.customerPriceDirams < b.customerPriceDirams
           ? -1
           : a.customerPriceDirams > b.customerPriceDirams
             ? 1
-            : 0,
+            : 0),
       );
     const best =
       offers.find((o) => Number(o.stockQty) - Number(o.reservedQty) >= Number(o.minOrderQty)) ??
@@ -406,6 +407,7 @@ export async function getPublicProduct(slug: string, includeRelated = true) {
       Number(offer.stockQty) - Number(offer.reservedQty) >= Number(offer.minOrderQty);
     return (
       Number(stocked(b)) - Number(stocked(a)) ||
+      Number(b.unlimitedStock) - Number(a.unlimitedStock) ||
       (a.customerPriceDirams < b.customerPriceDirams
         ? -1
         : a.customerPriceDirams > b.customerPriceDirams
