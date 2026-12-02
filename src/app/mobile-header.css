@@ -2,7 +2,30 @@
 .header-search-toggle {
   display: none;
 }
+.mobile-site-menu {
+  display: none;
+}
 @media (max-width: 760px) {
+  .site-header .mobile-site-menu {
+    display: grid;
+    position: absolute;
+    inset: 100% 0 auto;
+  }
+  .mobile-site-scrim {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100dvh;
+    background: rgb(11 31 56 / 32%);
+  }
+  .site-header .mobile-site-nav {
+    position: relative;
+    width: 100%;
+    max-height: calc(100dvh - 112px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: #fff;
+    border-bottom: 1px solid #dce4ee;
+  }
   .site-header .header-inner {
     height: auto;
     min-height: 0;

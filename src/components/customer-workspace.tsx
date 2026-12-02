@@ -10,11 +10,13 @@ export function CustomerWorkspace({
   children,
   actions,
   identity,
+  headingClassName,
 }: {
   title: string;
   children: ReactNode;
   actions?: ReactNode;
   identity?: string | null;
+  headingClassName?: string;
 }) {
   const { tr } = useLocale();
   return (
@@ -23,7 +25,7 @@ export function CustomerWorkspace({
       <div className={`shell ${styles.workspace}`}>
         <AccountNav identity={identity ?? undefined} />
         <main className={styles.workspaceContent} id="account-content">
-          <header className={styles.heading}>
+          <header className={[styles.heading, headingClassName].filter(Boolean).join(" ")}>
             <div>
               <h1>{tr(title)}</h1>
             </div>

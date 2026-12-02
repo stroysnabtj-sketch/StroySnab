@@ -71,11 +71,15 @@ export default async function AccountOrders({
           and(
             eq(orders.customerId, customer.id),
             projectId ? eq(orders.projectId, projectId) : undefined,
-            dated ? or(isNotNull(orders.neededByDate), isNotNull(orders.confirmedDeliveryDate)) : undefined,
+            dated
+              ? or(isNotNull(orders.neededByDate), isNotNull(orders.confirmedDeliveryDate))
+              : undefined,
           ),
         )
         .orderBy(
-          ...(dated ? [asc(sql`coalesce(${orders.neededByDate}, ${orders.confirmedDeliveryDate})`)] : []),
+          ...(dated
+            ? [asc(sql`coalesce(${orders.neededByDate}, ${orders.confirmedDeliveryDate})`)]
+            : []),
           desc(orders.createdAt),
           desc(orders.id),
         )
@@ -167,29 +171,16 @@ export default async function AccountOrders({
     <CustomerWorkspace
       title={tr("Заказы")}
       identity={user.phone}
+      headingClassName={styles.ordersHeading}
       actions={
-        <>
-          <Link href="/account/orders/schedule" className="button button-secondary">
+        <div className={styles.ordersHeadingActions}>
+          <Link href="/account/orders/schedule" className={styles.ordersSchedule}>
+            <CalendarDays size={17} aria-hidden="true" />
             {tr("Расписание поставок")}
           </Link>
-          <Link href="/catalog" className="button button-secondary">
-            {tr("В каталог")}
-          </Link>
-        </>
+        </div>
       }
     >
-      <form className={styles.orderFilters} action="/account/orders">
-        <ProjectSelect projects={projects} selected={projectId} filter />
-        <label className="field">
-          {tr("Срок поставки")}
-          <select name="delivery" className="input" defaultValue={dated ? "dated" : ""}>
-            <option value="">{tr("Все заказы по новизне")}</option>
-            <option value="dated">{tr("Заказы с датой поставки по сроку")}</option>
-          </select>
-        </label>
-        {tab !== "all" && <input type="hidden" name="tab" value={tab} />}
-        <button className="button button-secondary">{tr("Найти")}</button>
-      </form>
       {items.length > 0 && (
         <nav className={styles.orderTabs} aria-label={tr("Фильтр заказов")}>
           {tabs.map((item) => (
@@ -205,79 +196,103 @@ export default async function AccountOrders({
           ))}
         </nav>
       )}
+      <details className={styles.ordersFilterDisclosure} open={dated || Boolean(projectId)}>
+        <summary>{tr("Фильтры")}</summary>
+        <form className={styles.orderFilters} action="/account/orders">
+          <ProjectSelect projects={projects} selected={projectId} filter />
+          <label className="field">
+            {tr("Срок поставки")}
+            <select name="delivery" className="input" defaultValue={dated ? "dated" : ""}>
+              <option value="">{tr("Все заказы по новизне")}</option>
+              <option value="dated">{tr("Заказы с датой поставки по сроку")}</option>
+            </select>
+          </label>
+          {tab !== "all" && <input type="hidden" name="tab" value={tab} />}
+          <button className="button button-secondary">{tr("Найти")}</button>
+        </form>
+      </details>
       <section className={styles.orderList} aria-label="История заказов">
         {filtered.length ? (
           filtered.map(({ order, payment, reorderItems }) => {
             const deadline = deliveryDeadline(order, now);
             return (
-            <article className={styles.orderCard} key={order.id}>
-              <div className={styles.orderTop}>
-                <div>
-                  <span className={styles.orderDate}>
-                    <CalendarDays size={14} aria-hidden="true" />
-                    {formatDateTime(order.createdAt)}
-                  </span>
-                  <h2>
-                    <Link href={`/orders/${order.id}`}>
-                      {order.orderNumber}
-                      <ArrowUpRight size={20} aria-hidden="true" />
-                    </Link>
-                  </h2>
-                </div>
-                <span
-                  className={`${styles.status} ${order.status === "DELIVERED" ? styles.success : ""}`}
-                >
-                  {tr(statuses[order.status] ?? order.status)}
-                </span>
-              </div>
-              <div className={styles.orderBody}>
-                <div className={styles.delivery}>
-                  <Truck size={19} aria-hidden="true" />
+              <article className={styles.orderCard} key={order.id}>
+                <div className={styles.orderTop}>
                   <div>
-                    <strong>
-                      {order.vehicleType === "PICKUP" ? tr("Самовывоз") : tr("Доставка")}
+                    <h2>
+                      <Link href={`/orders/${order.id}`}>
+                        {order.orderNumber}
+                        <ArrowUpRight size={20} aria-hidden="true" />
+                      </Link>
+                    </h2>
+                    <time
+                      className={styles.orderDate}
+                      dateTime={new Date(order.createdAt).toISOString()}
+                    >
+                      {formatDateTime(order.createdAt)}
+                    </time>
+                  </div>
+                  <div className={styles.orderSummary}>
+                    <span
+                      className={`${styles.status} ${order.status === "DELIVERED" ? styles.success : ""}`}
+                    >
+                      {tr(statuses[order.status] ?? order.status)}
+                    </span>
+                    <strong aria-label={tr("Сумма заказа")}>
+                      {formatTJS(payment.totalDirams)}
                     </strong>
-                    <p>{[order.deliveryCity, order.deliveryAddress].filter(Boolean).join(", ")}</p>
-                    {order.neededByDate && (
-                      <p>{tr("Нужно к дате")} {deliveryDateLabel(order.neededByDate)}</p>
-                    )}
-                    {order.confirmedDeliveryDate && (
-                      <p>{tr("Подтверждено на")} {deliveryDateLabel(order.confirmedDeliveryDate)}</p>
-                    )}
-                    {deadline && <Badge tone={deadline.tone}>{tr(deadline.label)}</Badge>}
                   </div>
                 </div>
-                <dl className={styles.amounts}>
-                  <div>
-                    <dt>{tr("Сумма заказа")}</dt>
-                    <dd>{formatTJS(payment.totalDirams)}</dd>
+                <div className={styles.orderBody}>
+                  <div className={styles.delivery}>
+                    <Truck size={19} aria-hidden="true" />
+                    <div>
+                      <strong>
+                        {order.vehicleType === "PICKUP" ? tr("Самовывоз") : tr("Доставка")}
+                      </strong>
+                      <p>
+                        {[order.deliveryCity, order.deliveryAddress].filter(Boolean).join(", ")}
+                      </p>
+                      {order.neededByDate && (
+                        <p>
+                          {tr("Нужно к дате")} {deliveryDateLabel(order.neededByDate)}
+                        </p>
+                      )}
+                      {order.confirmedDeliveryDate && (
+                        <p>
+                          {tr("Подтверждено на")} {deliveryDateLabel(order.confirmedDeliveryDate)}
+                        </p>
+                      )}
+                      {deadline && <Badge tone={deadline.tone}>{tr(deadline.label)}</Badge>}
+                    </div>
                   </div>
-                  <div>
-                    <dt>{tr("Оплачено")}</dt>
-                    <dd>{formatTJS(payment.paidDirams)}</dd>
-                  </div>
-                  <div>
-                    <dt>{tr("Остаток")}</dt>
-                    <dd>{formatTJS(payment.balanceDirams)}</dd>
-                  </div>
-                </dl>
-              </div>
-              <footer className={styles.orderFooter}>
-                <span
-                  className={`${styles.payment} ${payment.status === "PAID" ? styles.paymentPaid : ""}`}
-                >
-                  {tr(paymentLabels[payment.status])}
-                </span>
-                <div className={styles.orderActions}>
-                  <ReorderButton items={reorderItems} />
-                  <PrintButton orderId={order.id} />
-                  <Link href={`/orders/${order.id}`} className={styles.textLink}>
-                    {tr("Открыть заказ")}
-                    <ArrowUpRight size={16} aria-hidden="true" />
-                  </Link>
+                  <dl className={styles.amounts}>
+                    {BigInt(payment.paidDirams) > 0n && (
+                      <div>
+                        <dt>{tr("Оплачено")}</dt>
+                        <dd>{formatTJS(payment.paidDirams)}</dd>
+                      </div>
+                    )}
+                    {BigInt(payment.paidDirams) > 0n && BigInt(payment.balanceDirams) > 0n && (
+                      <div>
+                        <dt>{tr("Остаток")}</dt>
+                        <dd>{formatTJS(payment.balanceDirams)}</dd>
+                      </div>
+                    )}
+                  </dl>
                 </div>
-              </footer>
-            </article>
+                <footer className={styles.orderFooter}>
+                  <span
+                    className={`${styles.payment} ${payment.status === "PAID" ? styles.paymentPaid : ""}`}
+                  >
+                    {tr(paymentLabels[payment.status])}
+                  </span>
+                  <div className={styles.orderActions}>
+                    <ReorderButton items={reorderItems} />
+                    <PrintButton orderId={order.id} />
+                  </div>
+                </footer>
+              </article>
             );
           })
         ) : items.length > 0 ? (
@@ -318,7 +333,9 @@ export default async function AccountOrders({
         )}
       </section>
       {items.length === 100 && (
-        <p className={styles.footnote}>{tr("Показаны первые 100 заказов по выбранным условиям.")}</p>
+        <p className={styles.footnote}>
+          {tr("Показаны первые 100 заказов по выбранным условиям.")}
+        </p>
       )}
     </CustomerWorkspace>
   );

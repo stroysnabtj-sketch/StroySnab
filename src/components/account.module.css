@@ -281,8 +281,9 @@
   gap: 18px;
 }
 .orderTop h2 {
-  margin: 6px 0 0;
+  margin: 0 0 4px;
   font-size: 20px;
+  font-weight: 750;
   letter-spacing: -0.025em;
 }
 .orderTop h2 a {
@@ -296,6 +297,17 @@
   gap: 7px;
   color: #61738c;
   font-size: 11px;
+}
+.orderSummary {
+  display: grid;
+  justify-items: end;
+  text-align: right;
+  gap: 6px;
+}
+.orderSummary strong {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .status {
   display: inline-flex;
@@ -311,11 +323,11 @@
   background: #edf8f0;
 }
 .orderBody {
-  display: grid;
-  grid-template-columns: 1fr 1.5fr;
-  gap: 26px;
-  border-top: 1px solid #eaf0f6;
-  padding: 22px 26px;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 0 26px 15px;
 }
 .delivery {
   display: flex;
@@ -338,10 +350,13 @@
   overflow-wrap: anywhere;
 }
 .amounts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 16px;
   margin: 0;
+}
+.amounts:empty {
+  display: none;
 }
 .amounts dt {
   color: #61738c;
@@ -355,7 +370,7 @@
   overflow-wrap: anywhere;
 }
 .orderFooter {
-  background: #f9fbfe;
+  background: white;
   padding: 12px 26px;
   border-top: 1px solid #eaf0f6;
   display: flex;
@@ -373,25 +388,23 @@
 .orderTabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 4px 14px;
+  border-bottom: 1px solid #dce5ef;
+  margin-bottom: 10px;
 }
 .orderTab {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  border: 1px solid #dce5ef;
-  background: #fff;
+  padding: 10px 2px;
+  border-bottom: 2px solid transparent;
   color: #4b607b;
   font-size: 13px;
   font-weight: 600;
 }
 .orderTab[aria-current="page"] {
-  background: #1557ae;
-  border-color: #1557ae;
-  color: #fff;
+  border-bottom-color: #1557ae;
+  color: #074089;
 }
 .orderTab small {
   font-size: 11px;
@@ -813,6 +826,29 @@
   flex: 0 1 280px;
   min-width: 0;
 }
+.ordersFilterDisclosure {
+  margin-bottom: 16px;
+}
+.ordersFilterDisclosure summary {
+  width: fit-content;
+  padding: 6px 0;
+  color: #074089;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.ordersFilterDisclosure form {
+  margin: 8px 0 0;
+}
+.ordersSchedule {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #074089;
+}
 .resultCount {
   font-size: 12px;
   color: #53657c;
@@ -923,6 +959,46 @@
   }
 }
 @media (max-width: 700px) {
+  .workspace .ordersHeading {
+    margin-bottom: 8px;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .orderTabs {
+    flex-wrap: nowrap;
+    gap: 12px;
+    overflow-x: auto;
+  }
+  .orderTab {
+    flex: none;
+    min-height: 44px;
+    font-size: 12px;
+  }
+  .orderList {
+    gap: 12px;
+  }
+  .orderTop {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    padding: 14px 15px 10px;
+    gap: 8px;
+  }
+  .orderBody {
+    padding: 0 15px 10px;
+    gap: 8px;
+  }
+  .orderFooter {
+    padding: 7px 15px;
+    gap: 4px 9px;
+  }
+  .orderActions :global(.button) {
+    min-height: 38px;
+    padding: 4px 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    font-size: 12px;
+  }
   .workspace {
     grid-template-columns: minmax(0, 1fr);
     gap: 22px;

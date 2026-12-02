@@ -18,7 +18,15 @@ export type ProductPhotoKind =
 
 export const placeholderPhoto = (kind: ProductPhotoKind) => `/images/catalog/${kind}-v1.webp`;
 
-const JCTOP_CATEGORY_SLUGS = new Set([
+const CATEGORY_COVER_SLUGS = new Set([
+  "tile-adhesives",
+  "primers",
+  "grouts-sealants",
+  "plasters-putties",
+  "floor-compounds",
+  "waterproofing",
+  "facade-coatings",
+  "eps-insulation",
   "akkumulyatornyy-instrument",
   "setevoy-elektroinstrument",
   "silovoe-oborudovanie",
@@ -72,16 +80,9 @@ export function productPhotoKind(categorySlug = "", name = ""): ProductPhotoKind
   return "generic";
 }
 
-const MATERIAL_CATEGORY_PHOTOS = new Map([
-  ["tile-adhesives", "/images/materials/sammix-cs50-a.jpeg"],
-  ["primers", "/images/materials/sammix-gs22.jpeg"],
-  ["plasters-putties", "/images/materials/sammix-plaster.jpeg"],
-  ["floor-compounds", "/images/materials/sammix-level.jpeg"],
-]);
-
 export function categoryPhoto(slug: string, name: string) {
-  if (JCTOP_CATEGORY_SLUGS.has(slug)) {
-    return `/images/catalog/${slug}.webp`;
+  if (CATEGORY_COVER_SLUGS.has(slug)) {
+    return `/images/category-covers/${slug}.webp`;
   }
-  return MATERIAL_CATEGORY_PHOTOS.get(slug) ?? placeholderPhoto(productPhotoKind(slug, name));
+  return placeholderPhoto(productPhotoKind(slug, name));
 }

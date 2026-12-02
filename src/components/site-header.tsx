@@ -4,12 +4,23 @@ import { LanguageSwitch } from "./language-switch";
 import Link from "next/link";
 import { PanelsTopLeft, MapPin, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import { HeaderSearch } from "@/components/header-search";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 export function SiteHeader({ className = "" }: { className?: string }) {
   const { tr } = useLocale();
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [compact, setCompact] = useState(false);
   const [searchPinned, setSearchPinned] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    function closeOnEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      menuButton.current?.focus({ preventScroll: true });
+    }
+    document.addEventListener("keydown", closeOnEscape);
+    return () => document.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
   useEffect(() => {
     if (searchPinned)
       document
@@ -106,6 +117,8 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             <span>{tr("Корзина")}</span>
           </Link>
           <button
+            ref={menuButton}
+            type="button"
             className="menu-button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
@@ -117,17 +130,26 @@ export function SiteHeader({ className = "" }: { className?: string }) {
         </div>
       </div>
       {open && (
-        <nav className="mobile-site-nav shell" id="mobile-site-nav" aria-label={tr("Меню")}>
-          <Link href="/catalog" onClick={() => setOpen(false)}>
-            {tr("Каталог")}
-          </Link>
-          <Link href={accountHref} onClick={() => setOpen(false)}>
-            {staff ? tr("Управление") : tr("Личный кабинет")}
-          </Link>
-          <Link href="/catalog/request">{tr("Заявка на товар")}</Link>
-          <Link href="/delivery">{tr("Доставка и оплата")}</Link>
-          <Link href="/contacts">{tr("Контакты")}</Link>
-        </nav>
+        <div className="mobile-site-menu">
+          <div className="mobile-site-scrim" aria-hidden="true" onClick={() => setOpen(false)} />
+          <nav className="mobile-site-nav shell" id="mobile-site-nav" aria-label={tr("Меню")}>
+            <Link href="/catalog" onClick={() => setOpen(false)}>
+              {tr("Каталог")}
+            </Link>
+            <Link href={accountHref} onClick={() => setOpen(false)}>
+              {staff ? tr("Управление") : tr("Личный кабинет")}
+            </Link>
+            <Link href="/catalog/request" onClick={() => setOpen(false)}>
+              {tr("Заявка на товар")}
+            </Link>
+            <Link href="/delivery" onClick={() => setOpen(false)}>
+              {tr("Доставка и оплата")}
+            </Link>
+            <Link href="/contacts" onClick={() => setOpen(false)}>
+              {tr("Контакты")}
+            </Link>
+          </nav>
+        </div>
       )}
     </header>
   );
