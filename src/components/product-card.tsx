@@ -52,35 +52,23 @@ export function ProductCard({ product }: { product: PublicProduct }) {
         <Link href={`/product/${product.slug}`} className="product-card-title-link">
           <h3 className="product-card-title">{name}</h3>
         </Link>
-        <div className="price-container">
-          <div className="product-card-price-row">
-            <strong className="product-card-price">
-              {product.priceDirams === null ? tr("1 сомони") : formatTJS(product.priceDirams)}
-            </strong>
-            <span className="product-card-unit">/ {tr(product.unit)}</span>
+        {product.priceDirams !== null && (
+          <div className="price-container">
+            <div className="product-card-price-row">
+              <strong className="product-card-price">{formatTJS(product.priceDirams)}</strong>
+              <span className="product-card-unit">/ {tr(product.unit)}</span>
+            </div>
           </div>
-          {product.priceDirams === null && (
-            <span className="product-card-unit">{tr("Предварительная цена")}</span>
-          )}
-        </div>
+        )}
         <div className="product-card-status" data-stock={inStock}>
           <span className="status-indicator" />
-          <span>{inStock ? tr("В наличии") : tr("Под заказ")}</span>
+          <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
         </div>
-        <div className="product-card-action-bar">
-          {inStock && product.offerId ? (
+        {inStock && product.offerId && (
+          <div className="product-card-action-bar">
             <AddToCartButton offerId={product.offerId} minOrderQty={product.minOrderQty} />
-          ) : (
-            <Link
-              href={`/catalog/request?product=${encodeURIComponent(product.name)}`}
-              className="button button-secondary"
-            >
-              <span className="button-label" data-label={tr("Запросить")}>
-                {tr("Запросить")}
-              </span>
-            </Link>
-          )}
-        </div>
+          </div>
+        )}
       </div>
     </article>
   );

@@ -4,12 +4,12 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
-import { ArrowRight, Package, Sparkles, Truck } from "lucide-react";
+import { ArrowRight, Package, Truck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CategoryTile } from "@/components/category-tile";
 import { ProductCard } from "@/components/product-card";
-import { ProductReveal, CategoryReveal } from "@/components/reveal";
+import { ProductReveal } from "@/components/reveal";
 import { listCatalog, listCategories } from "@/modules/catalog/service";
 import { getHomeCollections } from "@/modules/merchandising/service";
 import { getHomeContent } from "@/modules/merchandising/home-content-service";
@@ -38,6 +38,10 @@ export default async function HomePage() {
   await connection();
   const tr = await getTranslator();
   const [catalog, categories, collections, content] = await getHomeCatalog();
+  const quoteLabel =
+    content.hero.secondaryLabel === "Получить КП"
+      ? "Запросить расчёт"
+      : content.hero.secondaryLabel;
   const roots = categories.filter((category) => !category.parentId && category.isActive === "true");
   const canonicalRoots = CATEGORIES_TREE.map((node) =>
     roots.find((category) => category.slug === node.slug),
@@ -69,16 +73,8 @@ export default async function HomePage() {
                   </span>
                   <ArrowRight size={18} />
                 </Link>
-                <Link
-                  href={content.hero.secondaryHref}
-                  className="button hero-quote-button"
-                  aria-label={tr(content.hero.secondaryLabel)}
-                >
-                  <Sparkles size={16} aria-hidden="true" />
-                  <span className="button-label" data-label={tr(content.hero.secondaryLabel)}>
-                    {tr(content.hero.secondaryLabel)}
-                  </span>
-                  <span className="ai-quote-badge">AI</span>
+                <Link href={content.hero.secondaryHref} className="button hero-quote-button">
+                  {tr(quoteLabel)}
                 </Link>
               </div>
             </div>
@@ -108,14 +104,13 @@ export default async function HomePage() {
             </Link>
           </div>
           <HomeCardGrid className="home-categories-grid">
-            {featuredRoots.slice(0, 12).map((category, index) => (
-              <CategoryReveal key={category.id} index={index} columns={4}>
-                <CategoryTile
-                  slug={category.slug}
-                  name={category.nameRu}
-                  childCount={categories.filter((child) => child.parentId === category.id).length}
-                />
-              </CategoryReveal>
+            {featuredRoots.slice(0, 12).map((category) => (
+              <CategoryTile
+                key={category.id}
+                slug={category.slug}
+                name={category.nameRu}
+                childCount={categories.filter((child) => child.parentId === category.id).length}
+              />
             ))}
           </HomeCardGrid>
         </section>

@@ -2,18 +2,9 @@
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
-import {
-  ArrowRight,
-  Check,
-  ChevronRight,
-  Minus,
-  Plus,
-  ShoppingCart,
-  Sparkles,
-  Truck,
-  Package,
-} from "lucide-react";
+import { ArrowRight, Check, ChevronRight, Minus, Plus, ShoppingCart, Truck } from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
 import { formatTJS } from "@/modules/system/money";
@@ -57,6 +48,7 @@ export function ProductDetailView({
   documents,
 }: Props) {
   const { locale, tr } = useLocale();
+  const router = useRouter();
   const name = locale === "tg" ? product.nameTg?.trim() || product.nameRu : product.nameRu;
   const description =
     locale === "tg"
@@ -64,10 +56,17 @@ export function ProductDetailView({
       : product.descriptionRu;
   const categoryName =
     locale === "tg" ? category.nameTg?.trim() || category.nameRu : category.nameRu;
+  const visibleAttributes = attributes.filter(
+    ({ name }) =>
+      !["Бренд", "Единица", "Единица измерения", "Назначение", "Страна поставки"].includes(name),
+  );
+  const previewAttributes = visibleAttributes
+    .filter(({ name }) => !/артикул|модель|штрихкод|код idh|^характеристика$/i.test(name))
+    .slice(0, 3);
   const [activeTab, setActiveTab] = useState("description");
   const [qty, setQty] = useState(offers[0]?.minOrderQty ?? "1");
   const [activeImage, setActiveImage] = useState(0);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useState<"cart" | "checkout" | null>(null);
   const submitting = useRef(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
@@ -87,14 +86,18 @@ export function ProductDetailView({
     setAdded(false);
     setError("");
   }
-  async function add(event: MouseEvent<HTMLButtonElement>) {
+  async function add(event: MouseEvent<HTMLButtonElement>, destination: "cart" | "checkout") {
     if (!offer || !validAmount || submitting.current) return;
+    if (destination === "checkout" && added) {
+      router.push("/checkout");
+      return;
+    }
     submitting.current = true;
     const button = event.currentTarget;
     const source =
       button.closest(".product-detail")?.querySelector<HTMLElement>(".product-gallery-main") ??
       button;
-    setPending(true);
+    setPending(destination);
     setError("");
     setAdded(false);
     try {
@@ -105,14 +108,18 @@ export function ProductDetailView({
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error?.message ?? "Не удалось добавить товар");
-      setAdded(true);
-      flyToCart(source, button);
       window.dispatchEvent(new Event("cartUpdated"));
+      if (destination === "checkout") {
+        router.push("/checkout");
+      } else {
+        setAdded(true);
+        flyToCart(source, button);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Проверьте подключение к интернету");
     } finally {
       submitting.current = false;
-      setPending(false);
+      setPending(null);
     }
   }
   return (
@@ -127,6 +134,19 @@ export function ProductDetailView({
         </Link>
       </nav>
       <article className="product-detail">
+        <header className={styles.heading}>
+          <h1 className="product-info-title">{name}</h1>
+          <div className={styles.identifiers}>
+            {product.brand && (
+              <Link href={`/catalog?brand=${encodeURIComponent(product.brand)}`}>
+                {product.brand}
+              </Link>
+            )}
+            <span>
+              {tr("Арт.")} {product.sku}
+            </span>
+          </div>
+        </header>
         <div className="product-gallery-section">
           <div className="product-gallery-main">
             {images[activeImage] ? (
@@ -160,15 +180,6 @@ export function ProductDetailView({
           )}
         </div>
         <div className="product-info">
-          {product.brand && (
-            <div className="product-info-meta">
-              <Link href={`/catalog?brand=${encodeURIComponent(product.brand)}`}>
-                {product.brand}
-              </Link>
-            </div>
-          )}
-          <h1 className="product-info-title">{name}</h1>
-          <p className="product-reference">{tr(categoryName)}</p>
           {offer ? (
             <div className="product-buy">
               <div className="product-price">
@@ -187,79 +198,80 @@ export function ProductDetailView({
                   <strong>{formatTJS(lineTotal)}</strong>
                 </div>
               )}
-              <div className="product-actions-row" data-in-stock={inStock}>
-                <div className="quantity-stepper">
-                  <button
-                    type="button"
-                    aria-label="Уменьшить количество"
-                    disabled={amount <= min}
-                    onClick={() =>
-                      changeQuantity(
-                        String(
-                          Math.max(
-                            min,
-                            Math.round(((Number.isFinite(amount) ? amount : min) - 1) * 1000) /
-                              1000,
+              {inStock && (
+                <div className="product-actions-row" data-in-stock={inStock}>
+                  <div className="quantity-stepper">
+                    <button
+                      type="button"
+                      aria-label="Уменьшить количество"
+                      disabled={amount <= min}
+                      onClick={() =>
+                        changeQuantity(
+                          String(
+                            Math.max(
+                              min,
+                              Math.round(((Number.isFinite(amount) ? amount : min) - 1) * 1000) /
+                                1000,
+                            ),
                           ),
-                        ),
-                      )
-                    }
-                  >
-                    <Minus size={16} />
-                  </button>
-                  <input
-                    type="number"
-                    aria-label={`Количество, ${product.unit}`}
-                    min={min}
-                    max={available}
-                    step="0.001"
-                    value={qty}
-                    onChange={(e) => {
-                      changeQuantity(e.target.value);
-                    }}
-                  />
-                  <button
-                    type="button"
-                    aria-label="Увеличить количество"
-                    disabled={amount >= available}
-                    onClick={() =>
-                      changeQuantity(
-                        String(
-                          Math.min(
-                            available,
-                            Math.round(((Number.isFinite(amount) ? amount : min) + 1) * 1000) /
-                              1000,
+                        )
+                      }
+                    >
+                      <Minus size={16} />
+                    </button>
+                    <input
+                      type="number"
+                      aria-label={`Количество, ${product.unit}`}
+                      min={min}
+                      max={available}
+                      step="0.001"
+                      value={qty}
+                      onChange={(e) => {
+                        changeQuantity(e.target.value);
+                      }}
+                    />
+                    <button
+                      type="button"
+                      aria-label="Увеличить количество"
+                      disabled={amount >= available}
+                      onClick={() =>
+                        changeQuantity(
+                          String(
+                            Math.min(
+                              available,
+                              Math.round(((Number.isFinite(amount) ? amount : min) + 1) * 1000) /
+                                1000,
+                            ),
                           ),
-                        ),
-                      )
-                    }
+                        )
+                      }
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                  <Button
+                    variant="primary"
+                    className="buy-btn"
+                    onClick={(event) => add(event, "checkout")}
+                    loading={pending === "checkout"}
+                    disabled={!!pending || !validAmount}
                   >
-                    <Plus size={16} />
-                  </button>
+                    {tr(added ? "К оформлению" : "Купить сейчас")}
+                  </Button>
                 </div>
+              )}
+              {inStock && (
                 <Button
-                  variant="primary"
-                  className="buy-btn"
-                  onClick={add}
-                  loading={pending}
-                  disabled={
-                    pending || !inStock || !validAmount || amount < min || amount > available
-                  }
+                  variant="secondary"
+                  className={styles.cartAction}
+                  onClick={(event) => add(event, "cart")}
+                  loading={pending === "cart"}
+                  disabled={!!pending || !validAmount || added}
                 >
                   {added ? <Check size={18} /> : <ShoppingCart size={18} />}
-                  {pending ? "Добавляем…" : added ? "Добавлено" : "В корзину"}
+                  {added ? tr("Добавлено") : tr("В корзину")}
                 </Button>
-              </div>
-              <Link
-                href={`/catalog/request?product=${encodeURIComponent(product.nameRu)}`}
-                className={`button button-secondary ${styles.quoteAction}`}
-              >
-                <Sparkles size={17} aria-hidden="true" />
-                <span className="button-label" data-label={tr("Получить КП")}>
-                  {tr("Получить КП")}
-                </span>
-                <span className="ai-quote-badge">AI</span>
-              </Link>
+              )}
               {inStock && qty && !validAmount && (
                 <p className={styles.quantityHint} role="status">
                   Укажите от {min} до {offer.stockQty} {product.unit}, не более трёх знаков после
@@ -286,14 +298,6 @@ export function ProductDetailView({
                   Перейти в корзину <ArrowRight size={16} />
                 </Link>
               )}
-              {!inStock && (
-                <Link
-                  href={`/catalog/request?product=${encodeURIComponent(product.nameRu)}`}
-                  className="button button-secondary"
-                >
-                  Запросить поставку
-                </Link>
-              )}
               <div className="product-delivery-note">
                 <Truck size={19} />
                 <div>
@@ -303,14 +307,17 @@ export function ProductDetailView({
               </div>
             </div>
           ) : (
-            <div className="card">
-              <Package size={24} />
-              <h2>{tr("1 сомони")} / {tr(product.unit)}</h2>
-              <p>{tr("Предварительная цена")}</p>
-              <Link href={`/catalog/request?product=${encodeURIComponent(product.nameRu)}`} className="button button-primary">
-                Оставить заявку
-              </Link>
-            </div>
+            <p className={styles.unavailable}>{tr("Нет в продаже")}</p>
+          )}
+          {previewAttributes.length > 0 && (
+            <dl className={styles.previewSpecs}>
+              {previewAttributes.map((attribute) => (
+                <div key={attribute.name}>
+                  <dt>{tr(attribute.name)}</dt>
+                  <dd>{tr(attribute.value)}</dd>
+                </div>
+              ))}
+            </dl>
           )}
           {documents}
         </div>
@@ -361,12 +368,6 @@ export function ProductDetailView({
             <p className="product-full-description">
               {description || tr("Описание не добавлено.")}
             </p>
-            <Link
-              href={`/catalog/request?product=${encodeURIComponent(product.nameRu)}`}
-              className="section-more"
-            >
-              Уточнить характеристики <ArrowRight size={16} />
-            </Link>
           </section>
           <section
             id="characteristics"
@@ -385,23 +386,12 @@ export function ProductDetailView({
                 <dt>Единица измерения</dt>
                 <dd>{product.unit}</dd>
               </div>
-              {attributes
-                .filter(
-                  (a) =>
-                    ![
-                      "Бренд",
-                      "Единица",
-                      "Единица измерения",
-                      "Назначение",
-                      "Страна поставки",
-                    ].includes(a.name),
-                )
-                .map((a) => (
-                  <div key={a.name}>
-                    <dt>{a.name}</dt>
-                    <dd>{a.value}</dd>
-                  </div>
-                ))}
+              {visibleAttributes.map((a) => (
+                <div key={a.name}>
+                  <dt>{tr(a.name)}</dt>
+                  <dd>{tr(a.value)}</dd>
+                </div>
+              ))}
             </dl>
           </section>
         </div>

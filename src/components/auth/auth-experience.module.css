@@ -106,25 +106,14 @@
   text-align: center;
   color: var(--brand);
 }
-.channelTabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 4px;
-  gap: 4px;
-  background: #edf2f8;
-  border-radius: 10px;
-}
-.channelTabs button {
-  padding: 11px 8px;
-  min-height: 44px;
-  border-radius: 7px;
-  color: #53657b;
+.channelSwitch {
+  justify-self: start;
+  min-height: 32px;
+  margin-top: -6px;
+  color: var(--brand);
   font-size: 14px;
-}
-.channelTabs button[aria-pressed="true"] {
-  background: #fff;
-  color: #074089;
-  box-shadow: 0 1px 5px #102f5710;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .codeActions {
   display: flex;
@@ -350,13 +339,9 @@
 .loginPanelForm .reveal:hover {
   background: #27435d;
 }
-.loginPanelForm .channelTabs {
-  background: #102437;
+.loginPanelForm .channelSwitch {
+  color: #dceeff;
 }
-.loginPanelForm .channelTabs button {
-  color: #cbdcec;
-}
-.loginPanelForm .channelTabs button[aria-pressed="true"],
 .loginPanelForm .form :global(.button[type="submit"]) {
   background: #fff;
   border-color: #fff;

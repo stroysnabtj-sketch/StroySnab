@@ -16,6 +16,10 @@ import { getSmartFiltersForCategory } from "./categories-data";
 
 import { visibleCategoryIds } from "./category-visibility";
 
+export function isIdentifierAttribute(name: string) {
+  return /^(?:артикул|модель|штрих[ -]?код|код\s+idh|sku|model|barcode|ean|gtin)(?=$|[\s:_-])/iu.test(name.trim());
+}
+
 function displayAttribute(slug: string, attribute: { name: string; value: string }) {
   const field = getSmartFiltersForCategory(slug).find(
     (item) => item.key === attribute.name || item.label === attribute.name,
@@ -123,13 +127,15 @@ export async function listCatalog(query: CatalogQuery) {
       ])
     : [[], [], []];
   const fieldDefinitions = getSmartFiltersForCategory(query.category).filter(
-    (field) => !["brand", "price", "inStock"].includes(field.key),
+    (field) => !["brand", "price", "inStock"].includes(field.key) &&
+      !isIdentifierAttribute(field.key) && !isIdentifierAttribute(field.label),
   );
   const canonicalKey = (key: string) =>
     fieldDefinitions.find((field) => field.key === key || field.label === key)?.key ?? key;
   const attrs = rawAttributes
     .filter(
-      (a) => !["Бренд", "brand", "Производитель"].includes(a.name) || publicProductBrand(a.value),
+      (a) => !isIdentifierAttribute(a.name) &&
+        (!["Бренд", "brand", "Производитель"].includes(a.name) || publicProductBrand(a.value)),
     )
     .map((attribute) => {
       const field = fieldDefinitions.find(
@@ -144,7 +150,9 @@ export async function listCatalog(query: CatalogQuery) {
       };
     });
   const ranges = Object.fromEntries(
-    Object.entries(query.attributeRanges ?? {}).map(([key, bounds]) => [canonicalKey(key), bounds]),
+    Object.entries(query.attributeRanges ?? {})
+      .filter(([key]) => !isIdentifierAttribute(key))
+      .map(([key, bounds]) => [canonicalKey(key), bounds]),
   );
   const productRates = new Map(rows.map(({ product }) => [product.id, product.markupPercent]));
   const priced = retailOffers(
@@ -199,12 +207,12 @@ export async function listCatalog(query: CatalogQuery) {
     (brand) => publicProductBrand(brand),
   );
   const selected = Object.fromEntries(
-    Object.entries(query.attributes ?? {}).map(([key, value]) => [
+    Object.entries(query.attributes ?? {}).filter(([key]) => !isIdentifierAttribute(key)).map(([key, value]) => [
       canonicalKey(key),
       (Array.isArray(value) ? value : [value]).filter(Boolean),
     ]),
   );
-  if (query.attributeName && query.attributeValue)
+  if (query.attributeName && query.attributeValue && !isIdentifierAttribute(query.attributeName))
     selected[canonicalKey(query.attributeName)] = [query.attributeValue];
   const min = query.minPrice && /^\d+$/.test(query.minPrice) ? BigInt(query.minPrice) : null;
   const max = query.maxPrice && /^\d+$/.test(query.maxPrice) ? BigInt(query.maxPrice) : null;

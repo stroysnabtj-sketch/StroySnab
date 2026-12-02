@@ -176,34 +176,6 @@ export function ContactAuthForm({
       )}
       {!codeStep ? (
         <>
-          {!loginChannel && (
-            <div className={styles.channelTabs} aria-label={tr("Куда отправить код")}>
-              <button
-                type="button"
-                aria-pressed={channel === "sms"}
-                disabled={busy}
-                onClick={() => {
-                  setChannel("sms");
-                  setIdentifier("");
-                  setError("");
-                }}
-              >
-                {tr("По телефону")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={channel === "email"}
-                disabled={busy}
-                onClick={() => {
-                  setChannel("email");
-                  setIdentifier("");
-                  setError("");
-                }}
-              >
-                {tr("По почте")}
-              </button>
-            </div>
-          )}
           {mode === "register" && (
             <Field label={tr("Имя и фамилия")}>
               <Input
@@ -266,6 +238,20 @@ export function ContactAuthForm({
               />
             )}
           </Field>
+          {!loginChannel && (
+            <button
+              type="button"
+              className={styles.channelSwitch}
+              disabled={busy}
+              onClick={() => {
+                setChannel(channel === "sms" ? "email" : "sms");
+                setIdentifier("");
+                setError("");
+              }}
+            >
+              {tr(channel === "sms" ? "По почте" : "По телефону")}
+            </button>
+          )}
           {mode !== "login" && (
             <>
               <div className="field">

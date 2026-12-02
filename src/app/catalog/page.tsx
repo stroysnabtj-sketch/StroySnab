@@ -15,7 +15,7 @@ import { CatalogFiltersPanel } from "@/components/catalog-filters-panel";
 import { CatalogSortSelect } from "@/components/catalog-sort-select";
 import { ActiveFilterChips } from "@/components/active-filter-chips";
 import { EmptyState } from "@/components/ui";
-import { listCatalog, listCategories } from "@/modules/catalog/service";
+import { isIdentifierAttribute, listCatalog, listCategories } from "@/modules/catalog/service";
 import { toDirams } from "@/modules/system/money";
 export const metadata: Metadata = {
   title: "Каталог инструментов и оборудования JCTOP | Stroysnab.tj",
@@ -62,10 +62,12 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     "attributeName",
     "attributeValue",
   ]);
-  const attributeRanges = parseCatalogAttributeRanges(params);
+  const attributeRanges = Object.fromEntries(
+    Object.entries(parseCatalogAttributeRanges(params)).filter(([key]) => !isIdentifierAttribute(key)),
+  );
   const attributes = Object.fromEntries(
     Object.entries(params).filter(
-      ([key, value]) => !known.has(key) && !/^range(Min|Max)\./.test(key) && value,
+      ([key, value]) => !known.has(key) && !isIdentifierAttribute(key) && !/^range(Min|Max)\./.test(key) && value,
     ),
   ) as Record<string, string | string[]>;
   const price = (value: string | string[] | undefined) => {
@@ -76,6 +78,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
       return undefined;
     }
   };
+  const attributeName = one(params.attributeName) ?? (one(params.attributeValue) ? "Назначение" : undefined);
+  const useLegacyAttribute = attributeName && !isIdentifierAttribute(attributeName);
   const query = {
     q: one(params.q)?.trim(),
     category: categorySlug,
@@ -85,9 +89,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
     inStock: one(params.inStock) === "1",
     attributes,
     attributeRanges,
-    attributeName:
-      one(params.attributeName) ?? (one(params.attributeValue) ? "Назначение" : undefined),
-    attributeValue: one(params.attributeValue),
+    attributeName: useLegacyAttribute ? attributeName : undefined,
+    attributeValue: useLegacyAttribute ? one(params.attributeValue) : undefined,
     sort: one(params.sort) ?? "name",
     page: Number(one(params.page) ?? 1),
     pageSize: catalogPageSize(one(params.pageSize)),

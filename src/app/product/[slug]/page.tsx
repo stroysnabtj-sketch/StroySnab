@@ -48,16 +48,18 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     sku: item.product.sku,
     brand: item.product.brand ? { "@type": "Brand", name: item.product.brand } : undefined,
     description: item.product.descriptionRu,
-    offers: {
-      "@type": "Offer",
-      seller: { "@type": "Organization", name: "StroySnab", url: "https://www.stroysnab.tj" },
-      priceCurrency: "TJS",
-      price: best ? fromDirams(best.priceDirams) : "0.00",
-      availability:
-        best && Number(best.stockQty) > 0
-          ? "https://schema.org/InStock"
-          : "https://schema.org/OutOfStock",
-    },
+    offers: best
+      ? {
+          "@type": "Offer",
+          seller: { "@type": "Organization", name: "StroySnab", url: "https://www.stroysnab.tj" },
+          priceCurrency: "TJS",
+          price: fromDirams(best.priceDirams),
+          availability:
+            best && Number(best.stockQty) > 0
+              ? "https://schema.org/InStock"
+              : "https://schema.org/OutOfStock",
+        }
+      : undefined,
   };
 
   return (
@@ -73,8 +75,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           relatedProducts={item.relatedProducts ?? []}
           documents={<ProductDocuments productId={item.product.id} slug={item.product.slug} />}
         />
+        {/* Browsers conceal the nonce attribute after parsing the document. */}
         <script
           nonce={(await headers()).get("x-nonce") ?? undefined}
+          suppressHydrationWarning
           type="application/ld+json"
           dangerouslySetInnerHTML={{
             __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),

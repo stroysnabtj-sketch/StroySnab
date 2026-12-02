@@ -72,9 +72,16 @@ export function productPhotoKind(categorySlug = "", name = ""): ProductPhotoKind
   return "generic";
 }
 
+const MATERIAL_CATEGORY_PHOTOS = new Map([
+  ["tile-adhesives", "/images/materials/sammix-cs50-a.jpeg"],
+  ["primers", "/images/materials/sammix-gs22.jpeg"],
+  ["plasters-putties", "/images/materials/sammix-plaster.jpeg"],
+  ["floor-compounds", "/images/materials/sammix-level.jpeg"],
+]);
+
 export function categoryPhoto(slug: string, name: string) {
   if (JCTOP_CATEGORY_SLUGS.has(slug)) {
     return `/images/catalog/${slug}.webp`;
   }
-  return placeholderPhoto(productPhotoKind(slug, name));
+  return MATERIAL_CATEGORY_PHOTOS.get(slug) ?? placeholderPhoto(productPhotoKind(slug, name));
 }
