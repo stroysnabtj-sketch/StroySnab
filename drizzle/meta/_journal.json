@@ -302,6 +302,13 @@
       "when": 1794580018000,
       "tag": "0042_storefront_launch_offers",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794580019000,
+      "tag": "0043_oauth_accounts",
+      "breakpoints": true
     }
   ]
 }

@@ -178,3 +178,21 @@ export const loginCodes = pgTable(
   },
   (table) => [index("login_codes_target_idx").on(table.identifier, table.createdAt)],
 );
+
+export const oauthAccounts = pgTable(
+  "oauth_accounts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: text("provider").notNull(),
+    providerAccountId: text("provider_account_id").notNull(),
+    email: text("email"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("oauth_accounts_provider_uid_uq").on(table.provider, table.providerAccountId),
+    index("oauth_accounts_user_idx").on(table.userId),
+  ],
+);

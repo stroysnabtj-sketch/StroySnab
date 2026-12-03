@@ -3,9 +3,10 @@ import Link from "next/link";
 import { AuthForm } from "./auth-form";
 import { PasswordEntry } from "./password-entry";
 import { ContactAuthForm } from "./contact-auth-form";
-import { LoginMethods } from "./login-methods";
+import { LoginMethods, SocialOAuthButtons } from "./login-methods";
 import { t } from "@/i18n";
 import { safeAuthDestination } from "@/modules/auth/destination";
+import { getOAuthProvidersStatus } from "@/modules/auth/oauth";
 import styles from "./auth-experience.module.css";
 export async function AuthPage({
   mode,
@@ -14,6 +15,7 @@ export async function AuthPage({
   token,
   passwordLogin = false,
   loginExperience,
+  oauthError,
 }: {
   mode: "login" | "register" | "forgot" | "reset";
   next?: string;
@@ -21,6 +23,7 @@ export async function AuthPage({
   token?: string;
   passwordLogin?: boolean;
   loginExperience?: { channel?: "email" | "sms"; code: boolean; passwordAvailable: boolean };
+  oauthError?: string;
 }) {
   const tr = await getTranslator();
   const titleKey =
@@ -38,6 +41,7 @@ export async function AuthPage({
     `${chooser}${destination ? "&" : "?"}channel=${value}`;
   const { channel, code, passwordAvailable } = loginExperience ?? {};
   const showMethods = Boolean(loginExperience && !channel && !code);
+  const oauth = getOAuthProvidersStatus();
 
   return (
     <main className={styles.loginScene}>
@@ -47,7 +51,14 @@ export async function AuthPage({
         </Link>
         <h1>{tr(t(titleKey))}</h1>
         {showMethods ? (
-          <LoginMethods emailHref={channelPath("email")} phoneHref={channelPath("sms")} />
+          <LoginMethods
+            emailHref={channelPath("email")}
+            phoneHref={channelPath("sms")}
+            googleEnabled={oauth.google}
+            appleEnabled={oauth.apple}
+            next={next}
+            oauthError={oauthError}
+          />
         ) : mode === "login" && (passwordLogin || (channel && !code)) ? (
           <PasswordEntry
             key={channel}
@@ -58,14 +69,24 @@ export async function AuthPage({
         ) : mode === "reset" ? (
           <AuthForm mode={mode} next={next} token={token} />
         ) : (
-          <ContactAuthForm
-            key={`${mode}-${channel ?? ""}`}
-            mode={mode === "forgot" ? "recover" : mode}
-            next={next}
-            refCode={refCode}
-            loginChannel={channel}
-            captchaSiteKey={process.env.TURNSTILE_SITE_KEY}
-          />
+          <>
+            {mode === "register" && (oauth.google || oauth.apple) && (
+              <SocialOAuthButtons
+                googleEnabled={oauth.google}
+                appleEnabled={oauth.apple}
+                next={next}
+                refCode={refCode}
+              />
+            )}
+            <ContactAuthForm
+              key={`${mode}-${channel ?? ""}`}
+              mode={mode === "forgot" ? "recover" : mode}
+              next={next}
+              refCode={refCode}
+              loginChannel={channel}
+              captchaSiteKey={process.env.TURNSTILE_SITE_KEY}
+            />
+          </>
         )}
         {code && passwordAvailable && (
           <Link
