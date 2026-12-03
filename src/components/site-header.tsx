@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "./brand-mark";
 import { useLocale } from "@/i18n/provider";
 import { LanguageSwitch } from "./language-switch";
 import Link from "next/link";
@@ -76,7 +77,7 @@ export function SiteHeader({ className = "" }: { className?: string }) {
       </div>
       <div className="shell header-inner">
         <Link href="/" className="brand" aria-label={tr("Stroysnab.tj — на главную")}>
-          <span className="brand-mark">S</span>
+          <BrandMark />
           <span>
             STROYSNAB<small>.TJ</small>
           </span>

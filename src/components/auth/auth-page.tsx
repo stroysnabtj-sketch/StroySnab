@@ -1,5 +1,6 @@
 import { getLocale, getTranslator } from "@/i18n/server";
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
 import { AuthForm } from "./auth-form";
 import { PasswordEntry } from "./password-entry";
 import { ContactAuthForm } from "./contact-auth-form";
@@ -60,7 +61,7 @@ export async function AuthPage({
     <main className={styles.loginScene}>
       <section className={`${styles.loginPanel} ${showMethods ? "" : styles.loginPanelForm}`}>
         <Link href="/" className={styles.authBrand} aria-label="StroySnab.tj">
-          <span aria-hidden="true">S</span> STROYSNAB<small>.TJ</small>
+          <BrandMark light /> STROYSNAB<small>.TJ</small>
         </Link>
         <h1>{staffCopy?.title ?? tr(t(titleKey))}</h1>
         {staffCopy && <p className={styles.providerNotice}>{staffCopy.hint}</p>}

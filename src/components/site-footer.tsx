@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "./brand-mark";
 import { publicContacts } from "@/modules/system/public-contacts";
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
@@ -11,7 +12,7 @@ export function SiteFooter() {
       <div className="shell footer-grid">
         <div>
           <Link href="/" className="brand footer-brand">
-            <span className="brand-mark">S</span>
+            <BrandMark light />
             <span>
               STROYSNAB<small>.TJ</small>
             </span>

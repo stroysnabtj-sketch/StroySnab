@@ -1,0 +1,18 @@
+.mark {
+  display: block;
+  flex: none;
+  width: 43px;
+  height: 34px;
+  object-fit: cover;
+}
+
+.light {
+  filter: brightness(0) invert(1);
+}
+
+@media (max-width: 680px) {
+  .mark {
+    width: 36px;
+    height: 30px;
+  }
+}

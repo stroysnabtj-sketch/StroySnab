@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ArrowUpRight, ChevronRight, Menu, X, UserRound } from "lucide-react";
 import { LogoutButton } from "@/components/auth/logout-button";
+import { BrandMark } from "@/components/brand-mark";
 import styles from "./workspace-design.module.css";
 export function WorkspaceFrame({
   role,
@@ -38,7 +39,7 @@ export function WorkspaceFrame({
   }, [open]);
   const brand = (
     <Link href={"/admin"} className={styles.brand}>
-      <span>S</span>
+      <BrandMark light />
       <strong>
         STROYSNAB<small>.TJ</small>
       </strong>

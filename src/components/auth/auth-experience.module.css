@@ -139,16 +139,6 @@
   font-size: 16px;
   letter-spacing: -0.04em;
 }
-.authBrand > span {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  color: #fff;
-  background: #074089;
-  border-radius: 9px;
-  font-size: 24px;
-}
 .authBrand small {
   font-size: 11px;
   margin-left: -8px;

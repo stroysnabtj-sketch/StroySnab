@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   title: { default: "Stroysnab.tj — стройматериалы в Таджикистане", template: "%s — Stroysnab.tj" },
   description:
     "Строительные материалы от проверенных поставщиков с единым заказом и доставкой по Таджикистану.",
-  icons: { icon: "/favicon.svg" },
+  icons: { icon: "/brand/stroysnab-symbol.png" },
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
