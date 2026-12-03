@@ -3,8 +3,8 @@ export const metadata = { title: "Вход по паролю" };
 export default async function PasswordPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; staff?: string }>;
 }) {
-  const next = (await searchParams).next ?? "/admin";
-  return <AuthPage mode="login" passwordLogin next={next} />;
+  const { next = "/admin", staff } = await searchParams;
+  return <AuthPage mode="login" passwordLogin staffSignIn={staff === "1"} next={next} />;
 }

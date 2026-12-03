@@ -43,9 +43,16 @@ describe("OAuth 2.0 / OIDC login", () => {
     };
     const session = await completeOAuthLogin(google, meta);
     expect(session.userId).toBe(user.id);
-    await expect(completeOAuthLogin({
-      ...google, provider: "apple", providerAccountId: crypto.randomUUID(),
-    }, meta)).resolves.toMatchObject({ userId: user.id });
+    await expect(
+      completeOAuthLogin(
+        {
+          ...google,
+          provider: "apple",
+          providerAccountId: crypto.randomUUID(),
+        },
+        meta,
+      ),
+    ).resolves.toMatchObject({ userId: user.id });
 
     const hiddenApple = {
       ...google,
@@ -63,13 +70,21 @@ describe("OAuth 2.0 / OIDC login", () => {
     await expect(completeOAuthLogin({ ...hiddenApple, email: null }, meta)).resolves.toMatchObject({
       userId: user.id,
     });
-    const another = await completeOAuthLogin({
-      ...google, providerAccountId: crypto.randomUUID(), email: null,
-    }, meta);
-    const [anotherSession] = await db.select().from(sessions)
+    const another = await completeOAuthLogin(
+      {
+        ...google,
+        providerAccountId: crypto.randomUUID(),
+        email: null,
+      },
+      meta,
+    );
+    const [anotherSession] = await db
+      .select()
+      .from(sessions)
       .where(eq(sessions.tokenHash, hashToken(another.token)));
-    await expect(completeOAuthLogin(hiddenApple, { ...meta, linkSessionId: anotherSession.id }))
-      .rejects.toMatchObject({ code: "oauth_link_conflict" });
+    await expect(
+      completeOAuthLogin(hiddenApple, { ...meta, linkSessionId: anotherSession.id }),
+    ).rejects.toMatchObject({ code: "oauth_link_conflict" });
     const [after] = await db.select().from(users).where(eq(users.id, user.id));
     expect(after.email).toBe(email);
 
@@ -168,6 +183,27 @@ describe("OAuth 2.0 / OIDC login", () => {
         },
         { ip: "127.0.0.1", userAgent: "Vitest" },
       ),
-    ).rejects.toMatchObject({ status: 403, code: "oauth_forbidden" });
+    ).rejects.toMatchObject({ status: 403, code: "oauth_staff_password_required" });
+  });
+
+  it("keeps disabled accounts on the account-unavailable path", async () => {
+    const db = await getDb();
+    const email = `disabled-${crypto.randomUUID()}@gmail.com`;
+    await db.insert(users).values({ email, passwordHash: "unused", status: "DISABLED" });
+    await expect(
+      completeOAuthLogin(
+        {
+          provider: "google",
+          providerAccountId: crypto.randomUUID(),
+          email,
+          emailVerified: true,
+          fullName: null,
+        },
+        { ip: "127.0.0.1", userAgent: "Vitest" },
+      ),
+    ).rejects.toMatchObject({
+      status: 403,
+      code: "oauth_forbidden",
+    });
   });
 });

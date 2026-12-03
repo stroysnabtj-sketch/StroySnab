@@ -47,7 +47,7 @@ function buildOAuthHref(provider: "google" | "apple", next?: string, refCode?: s
 
 const oauthErrors: Record<string, string> = {
   cancelled: "Вход был отменён. Выберите удобный способ входа.",
-  forbidden: "Сотрудники входят только по рабочей почте и коду подтверждения.",
+  forbidden: "Этот аккаунт недоступен для входа.",
   unavailable: "Этот способ входа пока не подключён.",
   link_required: "Войдите по коду из письма и подключите Google или Apple в профиле.",
   failed: "Не удалось выполнить вход. Попробуйте ещё раз.",
@@ -101,7 +101,7 @@ export function LoginMethods({
 }) {
   const { tr } = useLocale();
   const [provider, setProvider] = useState<"Apple" | "Google" | null>(null);
-  const errorText = oauthError ? oauthErrors[oauthError] ?? oauthErrors.failed : null;
+  const errorText = oauthError ? (oauthErrors[oauthError] ?? oauthErrors.failed) : null;
 
   return (
     <>

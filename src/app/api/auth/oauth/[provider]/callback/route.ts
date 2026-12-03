@@ -96,7 +96,12 @@ async function handleOAuthCallback(
       oauth_link_conflict: "conflict",
       oauth_link_required: "link_required",
     };
-    const response = failure(err instanceof ApiError ? (errors[err.code] ?? "failed") : "failed");
+    const staffSignIn =
+      !linking && err instanceof ApiError && err.code === "oauth_staff_password_required";
+    const response = staffSignIn
+      ? NextResponse.redirect(new URL("/auth/password?staff=1", origin), 303)
+      : failure(err instanceof ApiError ? (errors[err.code] ?? "failed") : "failed");
+    response.headers.set("Cache-Control", "private, no-store");
     response.cookies.set({ ...nonceCookie, value: "", maxAge: 0 });
     return response;
   }

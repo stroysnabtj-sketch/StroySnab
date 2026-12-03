@@ -12,7 +12,7 @@ export function PasswordEntry({
   channel,
 }: {
   next?: string;
-  codeLogin: string;
+  codeLogin?: string;
   channel?: "email" | "sms";
 }) {
   const { tr } = useLocale();
@@ -26,7 +26,7 @@ export function PasswordEntry({
         loginChannel={channel}
         onChallengeChange={setConfirming}
       />
-      {!confirming && (
+      {!confirming && codeLogin && (
         <Link className={styles.passwordLink} href={codeLogin}>
           {tr("Войти по коду")}
         </Link>

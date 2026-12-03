@@ -418,6 +418,23 @@ export async function exchangeOAuthCode(input: {
   };
 }
 
+function assertOAuthCustomer(
+  account: typeof users.$inferSelect | undefined,
+  mayShowStaffSignIn: boolean,
+): asserts account is typeof users.$inferSelect {
+  if (!account || account.status !== "ACTIVE" || account.deletedAt)
+    throw new ApiError(403, "oauth_forbidden", "Аккаунт недоступен для входа.");
+  if (account.role !== "CUSTOMER") {
+    if (mayShowStaffSignIn && account.role !== "GUEST" && !account.role.startsWith("SUPPLIER_"))
+      throw new ApiError(
+        403,
+        "oauth_staff_password_required",
+        "Войдите с паролем и кодом из письма.",
+      );
+    throw new ApiError(403, "oauth_forbidden", "Аккаунт недоступен для входа.");
+  }
+}
+
 export async function completeOAuthLogin(
   profile: VerifiedOAuthProfile,
   meta: { refCode?: string; ip: string; userAgent: string; linkSessionId?: string },
@@ -473,9 +490,7 @@ export async function completeOAuthLogin(
           );
         }
         if (!userId) {
-          if (byEmail.role !== "CUSTOMER" || byEmail.status !== "ACTIVE" || byEmail.deletedAt) {
-            throw new ApiError(403, "oauth_forbidden", "Аккаунт недоступен для входа.");
-          }
+          assertOAuthCustomer(byEmail, profile.emailVerified);
           if (!profile.emailVerified || !byEmail.emailVerifiedAt) {
             throw new ApiError(
               409,
@@ -494,16 +509,7 @@ export async function completeOAuthLogin(
         .from(users)
         .where(eq(users.id, userId))
         .for("update");
-      if (
-        !existingUser ||
-        existingUser.role !== "CUSTOMER" ||
-        existingUser.status !== "ACTIVE" ||
-        existingUser.deletedAt !== null
-      ) {
-        return {
-          error: new ApiError(403, "oauth_forbidden", "Аккаунт недоступен для входа."),
-        };
-      }
+      assertOAuthCustomer(existingUser, !meta.linkSessionId);
       if (!existingLink) {
         if (!meta.linkSessionId && existingUser.email?.toLowerCase() !== normalizedEmail) {
           throw new ApiError(
@@ -609,6 +615,5 @@ export async function completeOAuthLogin(
     return { value: { token, userId, role: "CUSTOMER" as const } };
   });
 
-  if ("error" in result) throw result.error;
   return result.value;
 }

@@ -1,4 +1,4 @@
-import { getTranslator } from "@/i18n/server";
+import { getLocale, getTranslator } from "@/i18n/server";
 import Link from "next/link";
 import { AuthForm } from "./auth-form";
 import { PasswordEntry } from "./password-entry";
@@ -14,6 +14,7 @@ export async function AuthPage({
   refCode,
   token,
   passwordLogin = false,
+  staffSignIn = false,
   loginExperience,
   oauthError,
 }: {
@@ -22,10 +23,22 @@ export async function AuthPage({
   refCode?: string;
   token?: string;
   passwordLogin?: boolean;
+  staffSignIn?: boolean;
   loginExperience?: { channel?: "email" | "sms"; code: boolean; passwordAvailable: boolean };
   oauthError?: string;
 }) {
   const tr = await getTranslator();
+  const staffCopy = staffSignIn
+    ? (await getLocale()) === "tg"
+      ? {
+          title: "Вуруди кормандон",
+          hint: "Бо почтаи корӣ ва гузарвожа ворид шавед, сипас рамзи тасдиқро аз паём ворид кунед.",
+        }
+      : {
+          title: "Вход для сотрудников",
+          hint: "Войдите с рабочей почтой и паролем, затем подтвердите вход кодом из письма.",
+        }
+    : undefined;
   const titleKey =
     mode === "login"
       ? "auth.loginTitle"
@@ -49,7 +62,8 @@ export async function AuthPage({
         <Link href="/" className={styles.authBrand} aria-label="StroySnab.tj">
           <span aria-hidden="true">S</span> STROYSNAB<small>.TJ</small>
         </Link>
-        <h1>{tr(t(titleKey))}</h1>
+        <h1>{staffCopy?.title ?? tr(t(titleKey))}</h1>
+        {staffCopy && <p className={styles.providerNotice}>{staffCopy.hint}</p>}
         {showMethods ? (
           <LoginMethods
             emailHref={channelPath("email")}
@@ -63,8 +77,10 @@ export async function AuthPage({
           <PasswordEntry
             key={channel}
             next={next}
-            channel={channel}
-            codeLogin={channel ? `${channelPath(channel)}&method=code` : codeLogin}
+            channel={staffSignIn ? "email" : channel}
+            codeLogin={
+              staffSignIn ? undefined : channel ? `${channelPath(channel)}&method=code` : codeLogin
+            }
           />
         ) : mode === "reset" ? (
           <AuthForm mode={mode} next={next} token={token} />
@@ -99,8 +115,14 @@ export async function AuthPage({
         <div className={styles.loginLinks}>
           {mode === "login" ? (
             <>
-              {!showMethods && <Link href={chooser}>{tr("Другой способ входа")}</Link>}
-              <Link href={`/auth/register${destination}`}>{tr("Создать аккаунт")}</Link>
+              {!showMethods && (
+                <Link href={staffSignIn ? "/auth/login" : chooser}>
+                  {tr("Другой способ входа")}
+                </Link>
+              )}
+              {!staffSignIn && (
+                <Link href={`/auth/register${destination}`}>{tr("Создать аккаунт")}</Link>
+              )}
             </>
           ) : (
             <Link href={chooser}>{tr(t("auth.hasAccount"))}</Link>
