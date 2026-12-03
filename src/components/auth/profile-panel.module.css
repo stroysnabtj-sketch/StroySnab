@@ -78,6 +78,13 @@
   margin: 0;
   font-size: 18px;
 }
+.methods {
+  display: grid;
+  gap: 16px;
+}
+.methods .sectionHeading {
+  margin-bottom: 0;
+}
 .form {
   gap: 12px;
 }

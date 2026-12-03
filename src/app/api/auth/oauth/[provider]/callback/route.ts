@@ -32,18 +32,32 @@ async function handleOAuthCallback(
   if (!isOAuthProvider(providerParam)) {
     return NextResponse.redirect(new URL("/auth/login?oauthError=unavailable", origin), 303);
   }
-  if (params.error || !params.code || !params.state) {
-    return NextResponse.redirect(new URL("/auth/login?oauthError=cancelled", origin), 303);
-  }
-
+  const nonceCookie = oauthNonceCookie(providerParam);
+  let next = "/account";
+  let linking = false;
+  const failure = (code: string) => {
+    const target = linking
+      ? `/account/profile?connection=${code}`
+      : `/auth/login?next=${encodeURIComponent(next)}&oauthError=${code}`;
+    const response = NextResponse.redirect(new URL(target, origin), 303);
+    response.headers.set("Cache-Control", "private, no-store");
+    return response;
+  };
+  if (!params.state) return failure("cancelled");
   try {
     const ip = requestIp(request);
     await consumeRateLimit(`oauth-callback-ip:${ip}`, 20, 900);
     const stateData = verifyOAuthState(params.state, providerParam);
     const jar = await cookies();
-    const nonceCookie = oauthNonceCookie(providerParam);
     if (jar.get(nonceCookie.name)?.value !== stateData.nonce)
       throw new ApiError(400, "oauth_state_invalid", "Сеанс входа устарел. Повторите попытку.");
+    next = stateData.next;
+    linking = Boolean(stateData.linkSessionId);
+    if (params.error || !params.code) {
+      const response = failure("cancelled");
+      response.cookies.set({ ...nonceCookie, value: "", maxAge: 0 });
+      return response;
+    }
     const profile = await exchangeOAuthCode({
       provider: providerParam,
       code: params.code,
@@ -55,18 +69,36 @@ async function handleOAuthCallback(
       refCode: stateData.refCode,
       ip,
       userAgent: request.headers.get("user-agent") || "",
+      linkSessionId: stateData.linkSessionId,
     });
-    const adopted = await adoptGuestCart(session.userId, jar.get("kh_cart")?.value);
+    if (linking) {
+      const response = NextResponse.redirect(
+        new URL("/account/profile?connection=linked", origin),
+        303,
+      );
+      response.headers.set("Cache-Control", "private, no-store");
+      response.cookies.set({ ...nonceCookie, value: "", maxAge: 0 });
+      return response;
+    }
     const response = withSessionCookie(
       NextResponse.redirect(new URL(stateData.next, origin), 303),
       session.token,
+    );
+    const adopted = await adoptGuestCart(session.userId, jar.get("kh_cart")?.value).catch(
+      () => false,
     );
     if (adopted) response.cookies.delete("kh_cart");
     response.cookies.set({ ...nonceCookie, value: "", maxAge: 0 });
     return response;
   } catch (err) {
-    const code = err instanceof ApiError && err.code === "oauth_forbidden" ? "forbidden" : "failed";
-    return NextResponse.redirect(new URL(`/auth/login?oauthError=${code}`, origin), 303);
+    const errors: Record<string, string> = {
+      oauth_forbidden: "forbidden",
+      oauth_link_conflict: "conflict",
+      oauth_link_required: "link_required",
+    };
+    const response = failure(err instanceof ApiError ? (errors[err.code] ?? "failed") : "failed");
+    response.cookies.set({ ...nonceCookie, value: "", maxAge: 0 });
+    return response;
   }
 }
 

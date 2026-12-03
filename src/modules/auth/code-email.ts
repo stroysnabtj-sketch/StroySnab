@@ -6,6 +6,7 @@ const copy = {
     login: "Код входа в StroySnab",
     register: "Код регистрации в StroySnab",
     recover: "Код восстановления доступа к StroySnab",
+    link: "Код подтверждения почты для профиля StroySnab",
     instruction: "Введите этот код на сайте StroySnab.",
     validity: (minutes: number) => `Код действует ${minutes} мин.`,
     security: "Никому не сообщайте код. Если вы его не запрашивали, обратитесь в поддержку.",
@@ -15,6 +16,7 @@ const copy = {
     login: "Рамзи воридшавӣ ба StroySnab",
     register: "Рамзи сабти ном дар StroySnab",
     recover: "Рамзи барқарор кардани дастрасӣ ба StroySnab",
+    link: "Рамзи тасдиқи почтаи профили StroySnab",
     instruction: "Ин рамзро дар сомонаи StroySnab ворид кунед.",
     validity: (minutes: number) => `Рамз ${minutes} дақиқа эътибор дорад.`,
     security: "Рамзро ба касе нагӯед. Агар онро дархост накарда бошед, ба дастгирӣ муроҷиат кунед.",
@@ -25,7 +27,7 @@ const copy = {
 export function codeEmail(
   code: string,
   expiresInSeconds: number,
-  purpose: "login" | "register" | "recover" = "login",
+  purpose: "login" | "register" | "recover" | "link" = "login",
   locale: Locale = "ru",
 ) {
   if (!/^\d{6}$/.test(code)) throw new Error("Invalid verification code");

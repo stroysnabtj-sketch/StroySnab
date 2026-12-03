@@ -18,7 +18,7 @@ export const forgotSchema = z.object({ email: emailSchema });
 export const resetSchema = z.object({ token: z.string().min(20), password: passwordSchema });
 export const profileSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
-  phone: z.string().min(8),
+  phone: z.string().optional(),
   customerType: z.enum(["PERSON", "COMPANY"]).optional(),
   companyName: z.string().trim().max(160).optional(),
   taxId: z.string().trim().max(40).optional(),

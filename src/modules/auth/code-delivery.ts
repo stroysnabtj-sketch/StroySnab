@@ -6,7 +6,7 @@ export type CodeMessage = {
   recipient: string;
   code: string;
   expiresInSeconds: number;
-  purpose?: "login" | "register" | "recover";
+  purpose?: "login" | "register" | "recover" | "link";
   locale?: Locale;
 };
 export type CodeDelivery = (message: CodeMessage) => Promise<void>;

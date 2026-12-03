@@ -14,7 +14,7 @@ import { hashToken, newSessionToken, sessionExpiry } from "./session";
 import { sendContactCode, type CodeDelivery } from "./code-delivery";
 import { registrationPasswordError } from "./registration-password";
 const requestInput = z.object({
-  purpose: z.enum(["login", "register", "recover"]),
+  purpose: z.enum(["login", "register", "recover", "link"]),
   channel: z.enum(["sms", "email"]),
   identifier: z.string().trim().min(3).max(254),
   fullName: z.string().trim().min(2).max(120).optional(),
@@ -35,12 +35,16 @@ export async function requestContactCode(
   deliver: CodeDelivery = sendContactCode,
   staffProof?: { userId: string; passwordHash: string },
   locale: Locale = "ru",
+  accountId?: string,
 ) {
-  const data = requestInput.parse(input),
-    identifier =
-      data.channel === "email"
-        ? z.email().parse(data.identifier).toLowerCase()
-        : normalizePhone(data.identifier);
+  const data = requestInput.parse(input);
+  const linking = data.purpose === "link";
+  if (linking !== Boolean(accountId))
+    throw new ApiError(401, "unauthorized", "Требуется вход в кабинет");
+  const identifier =
+    data.channel === "email"
+      ? z.email().parse(data.identifier).toLowerCase()
+      : normalizePhone(data.identifier);
   const db = await getDb();
   if (data.channel === "sms" && !/^\+992\d{9}$/.test(identifier))
     throw new ApiError(400, "invalid_phone", "Введите девять цифр после +992");
@@ -79,6 +83,7 @@ export async function requestContactCode(
       )
       .limit(1);
     if (registration && user) throw duplicateContact();
+    if (linking && user && user.id !== accountId) throw duplicateContact();
     if (
       staffProof &&
       (!user ||
@@ -122,14 +127,20 @@ export async function requestContactCode(
         channel: data.channel,
         purpose: staffProof ? "staff_login" : data.purpose,
         credentialHash: staffProof ? hashToken(staffProof.passwordHash) : null,
-        userId: user?.id,
+        userId: accountId ?? user?.id,
         registration,
         codeHash,
         expiresAt: new Date(Date.now() + 300000),
       })
       .returning({ id: loginCodes.id });
     if (data.purpose !== "recover" || user?.status === "ACTIVE")
-      await deliver({ channel: data.channel, recipient: identifier, code, expiresInSeconds: 300, ...(data.channel === "email" ? { purpose: data.purpose, locale } : {}) });
+      await deliver({
+        channel: data.channel,
+        recipient: identifier,
+        code,
+        expiresInSeconds: 300,
+        ...(data.channel === "email" ? { purpose: data.purpose, locale } : {}),
+      });
     const masked =
       data.channel === "sms"
         ? maskPhone(identifier)
@@ -143,7 +154,12 @@ export async function requestContactCode(
     };
   });
 }
-export async function verifyContactCode(input: unknown, ip: string, userAgent: string) {
+export async function verifyContactCode(
+  input: unknown,
+  ip: string,
+  userAgent: string,
+  accountId?: string,
+) {
   const data = verifyInput.parse(input),
     db = await getDb(),
     token = newSessionToken();
@@ -159,6 +175,9 @@ export async function verifyContactCode(input: unknown, ip: string, userAgent: s
     if (
       !challenge ||
       challenge.usedAt ||
+      (accountId
+        ? challenge.purpose !== "link" || challenge.userId !== accountId
+        : challenge.purpose === "link") ||
       challenge.expiresAt <= new Date() ||
       challenge.attempts >= 5
     )
@@ -172,12 +191,66 @@ export async function verifyContactCode(input: unknown, ip: string, userAgent: s
     }
     let userId = challenge.userId;
     const password = data.password ?? "";
+    if ((challenge.purpose === "register" || accountId) && challenge.channel === "email")
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`auth-email:${challenge.identifier}`}))`,
+      );
+    if (accountId) {
+      if (challenge.channel === "sms")
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`auth-phone:${challenge.identifier}`}))`,
+        );
+      const [current] = await tx.select().from(users).where(eq(users.id, accountId)).for("update");
+      if (
+        !current ||
+        current.deletedAt ||
+        current.status !== "ACTIVE" ||
+        current.role !== "CUSTOMER"
+      )
+        return invalid();
+      const [owner] = await tx
+        .select({ id: users.id })
+        .from(users)
+        .where(
+          challenge.channel === "email"
+            ? eq(users.email, challenge.identifier)
+            : eq(users.phone, challenge.identifier),
+        );
+      if (owner && owner.id !== accountId) return { error: duplicateContact() };
+      const verifiedAt = new Date();
+      await tx
+        .update(users)
+        .set(
+          challenge.channel === "email"
+            ? { email: challenge.identifier, emailVerifiedAt: verifiedAt }
+            : { phone: challenge.identifier, phoneVerifiedAt: verifiedAt },
+        )
+        .where(eq(users.id, accountId));
+      await tx
+        .update(loginCodes)
+        .set({ usedAt: verifiedAt })
+        .where(eq(loginCodes.id, challenge.id));
+      await writeAudit(tx, {
+        actorUserId: accountId,
+        actorRole: "CUSTOMER",
+        action: "user.contact_linked",
+        entity: "user",
+        entityId: accountId,
+        data: { channel: challenge.channel },
+        ip,
+      });
+      return { value: { token: "", userId: accountId, role: "CUSTOMER" as const } };
+    }
     if (challenge.purpose === "register" || challenge.purpose === "recover") {
       const passwordError = registrationPasswordError(password, data.passwordConfirmation ?? "");
       if (passwordError)
         return { error: new ApiError(400, "invalid_registration_password", passwordError) };
     }
     if (challenge.purpose === "register" && challenge.registration) {
+      if (challenge.channel === "sms")
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`auth-phone:${challenge.identifier}`}))`,
+        );
       const reg = challenge.registration;
       const [created] = await tx
         .insert(users)

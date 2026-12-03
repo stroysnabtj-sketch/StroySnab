@@ -291,13 +291,25 @@ export async function resetPassword(input: unknown, ip: string) {
 
 export async function updateProfile(userId: string, input: unknown) {
   const data = profileSchema.parse(input);
-  const phone = normalizePhone(data.phone);
-  const companyName =
-    data.companyName !== undefined ? data.companyName.trim() || null : undefined;
+  const companyName = data.companyName !== undefined ? data.companyName.trim() || null : undefined;
   const taxId = data.taxId !== undefined ? data.taxId.trim() || null : undefined;
   const db = await getDb();
-  await db.transaction(async (tx) => {
-    await tx.update(users).set({ phone }).where(eq(users.id, userId));
+  const phone = await db.transaction(async (tx) => {
+    const [user] = await tx
+      .select({ phone: users.phone })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("update");
+    if (!user) throw new ApiError(404, "not_found", "Пользователь не найден");
+    if (
+      data.phone !== undefined &&
+      (data.phone.trim() ? normalizePhone(data.phone) : null) !== user.phone
+    )
+      throw new ApiError(
+        400,
+        "contact_verification_required",
+        "Для изменения телефона подтвердите номер кодом из SMS.",
+      );
     await tx
       .update(customers)
       .set({
@@ -307,6 +319,7 @@ export async function updateProfile(userId: string, input: unknown) {
         ...(taxId !== undefined ? { taxId } : {}),
       })
       .where(eq(customers.userId, userId));
+    return user.phone;
   });
   return {
     phone,

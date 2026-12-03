@@ -5,7 +5,41 @@ import { users, loginCodes, sessions } from "@/db/schema";
 import { requestContactCode, verifyContactCode } from "@/modules/auth/contact-code";
 import { hashToken } from "@/modules/auth/session";
 import { verifyContactCaptcha } from "@/modules/auth/turnstile";
-import { login } from "@/modules/auth/service";
+import { login, updateProfile } from "@/modules/auth/service";
+
+it("attaches a verified phone to the current customer and uses it for the same login", async () => {
+  const db = await getDb();
+  const [user] = await db
+    .insert(users)
+    .values({ email: `link-${crypto.randomUUID()}@example.com`, passwordHash: "unused" })
+    .returning();
+  const phone = `+992${Math.floor(100000000 + Math.random() * 900000000)}`;
+  await expect(updateProfile(user.id, { fullName: "Покупатель", phone })).rejects.toMatchObject({
+    code: "contact_verification_required",
+  });
+  let code = "";
+  const deliver = async (message: { code: string }) => {
+    code = message.code;
+  };
+  const params = { purpose: "link", channel: "sms", identifier: phone };
+  const challenge = await requestContactCode(params, "test", deliver, undefined, "ru", user.id);
+  const proof = { challengeId: challenge.challengeId, code };
+  await expect(verifyContactCode(proof, "test", "vitest")).rejects.toMatchObject({
+    code: "code_invalid",
+  });
+  await expect(
+    verifyContactCode(proof, "test", "vitest", crypto.randomUUID()),
+  ).rejects.toMatchObject({ code: "code_invalid" });
+  await verifyContactCode(proof, "test", "vitest", user.id);
+  await db
+    .update(loginCodes)
+    .set({ createdAt: new Date(Date.now() - 61000) })
+    .where(eq(loginCodes.id, challenge.challengeId));
+  const loginChallenge = await requestContactCode({ ...params, purpose: "login" }, "test", deliver);
+  await expect(
+    verifyContactCode({ challengeId: loginChallenge.challengeId, code }, "test", "vitest"),
+  ).resolves.toMatchObject({ userId: user.id });
+});
 
 it("accepts a verified CAPTCHA on the public domain after moving from the Railway hostname", async () => {
   vi.stubEnv("APP_URL", "https://legacy-deployment.up.railway.app");

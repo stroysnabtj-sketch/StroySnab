@@ -1,13 +1,9 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { randomInt } from "node:crypto";
 import { closeDb, getDb } from "@/db";
-import { sessions } from "@/db/schema";
+import { sessions, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import {
-  completeOAuthLogin,
-  createOAuthState,
-  verifyOAuthState,
-} from "@/modules/auth/oauth";
+import { completeOAuthLogin, createOAuthState, verifyOAuthState } from "@/modules/auth/oauth";
 import { registerCustomer } from "@/modules/auth/service";
 import { hashToken } from "@/modules/auth/session";
 import { getReferralSummary } from "@/modules/referrals/service";
@@ -17,6 +13,78 @@ afterAll(async () => {
 });
 
 describe("OAuth 2.0 / OIDC login", () => {
+  it("returns to the account when OAuth starts with a registration destination", () => {
+    const secret = "unit-test-oauth-secret-32-chars-minimum";
+    const { state } = createOAuthState(
+      { provider: "google", next: "/auth/register?ref=123" },
+      secret,
+    );
+    expect(verifyOAuthState(state, "google", secret).next).toBe("/account");
+  });
+
+  it("reuses the confirmed customer across Google and Apple and links a hidden Apple address explicitly", async () => {
+    const db = await getDb();
+    const email = `customer-${crypto.randomUUID()}@gmail.com`;
+    const [user] = await db
+      .insert(users)
+      .values({
+        email,
+        emailVerifiedAt: new Date(),
+        passwordHash: "unused",
+      })
+      .returning();
+    const meta = { ip: "127.0.0.1", userAgent: "Vitest" };
+    const google = {
+      provider: "google" as const,
+      providerAccountId: crypto.randomUUID(),
+      email: email.toUpperCase(),
+      emailVerified: true,
+      fullName: null,
+    };
+    const session = await completeOAuthLogin(google, meta);
+    expect(session.userId).toBe(user.id);
+    await expect(completeOAuthLogin({
+      ...google, provider: "apple", providerAccountId: crypto.randomUUID(),
+    }, meta)).resolves.toMatchObject({ userId: user.id });
+
+    const hiddenApple = {
+      ...google,
+      provider: "apple" as const,
+      providerAccountId: crypto.randomUUID(),
+      email: `${crypto.randomUUID()}@privaterelay.appleid.com`,
+    };
+    const [stored] = await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.tokenHash, hashToken(session.token)));
+    await expect(
+      completeOAuthLogin(hiddenApple, { ...meta, linkSessionId: stored.id }),
+    ).resolves.toMatchObject({ userId: user.id });
+    await expect(completeOAuthLogin({ ...hiddenApple, email: null }, meta)).resolves.toMatchObject({
+      userId: user.id,
+    });
+    const another = await completeOAuthLogin({
+      ...google, providerAccountId: crypto.randomUUID(), email: null,
+    }, meta);
+    const [anotherSession] = await db.select().from(sessions)
+      .where(eq(sessions.tokenHash, hashToken(another.token)));
+    await expect(completeOAuthLogin(hiddenApple, { ...meta, linkSessionId: anotherSession.id }))
+      .rejects.toMatchObject({ code: "oauth_link_conflict" });
+    const [after] = await db.select().from(users).where(eq(users.id, user.id));
+    expect(after.email).toBe(email);
+
+    await expect(
+      completeOAuthLogin(
+        {
+          ...google,
+          providerAccountId: crypto.randomUUID(),
+          emailVerified: false,
+        },
+        meta,
+      ),
+    ).rejects.toMatchObject({ code: "oauth_link_required" });
+  });
+
   it("signs and verifies OAuth state with safe destination and referral code", () => {
     const secret = "unit-test-oauth-secret-32-chars-minimum";
     const { state, nonce } = createOAuthState(

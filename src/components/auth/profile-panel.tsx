@@ -7,6 +7,7 @@ import { Button, Field, Input, Select } from "@/components/ui";
 import { t, formatDateTime } from "@/i18n";
 import styles from "@/components/account.module.css";
 import profile from "./profile-panel.module.css";
+import { ContactLink } from "./contact-link";
 
 type Session = {
   id: string;
@@ -49,6 +50,9 @@ export function ProfilePanel({
   initialName,
   initialPhone,
   email,
+  providers,
+  connectedProviders,
+  connection,
   initialType = "PERSON",
   initialCompanyName = "",
   initialTaxId = "",
@@ -56,14 +60,16 @@ export function ProfilePanel({
   initialName: string;
   initialPhone: string;
   email?: string | null;
+  providers: { google: boolean; apple: boolean };
+  connectedProviders: string[];
+  connection?: string;
   initialType?: "PERSON" | "COMPANY";
   initialCompanyName?: string;
   initialTaxId?: string;
 }) {
-  const { tr } = useLocale();
+  const { tr, locale } = useLocale();
   const router = useRouter();
   const [fullName, setFullName] = useState(initialName);
-  const [phone, setPhone] = useState(initialPhone);
   const [customerType, setCustomerType] = useState<"PERSON" | "COMPANY">(initialType);
   const [companyName, setCompanyName] = useState(initialCompanyName);
   const [taxId, setTaxId] = useState(initialTaxId);
@@ -74,6 +80,22 @@ export function ProfilePanel({
   const [sessionError, setSessionError] = useState("");
   const [sessionMessage, setSessionMessage] = useState("");
   const [revoking, setRevoking] = useState<string | null>(null);
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const [connectionError, setConnectionError] = useState(false);
+  const connectionMessages: Record<string, string> =
+    locale === "tg"
+      ? {
+          linked: "Усули воридшавӣ пайваст шуд.",
+          conflict: "Ин усули воридшавӣ ба ҳисоби дигар пайваст аст.",
+          cancelled: "Пайвасткунӣ бекор шуд.",
+          failed: "Пайваст кардан муяссар нашуд. Дубора кӯшиш кунед.",
+        }
+      : {
+          linked: "Способ входа подключён.",
+          conflict: "Этот способ входа уже связан с другим аккаунтом.",
+          cancelled: "Подключение отменено.",
+          failed: "Не удалось подключить способ входа. Попробуйте ещё раз.",
+        };
   const load = useCallback(async () => {
     setSessionsLoading(true);
     setSessionError("");
@@ -134,7 +156,6 @@ export function ProfilePanel({
                   headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({
                     fullName,
-                    phone,
                     customerType,
                     companyName: customerType === "COMPANY" ? companyName : "",
                     taxId: customerType === "COMPANY" ? taxId : "",
@@ -147,7 +168,6 @@ export function ProfilePanel({
                     : (result.error?.message ?? tr(t("common.error"))),
                 );
                 if (response.ok) {
-                  setPhone(result.phone);
                   setFullName(result.fullName);
                   router.refresh();
                 }
@@ -176,15 +196,6 @@ export function ProfilePanel({
                 autoComplete="name"
                 value={fullName}
                 onChange={(event) => setFullName(event.target.value)}
-                required
-              />
-            </Field>
-            <Field label={tr(t("common.phone"))}>
-              <Input
-                type="tel"
-                autoComplete="tel"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
                 required
               />
             </Field>
@@ -217,6 +228,55 @@ export function ProfilePanel({
               </p>
             )}
           </form>
+        </section>
+        <section className={`${styles.panel} ${profile.section} ${profile.methods}`}>
+          <header className={profile.sectionHeading}>
+            <Mail size={20} aria-hidden="true" />
+            <h2>{locale === "tg" ? "Усулҳои воридшавӣ" : "Способы входа"}</h2>
+          </header>
+          <ContactLink channel="email" initial={email ?? ""} />
+          <ContactLink channel="sms" initial={initialPhone} />
+          {(["google", "apple"] as const)
+            .filter((provider) => providers[provider])
+            .map((provider) => {
+              const name = provider === "google" ? "Google" : "Apple";
+              return connectedProviders.includes(provider) ? (
+                <p key={provider} className={styles.hint}>
+                  {locale === "tg" ? `${name} пайваст аст` : `${name} подключён`}
+                </p>
+              ) : (
+              <div key={provider}>
+                <Button
+                  variant="secondary"
+                  type="button"
+                  loading={connecting === provider}
+                  disabled={connecting !== null}
+                  onClick={async () => {
+                    setConnecting(provider);
+                    setConnectionError(false);
+                    try {
+                      const response = await fetch(`/api/auth/oauth/${provider}`, { method: "POST" });
+                      if (!response.ok) throw new Error();
+                      const data = await response.json();
+                      window.location.assign(data.authorizationUrl);
+                    } catch {
+                      setConnectionError(true);
+                      setConnecting(null);
+                    }
+                  }}
+                >
+                  {locale === "tg" ? `Пайваст кардани ${name}` : `Подключить ${name}`}
+                </Button>
+              </div>
+              );
+            })}
+          {connectionError ? (
+            <p className={styles.feedback} role="status">{connectionMessages.failed}</p>
+          ) : connection && Object.hasOwn(connectionMessages, connection) && (
+            <p className={styles.feedback} role="status">
+              {connectionMessages[connection]}
+            </p>
+          )}
         </section>
         <section className={`${styles.panel} ${profile.section}`}>
           <header className={profile.sectionHeading}>

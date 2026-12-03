@@ -8,7 +8,7 @@ import {
   verify as cryptoVerify,
 } from "node:crypto";
 import bcrypt from "bcryptjs";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import { customers, oauthAccounts, sessions, userRoles, users } from "@/db/schema";
 import { writeAudit } from "@/modules/audit/service";
@@ -64,11 +64,18 @@ export type OAuthStatePayload = {
   nonce: string;
   next: string;
   refCode?: string;
+  linkSessionId?: string;
   exp: number;
 };
 
+export function safeOAuthDestination(value?: string) {
+  const next = safeAuthDestination(value);
+  const path = new URL(next, "https://www.stroysnab.tj").pathname;
+  return /^\/auth(?:\/|$)/i.test(path) ? "/account" : next;
+}
+
 export function createOAuthState(
-  input: { provider: OAuthProvider; next?: string; refCode?: string },
+  input: { provider: OAuthProvider; next?: string; refCode?: string; linkSessionId?: string },
   secretOverride?: string,
 ): { state: string; nonce: string } {
   const secret = secretOverride ?? getStateSecret();
@@ -76,8 +83,9 @@ export function createOAuthState(
   const payload: OAuthStatePayload = {
     provider: input.provider,
     nonce,
-    next: safeAuthDestination(input.next),
+    next: safeOAuthDestination(input.next),
     refCode: normalizeReferralCode(input.refCode) ?? undefined,
+    linkSessionId: input.linkSessionId,
     exp: Math.floor(Date.now() / 1000) + 600,
   };
   const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
@@ -122,7 +130,7 @@ export function verifyOAuthState(
   }
   return {
     ...parsed,
-    next: safeAuthDestination(parsed.next),
+    next: safeOAuthDestination(parsed.next),
     refCode: normalizeReferralCode(parsed.refCode) ?? undefined,
   };
 }
@@ -133,7 +141,7 @@ export function oauthCallbackUri(origin: string, provider: OAuthProvider): strin
 
 export function buildOAuthAuthorizationUrl(
   provider: OAuthProvider,
-  options: { origin: string; next?: string; refCode?: string },
+  options: { origin: string; next?: string; refCode?: string; linkSessionId?: string },
 ): string {
   const status = getOAuthProvidersStatus();
   if (!status[provider]) {
@@ -143,6 +151,7 @@ export function buildOAuthAuthorizationUrl(
     provider,
     next: options.next,
     refCode: options.refCode,
+    linkSessionId: options.linkSessionId,
   });
   const redirectUri = oauthCallbackUri(options.origin, provider);
 
@@ -411,13 +420,20 @@ export async function exchangeOAuthCode(input: {
 
 export async function completeOAuthLogin(
   profile: VerifiedOAuthProfile,
-  meta: { refCode?: string; ip: string; userAgent: string },
+  meta: { refCode?: string; ip: string; userAgent: string; linkSessionId?: string },
 ): Promise<{ token: string; userId: string; role: "CUSTOMER" }> {
   const db = await getDb();
   const token = newSessionToken();
   const normalizedEmail = profile.email?.trim().toLowerCase() || null;
 
   const result = await db.transaction(async (tx) => {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`oauth:${profile.provider}:${profile.providerAccountId}`}))`,
+    );
+    if (normalizedEmail)
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext(${`auth-email:${normalizedEmail}`}))`,
+      );
     const [existingLink] = await tx
       .select({ userId: oauthAccounts.userId })
       .from(oauthAccounts)
@@ -430,37 +446,45 @@ export async function completeOAuthLogin(
       .limit(1);
 
     let userId: string | null = existingLink?.userId ?? null;
+    if (meta.linkSessionId) {
+      const [activeSession] = await tx
+        .select({ userId: sessions.userId })
+        .from(sessions)
+        .where(and(eq(sessions.id, meta.linkSessionId), gt(sessions.expiresAt, new Date())));
+      if (!activeSession)
+        throw new ApiError(401, "oauth_forbidden", "Сеанс истёк. Войдите в кабинет заново.");
+      if (userId && userId !== activeSession.userId)
+        throw new ApiError(
+          409,
+          "oauth_link_conflict",
+          "Этот способ входа уже связан с другим аккаунтом.",
+        );
+      userId = activeSession.userId;
+    }
 
-    if (!userId && normalizedEmail && profile.emailVerified) {
-      const [byEmail] = await tx
-        .select()
-        .from(users)
-        .where(sql`lower(${users.email}::text) = ${normalizedEmail}`)
-        .for("update");
+    if (!existingLink && normalizedEmail) {
+      const [byEmail] = await tx.select().from(users).where(eq(users.email, normalizedEmail));
       if (byEmail) {
-        if (
-          byEmail.role !== "CUSTOMER" ||
-          byEmail.status !== "ACTIVE" ||
-          byEmail.deletedAt !== null
-        ) {
-          return {
-            error: new ApiError(
-              403,
-              "oauth_forbidden",
-              "Сотрудники и служебные аккаунты входят только по паролю и коду подтверждения.",
-            ),
-          };
+        if (userId && profile.emailVerified && byEmail.id !== userId) {
+          throw new ApiError(
+            409,
+            "oauth_link_conflict",
+            "Этот адрес уже связан с другим аккаунтом.",
+          );
         }
-        userId = byEmail.id;
-        await tx
-          .insert(oauthAccounts)
-          .values({
-            userId,
-            provider: profile.provider,
-            providerAccountId: profile.providerAccountId,
-            email: normalizedEmail,
-          })
-          .onConflictDoNothing();
+        if (!userId) {
+          if (byEmail.role !== "CUSTOMER" || byEmail.status !== "ACTIVE" || byEmail.deletedAt) {
+            throw new ApiError(403, "oauth_forbidden", "Аккаунт недоступен для входа.");
+          }
+          if (!profile.emailVerified || !byEmail.emailVerifiedAt) {
+            throw new ApiError(
+              409,
+              "oauth_link_required",
+              "Войдите по коду из письма и подключите этот способ входа в профиле.",
+            );
+          }
+          userId = byEmail.id;
+        }
       }
     }
 
@@ -480,15 +504,39 @@ export async function completeOAuthLogin(
           error: new ApiError(403, "oauth_forbidden", "Аккаунт недоступен для входа."),
         };
       }
+      if (!existingLink) {
+        if (!meta.linkSessionId && existingUser.email?.toLowerCase() !== normalizedEmail) {
+          throw new ApiError(
+            409,
+            "oauth_link_required",
+            "Войдите по коду из письма и подключите этот способ входа в профиле.",
+          );
+        }
+        await tx.insert(oauthAccounts).values({
+          userId,
+          provider: profile.provider,
+          providerAccountId: profile.providerAccountId,
+          email: normalizedEmail,
+        });
+      }
+      if (meta.linkSessionId) {
+        await writeAudit(tx, {
+          actorUserId: userId,
+          actorRole: "CUSTOMER",
+          action: "user.oauth_linked",
+          entity: "user",
+          entityId: userId,
+          data: { provider: profile.provider },
+          ip: meta.ip,
+        });
+        return { value: { token: "", userId, role: "CUSTOMER" as const } };
+      }
       await tx
         .update(users)
         .set({
           lastLoginAt: new Date(),
           failedLoginAttempts: 0,
           lockedUntil: null,
-          ...(normalizedEmail && profile.emailVerified && !existingUser.emailVerifiedAt
-            ? { emailVerifiedAt: new Date() }
-            : {}),
         })
         .where(eq(users.id, userId));
     } else {
