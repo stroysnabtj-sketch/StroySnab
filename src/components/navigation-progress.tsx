@@ -46,8 +46,7 @@ function ProgressIndicator() {
         style={{
           height: "100%",
           width: `${width}%`,
-          background: "linear-gradient(90deg, #3278d0, #074089)",
-          boxShadow: "0 0 10px rgba(50, 120, 208, 0.7)",
+          background: "#074089",
           transition: width === 100 ? "width 120ms ease-out, opacity 180ms ease-out 80ms" : "width 200ms ease-out",
           opacity: width === 100 ? 0 : 1,
         }}

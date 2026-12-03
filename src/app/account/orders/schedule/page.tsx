@@ -84,7 +84,7 @@ export default async function DeliverySchedule() {
                       </div>
                       <div className={styles.orderBody}>
                         <div className={styles.delivery}>
-                          <CalendarDays size={19} aria-hidden="true" />
+                          <CalendarDays size={18} aria-hidden="true" />
                           <div>
                             <strong>{row.projectName ?? tr("Доставка")}</strong>
                             <p>{[row.city, row.address].filter(Boolean).join(", ")}</p>
@@ -116,7 +116,7 @@ export default async function DeliverySchedule() {
         </div>
       ) : (
         <div className={`${styles.panel} ${styles.empty}`}>
-          <CalendarDays size={36} aria-hidden="true" />
+          <CalendarDays size={28} aria-hidden="true" />
           <h2>{tr("Поставок с датой пока нет")}</h2>
           <p>{tr("Здесь появятся текущие заказы с указанным сроком или подтверждённой датой доставки.")}</p>
         </div>

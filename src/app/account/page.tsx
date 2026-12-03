@@ -79,13 +79,13 @@ export default async function AccountPage() {
                     <strong>{formatTJS(order.totalDirams)}</strong>
                     <span>{statuses[order.status] ?? order.status}</span>
                   </div>
-                  <ArrowRight size={17} aria-hidden="true" />
+                  <ArrowRight size={16} aria-hidden="true" />
                 </Link>
               ))}
             </div>
           ) : (
             <div className={styles.empty}>
-              <ShoppingBag size={32} aria-hidden="true" />
+              <ShoppingBag size={28} aria-hidden="true" />
               <h3>{tr("Активных заказов нет")}</h3>
               <Link href="/catalog" className="button button-primary">
                 {tr("Открыть каталог")}

@@ -92,16 +92,41 @@ export function ResourceState({
     );
   return null;
 }
+const NUMERIC_HEADERS = new Set([
+  "Сумма",
+  "Цена",
+  "Количество",
+  "Закупочная сумма",
+  "Бонус",
+  "Было",
+  "Стало",
+  "Попытки",
+  "Предложения",
+  "Товары",
+  "Остаток",
+  "Закупочная цена, TJS",
+  "Цена сравнения, TJS",
+  "Срок, дней",
+]);
+
 export function DataTable({ headers, children }: { headers: string[]; children: ReactNode }) {
   const rows = Children.map(children, (row) => {
     if (!isValidElement<{ children?: ReactNode }>(row)) return row;
     return cloneElement(row, {
       children: Children.map(row.props.children, (cell, index) =>
         isValidElement<{ children?: ReactNode }>(cell)
-          ? cloneElement(cell as ReactElement<{ "data-label"?: string; children?: ReactNode }>, {
-              "data-label": headers[index],
-              children: <div className={styles.cellValue}>{cell.props.children}</div>,
-            })
+          ? cloneElement(
+              cell as ReactElement<{
+                "data-label"?: string;
+                "data-numeric"?: string;
+                children?: ReactNode;
+              }>,
+              {
+                "data-label": headers[index],
+                "data-numeric": NUMERIC_HEADERS.has(headers[index]) ? "true" : undefined,
+                children: <div className={styles.cellValue}>{cell.props.children}</div>,
+              },
+            )
           : cell,
       ),
     });
@@ -112,7 +137,9 @@ export function DataTable({ headers, children }: { headers: string[]; children: 
         <thead>
           <tr>
             {headers.map((h) => (
-              <th key={h}>{h}</th>
+              <th key={h} data-numeric={NUMERIC_HEADERS.has(h) ? "true" : undefined}>
+                {h}
+              </th>
             ))}
           </tr>
         </thead>
@@ -173,7 +200,7 @@ export function Modal({
       <header className={styles.dialogHead}>
         <h2 id={titleId}>{title}</h2>
         <button type="button" className="icon-button" aria-label="Закрыть" onClick={onClose}>
-          <X size={21} />
+          <X size={20} />
         </button>
       </header>
       <div className={styles.dialogBody}>{children}</div>

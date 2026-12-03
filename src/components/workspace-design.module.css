@@ -5,6 +5,11 @@
   background: #f3f6fa;
   color: #172b45;
 }
+.workspace svg,
+.mobileMenu svg,
+.dialog svg {
+  stroke-width: 1.75;
+}
 .workspace .sidebar {
   position: sticky;
   top: 0;
@@ -32,7 +37,7 @@
   height: 36px;
   display: grid;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 8px;
   background: white;
   color: #074089;
   font-size: 23px;
@@ -70,7 +75,7 @@
   padding: 12px 14px;
   min-height: 46px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   color: #d0dded;
   font-size: 13px;
   font-weight: 550;
@@ -111,7 +116,7 @@
   justify-content: space-between;
   padding: 10px 14px;
   min-height: 44px;
-  border-radius: 9px;
+  border-radius: 8px;
   color: #b7cae2;
   font-size: 12px;
   font-weight: 650;
@@ -324,7 +329,7 @@
 .workspace .content :global(.import-bar) {
   background: #edf3fb;
   border: 1px solid #dce6f3;
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 14px 16px;
   display: flex;
   align-items: center;
@@ -406,6 +411,11 @@
   vertical-align: middle;
   line-height: 1.5;
   color: #243b59;
+}
+.workspace .content table th[data-numeric="true"],
+.workspace .content table td[data-numeric="true"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 .workspace .content table tr:last-child td {
   border-bottom: 0;
@@ -496,7 +506,7 @@
   text-align: center;
   background: white;
   border: 1px solid #dce3ec;
-  border-radius: 13px;
+  border-radius: 14px;
   margin-block: 16px;
   color: #102f57;
   font-size: 15px;
@@ -533,7 +543,7 @@
   margin: auto;
   padding: 0;
   border: 1px solid #dce3ec;
-  border-radius: 18px;
+  border-radius: 14px;
   background: #fff;
   color: #172b45;
   overflow: auto;
@@ -719,11 +729,15 @@
 }
 .metric strong {
   display: block;
-  font-size: 34px;
+  font-size: 24px;
   letter-spacing: -0.035em;
   line-height: 1.2;
+  font-variant-numeric: tabular-nums;
   color: #102f57;
   margin: 14px 0 8px;
+}
+.metric:first-child strong {
+  font-size: 36px;
 }
 .metric small {
   font-size: 12px;
@@ -745,6 +759,14 @@
   border-radius: 14px;
   padding: 25px;
   min-width: 0;
+}
+.panel :global(.table-wrap),
+.panel :global(.data-table-wrap) {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  border-top: 1px solid #edf1f6;
 }
 .panelHead {
   display: flex;
@@ -795,6 +817,9 @@
   text-align: right;
   flex-shrink: 0;
 }
+.queueRow > span strong {
+  font-variant-numeric: tabular-nums;
+}
 .emptyText {
   font-size: 14px;
   color: #53657c;
@@ -811,7 +836,7 @@
   gap: 12px;
   padding: 15px;
   border: 1px solid #e1e7f0;
-  border-radius: 10px;
+  border-radius: 8px;
   font-size: 14px;
   color: #102f57;
 }
@@ -872,6 +897,9 @@
   color: #53657c;
   margin: 20px 0 0;
 }
+.resultsInfo strong {
+  font-variant-numeric: tabular-nums;
+}
 .detailGrid {
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
@@ -888,12 +916,13 @@
 }
 .details dd {
   margin: 0;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 .alert {
   padding: 14px 16px;
   border: 1px solid #ebc3bd;
-  border-radius: 9px;
+  border-radius: 8px;
   background: #fff3f1;
   color: #963b31;
   font-size: 13px;
@@ -1018,8 +1047,11 @@
     height: 16px;
   }
   .metric strong {
-    font-size: 30px;
+    font-size: 22px;
     margin: 12px 0 5px;
+  }
+  .metric:first-child strong {
+    font-size: 32px;
   }
   .metric small {
     font-size: 11px;

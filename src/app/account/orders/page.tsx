@@ -175,7 +175,7 @@ export default async function AccountOrders({
       actions={
         <div className={styles.ordersHeadingActions}>
           <Link href="/account/orders/schedule" className={styles.ordersSchedule}>
-            <CalendarDays size={17} aria-hidden="true" />
+            <CalendarDays size={16} aria-hidden="true" />
             {tr("Расписание поставок")}
           </Link>
         </div>
@@ -222,7 +222,7 @@ export default async function AccountOrders({
                     <h2>
                       <Link href={`/orders/${order.id}`}>
                         {order.orderNumber}
-                        <ArrowUpRight size={20} aria-hidden="true" />
+                        <ArrowUpRight size={18} aria-hidden="true" />
                       </Link>
                     </h2>
                     <time
@@ -245,7 +245,7 @@ export default async function AccountOrders({
                 </div>
                 <div className={styles.orderBody}>
                   <div className={styles.delivery}>
-                    <Truck size={19} aria-hidden="true" />
+                    <Truck size={18} aria-hidden="true" />
                     <div>
                       <strong>
                         {order.vehicleType === "PICKUP" ? tr("Самовывоз") : tr("Доставка")}
@@ -297,7 +297,7 @@ export default async function AccountOrders({
           })
         ) : items.length > 0 ? (
           <div className={`${styles.panel} ${styles.empty}`}>
-            <ShoppingBag size={36} aria-hidden="true" />
+            <ShoppingBag size={28} aria-hidden="true" />
             <h2>{tr("В этом разделе заказов нет")}</h2>
             <p>{tr("Выберите другую вкладку или откройте все заказы.")}</p>
             <div className={styles.emptyActions}>
@@ -308,7 +308,7 @@ export default async function AccountOrders({
           </div>
         ) : dated || projectId ? (
           <div className={`${styles.panel} ${styles.empty}`}>
-            <CalendarDays size={36} aria-hidden="true" />
+            <CalendarDays size={28} aria-hidden="true" />
             <h2>{tr("Заказы по выбранным условиям не найдены")}</h2>
             <div className={styles.emptyActions}>
               <Link href="/account/orders" className="button button-secondary">
@@ -318,7 +318,7 @@ export default async function AccountOrders({
           </div>
         ) : (
           <div className={`${styles.panel} ${styles.empty}`}>
-            <ShoppingBag size={38} aria-hidden="true" />
+            <ShoppingBag size={28} aria-hidden="true" />
             <h2>{tr("Заказов пока нет")}</h2>
             <p>{tr("Выберите материалы в каталоге или отправьте заявку на закупку.")}</p>
             <div className={styles.emptyActions}>

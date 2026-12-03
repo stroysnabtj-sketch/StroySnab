@@ -67,7 +67,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           fontSize: 13,
         }}
       >
-        <ArrowLeft size={15} /> Все заказы
+        <ArrowLeft size={16} /> Все заказы
       </Link>
       <header className={styles.pageHeading}>
         <div>

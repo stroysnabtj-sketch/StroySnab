@@ -54,7 +54,7 @@ export function WorkspaceFrame({
           <span className={styles.roleDot} />
           {role}
           <Link href="/">
-            Открыть сайт <ArrowUpRight size={15} />
+            Открыть сайт <ArrowUpRight size={16} />
           </Link>
         </div>
       </aside>
@@ -69,7 +69,7 @@ export function WorkspaceFrame({
               aria-expanded={open}
               onClick={() => setOpen(true)}
             >
-              <Menu size={22} />
+              <Menu size={20} />
             </button>
             <Link href={"/admin"}>{"StroySnab"}</Link>
             <ChevronRight size={14} />
@@ -102,7 +102,7 @@ export function WorkspaceFrame({
         <div className={styles.mobileMenuHead}>
           {brand}
           <button type="button" aria-label="Закрыть меню" onClick={() => setOpen(false)}>
-            <X size={22} />
+            <X size={20} />
           </button>
         </div>
         <div className={styles.sideCaption}>{role}</div>

@@ -2,13 +2,16 @@
   display: grid;
   gap: 16px;
 }
+.layout svg {
+  stroke-width: 1.75;
+}
 .summary {
   display: flex;
   align-items: flex-start;
   gap: 16px;
   padding: clamp(18px, 3vw, 30px);
   border-radius: 16px;
-  background: linear-gradient(122deg, #102f57, #184779);
+  background: #102f57;
   color: #fff;
 }
 .avatar {
@@ -16,7 +19,7 @@
   place-items: center;
   flex: 0 0 48px;
   height: 48px;
-  border-radius: 13px;
+  border-radius: 10px;
   border: 1px solid #7897b9;
   background: #234f80;
 }

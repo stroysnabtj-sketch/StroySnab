@@ -227,7 +227,7 @@ export default async function AdminPage() {
           >
             <div className={styles.metricTop}>
               <span>{card.label}</span>
-              <card.icon size={19} />
+              <card.icon size={18} />
             </div>
             <strong>{card.value}</strong>
             <small>{card.note}</small>
@@ -279,7 +279,7 @@ export default async function AdminPage() {
                     <strong>{product.name}</strong>
                     <small>{product.sku}</small>
                   </div>
-                  <ArrowRight size={17} />
+                  <ArrowRight size={16} />
                 </Link>
               ))}
               {!pending.length && <p className={styles.emptyText}>Все товары проверены.</p>}
@@ -295,14 +295,40 @@ export default async function AdminPage() {
               <h2>Сравнение закупок за 30 дней</h2>
             </div>
             {savings.coverage ? (
-              <div className={styles.queue}>
-                <p>Доставленные заказы, оформленные за последние 30 дней: {savings.orders}</p>
-                <p>Позиций с ценой сравнения: {savings.coverage}</p>
-                <p>
-                  По ценам сравнения {formatTJS(savings.reference)} · Факт{" "}
-                  {formatTJS(savings.actual)}
-                </p>
-                <p>Разница {formatTJS(BigInt(savings.reference) - BigInt(savings.actual))}</p>
+              <div>
+                <div style={{ paddingBottom: 14, borderBottom: "1px solid #edf1f6" }}>
+                  <strong
+                    style={{
+                      display: "block",
+                      fontSize: 28,
+                      lineHeight: 1.2,
+                      letterSpacing: "-0.03em",
+                      fontVariantNumeric: "tabular-nums",
+                      color: "#102f57",
+                    }}
+                  >
+                    {formatTJS(BigInt(savings.reference) - BigInt(savings.actual))}
+                  </strong>
+                  <small className={styles.subtle}>
+                    Разница к ценам сравнения за 30 дней
+                  </small>
+                </div>
+                <div className={styles.resultsInfo} style={{ marginTop: 14 }}>
+                  <span>По ценам сравнения</span>
+                  <strong>{formatTJS(savings.reference)}</strong>
+                </div>
+                <div className={styles.resultsInfo} style={{ marginTop: 10 }}>
+                  <span>Факт</span>
+                  <strong>{formatTJS(savings.actual)}</strong>
+                </div>
+                <div className={styles.resultsInfo} style={{ marginTop: 10 }}>
+                  <span>Доставленные заказы за 30 дней</span>
+                  <strong>{savings.orders}</strong>
+                </div>
+                <div className={styles.resultsInfo} style={{ marginTop: 10 }}>
+                  <span>Позиций с ценой сравнения</span>
+                  <strong>{savings.coverage}</strong>
+                </div>
               </div>
             ) : (
               <p className={styles.emptyText}>

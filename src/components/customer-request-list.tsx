@@ -41,7 +41,7 @@ export function CustomerRequestList({ items }: { items: CustomerRequestRow[] }) 
               <span>—</span>
             )}
           </div>
-          <ArrowUpRight size={18} aria-hidden="true" />
+          <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       ))}
       {!items.length && <p className={styles.empty}>{tr("Заявок нет")}</p>}
