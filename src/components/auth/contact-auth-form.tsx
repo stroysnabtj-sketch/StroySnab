@@ -20,6 +20,9 @@ type Turnstile = {
     options: {
       sitekey: string;
       action: string;
+      theme: "dark";
+      appearance: "interaction-only";
+      size: "flexible";
       callback: (token: string) => void;
       "expired-callback": () => void;
       "error-callback": () => void;
@@ -42,9 +45,11 @@ export function ContactAuthForm({
   captchaSiteKey?: string;
   loginChannel?: "email" | "sms";
 }) {
-  const { tr } = useLocale();
+  const { tr, locale } = useLocale();
   const nonce = useCspNonce();
-  const [channel, setChannel] = useState<"sms" | "email">(loginChannel ?? "sms"),
+  const [channel, setChannel] = useState<"sms" | "email">(
+      loginChannel ?? (mode === "register" ? "email" : "sms"),
+    ),
     [identifier, setIdentifier] = useState(""),
     [fullName, setFullName] = useState(""),
     [password, setPassword] = useState(""),
@@ -62,12 +67,23 @@ export function ContactAuthForm({
   const [captchaReady, setCaptchaReady] = useState(false);
   const [captchaToken, setCaptchaToken] = useState("");
   const needsCaptcha = !!captchaSiteKey && (mode !== "login" || channel === "sms");
+  const codeButtonLabel =
+    locale === "tg"
+      ? channel === "email"
+        ? "Гирифтани рамз ба почта"
+        : "Гирифтани рамз бо SMS"
+      : channel === "email"
+        ? "Получить код на почту"
+        : "Получить код по SMS";
   useEffect(() => {
     const api = turnstile();
     if (!captchaReady || !needsCaptcha || !captchaSiteKey || !captchaHost.current || !api) return;
     const id = api.render(captchaHost.current, {
       sitekey: captchaSiteKey,
       action: "contact_code",
+      theme: "dark",
+      appearance: "interaction-only",
+      size: "flexible",
       callback: setCaptchaToken,
       "expired-callback": () => setCaptchaToken(""),
       "error-callback": () => setCaptchaToken(""),
@@ -234,6 +250,7 @@ export function ContactAuthForm({
                     type={showPasswords ? "text" : "password"}
                     autoComplete="new-password"
                     required
+                    minLength={8}
                     maxLength={72}
                     aria-describedby="registration-password-hint"
                     value={password}
@@ -250,33 +267,34 @@ export function ContactAuthForm({
                     {showPasswords ? <EyeOff size={19} /> : <Eye size={19} />}
                   </button>
                 </div>
-                <ul className={styles.passwordRequirements} id="registration-password-hint">
-                  {passwordRequirements(password).map((rule) => (
-                    <li key={rule.key} className={rule.met ? styles.requirementMet : undefined}>
-                      <span className={styles.requirementIcon} aria-hidden="true">
-                        <Check size={12} strokeWidth={3} />
-                      </span>
-                      <span>
-                        {tr(rule.label)}
-                        <span className="sr-only">
-                          {rule.met ? " — выполнено" : " — не выполнено"}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
               </div>
               <Field label={tr("Повторите пароль")}>
                 <Input
-                  type="password"
+                  type={showPasswords ? "text" : "password"}
                   autoComplete="new-password"
                   required
+                  minLength={8}
                   maxLength={72}
                   value={passwordConfirmation}
                   onChange={(e) => setPasswordConfirmation(e.target.value)}
                   disabled={busy}
                 />
               </Field>
+              <ul className={styles.passwordRequirements} id="registration-password-hint">
+                {passwordRequirements(password).map((rule) => (
+                  <li key={rule.key} className={rule.met ? styles.requirementMet : undefined}>
+                    <span className={styles.requirementIcon} aria-hidden="true">
+                      <Check size={12} strokeWidth={3} />
+                    </span>
+                    <span>
+                      {tr(rule.label)}
+                      <span className="sr-only">
+                        {rule.met ? " — выполнено" : " — не выполнено"}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
               {mode === "register" && (
                 <Checkbox
                   checked={terms}
@@ -334,7 +352,7 @@ export function ContactAuthForm({
             onReady={() => setCaptchaReady(true)}
             onError={() => setError(tr("Проверка временно недоступна"))}
           />
-          <div ref={captchaHost} hidden={codeStep && remaining > 0} />
+          <div className={styles.captcha} ref={captchaHost} hidden={codeStep && remaining > 0} />
         </>
       )}
       {!codeStep && (
@@ -347,7 +365,7 @@ export function ContactAuthForm({
             (needsCaptcha && !captchaToken)
           }
         >
-          {busy ? tr("Подождите…") : tr("Получить код")}
+          {busy ? tr("Подождите…") : codeButtonLabel}
         </Button>
       )}
       {codeStep && (

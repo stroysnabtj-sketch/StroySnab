@@ -157,8 +157,12 @@
   padding: 6px;
 }
 .passwordRequirements {
-  margin: 10px 0 0;
-  padding-left: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
   color: #64748b;
   font-size: 13px;
   line-height: 1.7;
@@ -169,6 +173,9 @@
   align-items: center;
   gap: 8px;
   transition: color 180ms ease-out;
+}
+.captcha:not(:has(iframe)) {
+  position: absolute;
 }
 .requirementIcon {
   display: inline-flex;
@@ -257,9 +264,15 @@
 }
 .loginPanelForm .form :global(.input),
 .loginPanelForm .phoneInput {
-  background: #13283c;
-  border-color: #69809a;
+  background: rgb(16 47 87 / 68%);
+  border-color: rgb(151 188 224 / 54%);
   color: #fff;
+}
+.loginPanelForm :is(.form :global(.input), .phoneInput input)::placeholder {
+  color: #bfd0e3;
+}
+.loginPanelForm .passwordRequirements {
+  background: rgb(16 47 87 / 64%);
 }
 .loginPanelForm .phoneInput input {
   color: inherit;
@@ -342,12 +355,12 @@
   background: #e8f0fa;
 }
 .contactButton {
-  background: #163553;
+  background: rgb(22 53 83 / 72%);
   border-color: #597795;
   color: #fff;
 }
 .contactButton:hover {
-  background: #214566;
+  background: rgb(33 69 102 / 88%);
 }
 .loginMethods svg {
   width: 18px;
@@ -417,7 +430,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 24px;
-  background: #102f57;
+  background: rgb(16 47 87 / 76%);
   color: #f8fbff;
   padding: 36px clamp(12px, 4vw, 26px) 34px;
   text-align: center;
@@ -490,7 +503,7 @@
   place-items: center;
   height: 54px;
   border-radius: 13px;
-  background: #21476d;
+  background: rgb(50 92 136 / 60%);
   box-shadow: 0 3px 9px #081a2c32;
   font-size: 28px;
   font-variant-numeric: tabular-nums;
