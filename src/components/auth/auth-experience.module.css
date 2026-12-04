@@ -129,6 +129,9 @@
   color: #718095;
   cursor: default;
 }
+.codeActions[data-waiting="true"] {
+  justify-content: center;
+}
 
 .authBrand {
   display: inline-flex;
@@ -161,51 +164,6 @@
   line-height: 1.7;
   list-style: none;
 }
-.otpControl {
-  display: block;
-  position: relative;
-}
-.otpInput {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  z-index: 1;
-  cursor: text;
-  font-size: 16px;
-}
-.otpCells {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-}
-.otpCells > span {
-  display: grid;
-  place-items: center;
-  height: 56px;
-  border: 1px solid #cbd6e4;
-  border-radius: 10px;
-  background: #f8fafc;
-  color: #102f57;
-  font-size: 24px;
-  font-weight: 650;
-}
-.otpControl:focus-within .otpCells > span[data-active="true"] {
-  border-color: #074089;
-  box-shadow: 0 0 0 3px #07408912;
-  background: #fff;
-}
-@media (max-width: 600px) {
-  .otpCells {
-    gap: 6px;
-  }
-  .otpCells > span {
-    height: 48px;
-    font-size: 22px;
-  }
-}
-
 .passwordRequirements li {
   display: flex;
   align-items: center;
@@ -250,11 +208,6 @@
   .requirementIcon svg {
     transition: none;
   }
-}
-
-.codeRecipient {
-  margin: 0;
-  overflow-wrap: anywhere;
 }
 
 .loginScene {
@@ -303,15 +256,10 @@
   text-shadow: 0 1px 4px #081a2c;
 }
 .loginPanelForm .form :global(.input),
-.loginPanelForm .phoneInput,
-.loginPanelForm .otpCells > span {
+.loginPanelForm .phoneInput {
   background: #13283c;
   border-color: #69809a;
   color: #fff;
-}
-.loginPanelForm .otpControl:focus-within .otpCells > span[data-active="true"] {
-  background: #1c3a55;
-  border-color: #78baff;
 }
 .loginPanelForm .phoneInput input {
   color: inherit;
@@ -451,5 +399,235 @@
     background-image:
       linear-gradient(180deg, #081a2c10, #081a2c32 34%, #081a2cf3 90%), var(--auth-photo);
     background-position: center 34%;
+  }
+}
+
+.loginPanel:has(.otpStep)
+  > :is(.authBrand, h1, .loginLinks, .providerNotice, .passwordLink, .loginMethods) {
+  display: none;
+}
+
+.loginScene:has(.otpStep)::before {
+  background-image:
+    linear-gradient(180deg, #081a2c20, #081a2c68 55%, #081a2ce6 100%), var(--auth-photo);
+}
+
+.otpStep {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #102f57;
+  color: #f8fbff;
+  padding: 36px clamp(12px, 4vw, 26px) 34px;
+  text-align: center;
+}
+
+.otpStep::before,
+.otpStep::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 126px;
+  height: 126px;
+  border: 11px solid #345a80;
+  border-right-color: #2c4e75;
+  border-bottom-color: #42688a;
+  border-radius: 50%;
+  filter: blur(9px);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.otpStep::before {
+  top: -80px;
+  right: -42px;
+  transform: rotate(26deg);
+}
+.otpStep::after {
+  bottom: -90px;
+  left: -43px;
+  transform: rotate(-25deg);
+}
+.loginPanel .otpStep h1 {
+  font-size: clamp(25px, 6vw, 30px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  text-shadow: none;
+}
+.otpRecipient {
+  margin: 8px 0 0;
+  color: #c8daef;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.otpControl {
+  position: relative;
+  max-width: 327px;
+  margin: 22px auto 0;
+}
+.otpInput {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+  font-size: 16px;
+}
+.otpCells {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) 1px repeat(3, minmax(0, 1fr));
+  gap: clamp(4px, 1.8vw, 7px);
+}
+.otpCells > span:nth-child(4) {
+  grid-column: 5;
+}
+.otpCells > span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 54px;
+  border-radius: 13px;
+  background: #21476d;
+  box-shadow: 0 3px 9px #081a2c32;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1;
+}
+.otpCells > span[data-active="true"] {
+  outline: 1px solid #b5d7f6;
+  outline-offset: -1px;
+}
+.otpControl:focus-within .otpCells > span[data-active="true"]::after {
+  content: "";
+  position: absolute;
+  width: 2px;
+  height: 23px;
+  border-radius: 1px;
+  background: #f8fbff;
+  animation: otpCaret 1s step-end infinite;
+}
+.otpCells > span > span {
+  animation: otpDigit 150ms ease-out both;
+}
+.otpStep[data-otp-state="checking"] .otpCells {
+  opacity: 0.68;
+}
+.otpStep[data-otp-state="error"] .otpCells {
+  animation: otpShake 300ms ease-out both;
+}
+.otpStep[data-otp-state="error"] .otpCells > span {
+  background: #682f47;
+  color: #ffe0e4;
+}
+.otpStep[data-otp-state="success"] .otpCells {
+  animation: otpFold 260ms 140ms ease-in both;
+}
+.otpStep[data-otp-state="success"] .otpCells > span {
+  background: #224f4d;
+  color: #b5f2d4;
+}
+.otpCheck {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  color: #98ecc0;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.35);
+  pointer-events: none;
+}
+.otpCheck path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.otpStep[data-otp-state="success"] .otpCheck {
+  animation: otpMark 175ms 335ms ease-out both;
+}
+.otpStep[data-otp-state="success"] .otpCheck path {
+  animation: otpDraw 190ms 420ms ease-out both;
+}
+.otpNotice {
+  color: #ffd1d8;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.otpLive {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes otpCaret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes otpDigit {
+  from {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  68% {
+    transform: scale(1.08);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes otpShake {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+@keyframes otpFold {
+  to {
+    opacity: 0;
+    transform: scale(0.12, 0.72);
+  }
+}
+@keyframes otpMark {
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes otpDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otpStep .otpCells,
+  .otpCells > span > span,
+  .otpControl:focus-within .otpCells > span[data-active="true"]::after {
+    animation: none;
+  }
+  .otpStep[data-otp-state="success"] .otpCells {
+    animation: none;
+    opacity: 0;
+  }
+  .otpStep[data-otp-state="error"] .otpCells {
+    animation: none;
+  }
+  .otpStep[data-otp-state="success"] .otpCheck {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+  .otpStep[data-otp-state="success"] .otpCheck path {
+    animation: none;
+    stroke-dashoffset: 0;
   }
 }

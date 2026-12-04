@@ -53,7 +53,6 @@ export function ContactAuthForm({
     [terms, setTerms] = useState(false),
     [challenge, setChallenge] = useState<Challenge | null>(null),
     [codeStep, setCodeStep] = useState(false),
-    [code, setCode] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [waitUntil, setWaitUntil] = useState(0),
@@ -122,7 +121,7 @@ export function ContactAuthForm({
       }
       setChallenge(result);
       setCodeStep(true);
-      setCode("");
+      setRemaining(result.resendAfterSeconds);
       setWaitUntil(Date.now() + result.resendAfterSeconds * 1000);
     } catch (e) {
       setError((e as Error).message);
@@ -136,36 +135,7 @@ export function ContactAuthForm({
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (!codeStep) {
-      await requestCode();
-      return;
-    }
-    if (!challenge) return;
-    setBusy(true);
-    setError("");
-    try {
-      const response = await fetch("/api/auth/code/verify", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          challengeId: challenge.challengeId,
-          code,
-          ...(mode !== "login" ? { password, passwordConfirmation } : {}),
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error?.message || tr("Не удалось войти"));
-      if (result.requiresLogin) {
-        window.location.href = `/auth/password?next=${encodeURIComponent(safeAuthDestination(next))}`;
-        return;
-      }
-      const safe = safeAuthDestination(next);
-      window.location.href = safe === "/account" && result.role !== "CUSTOMER" ? "/admin" : safe;
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    if (!codeStep && !busy) await requestCode();
   }
   return (
     <form className={`auth-form ${styles.form}`} onSubmit={submit} aria-busy={busy}>
@@ -340,20 +310,21 @@ export function ContactAuthForm({
           )}
         </>
       ) : (
-        <>
-          {challenge && (
-            <p className={styles.caption}>
-              {tr("Код отправлен")} {channel === "sms" ? tr("на телефон") : tr("на почту")}{" "}
-              {challenge.maskedRecipient}
-            </p>
-          )}
+        challenge && (
           <VerificationCodeInput
-            label={tr("Код подтверждения")}
-            value={code}
-            onChange={setCode}
-            disabled={busy || !challenge}
+            key={challenge.challengeId}
+            challengeId={challenge.challengeId}
+            recipient={challenge.maskedRecipient}
+            passwords={mode !== "login" ? { password, passwordConfirmation } : undefined}
+            disabled={busy}
+            onBusyChange={setBusy}
+            destination={(result) => {
+              const safe = safeAuthDestination(next);
+              if (result.requiresLogin) return `/auth/password?next=${encodeURIComponent(safe)}`;
+              return safe === "/account" && result.role !== "CUSTOMER" ? "/admin" : safe;
+            }}
           />
-        </>
+        )
       )}
       {needsCaptcha && (
         <>
@@ -363,38 +334,34 @@ export function ContactAuthForm({
             onReady={() => setCaptchaReady(true)}
             onError={() => setError(tr("Проверка временно недоступна"))}
           />
-          <div ref={captchaHost} />
+          <div ref={captchaHost} hidden={codeStep && remaining > 0} />
         </>
       )}
-      <Button
-        type="submit"
-        disabled={
-          busy ||
-          (codeStep
-            ? !challenge || code.length !== 6
-            : remaining > 0 || (mode === "register" && !terms) || (needsCaptcha && !captchaToken))
-        }
-      >
-        {busy
-          ? tr("Подождите…")
-          : codeStep
-            ? mode === "register"
-              ? tr("Создать аккаунт")
-              : mode === "recover"
-                ? tr("Сохранить пароль")
-                : tr("Войти")
-            : tr("Получить код")}
-      </Button>
+      {!codeStep && (
+        <Button
+          type="submit"
+          disabled={
+            busy ||
+            remaining > 0 ||
+            (mode === "register" && !terms) ||
+            (needsCaptcha && !captchaToken)
+          }
+        >
+          {busy ? tr("Подождите…") : tr("Получить код")}
+        </Button>
+      )}
       {codeStep && (
-        <div className={styles.codeActions}>
-          <button
-            type="button"
-            className="inline-link"
-            disabled={busy || remaining > 0 || (needsCaptcha && !captchaToken)}
-            onClick={() => void requestCode()}
-          >
-            {remaining > 0 ? `Повторить через ${remaining} с` : tr("Отправить код ещё раз")}
-          </button>
+        <div className={styles.codeActions} data-waiting={remaining > 0}>
+          {remaining === 0 && (
+            <button
+              type="button"
+              className="inline-link"
+              disabled={busy || (needsCaptcha && !captchaToken)}
+              onClick={() => void requestCode()}
+            >
+              {tr("Отправить код ещё раз")}
+            </button>
+          )}
           <button
             type="button"
             className="inline-link"
@@ -404,7 +371,6 @@ export function ContactAuthForm({
               setCodeStep(false);
               setWaitUntil(0);
               setRemaining(0);
-              setCode("");
               setError("");
             }}
           >

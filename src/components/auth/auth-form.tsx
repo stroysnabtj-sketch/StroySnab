@@ -39,7 +39,6 @@ export function AuthForm({
     challengeId: string;
     maskedRecipient: string;
   } | null>(null);
-  const [staffCode, setStaffCode] = useState("");
   const [terms, setTerms] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
@@ -83,27 +82,6 @@ export function AuthForm({
       setLoading(false);
       return;
     }
-    if (challenge) {
-      try {
-        const response = await fetch("/api/auth/code/verify", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ challengeId: challenge.challengeId, code: staffCode }),
-        });
-        const result = await response.json();
-        if (!response.ok) {
-          applyRetryAfter(response);
-          throw new Error(result.error?.message ?? tr("Не удалось подтвердить вход"));
-        }
-        const destination = safeAuthDestination(next);
-        window.location.href = destination === "/account" ? "/admin" : destination;
-      } catch (error) {
-        setErrors({ root: (error as Error).message });
-      } finally {
-        setLoading(false);
-      }
-      return;
-    }
     const endpoint =
       mode === "register"
         ? "register"
@@ -145,7 +123,6 @@ export function AuthForm({
       if (result.requiresCode && result.challenge) {
         setChallenge(result.challenge);
         onChallengeChange?.(true);
-        setStaffCode("");
         setForm((old) => ({ ...old, password: "" }));
         return;
       }
@@ -174,24 +151,28 @@ export function AuthForm({
 
   if (challenge)
     return (
-      <form className={`auth-form ${styles.form}`} onSubmit={submit} aria-busy={loading}>
-        <p className={styles.codeRecipient}>
-          {tr("Код отправлен на")} {challenge.maskedRecipient}
-        </p>
-        {errors.root && (
-          <div className="form-alert" role="alert">
-            {errors.root}
-          </div>
-        )}
+      <form
+        className={`auth-form ${styles.form}`}
+        onSubmit={(event) => event.preventDefault()}
+        aria-busy={loading}
+      >
         <VerificationCodeInput
-          label={tr("Код подтверждения")}
-          value={staffCode}
-          onChange={setStaffCode}
-          disabled={loading}
+          key={challenge.challengeId}
+          challengeId={challenge.challengeId}
+          recipient={challenge.maskedRecipient}
+          disabled={secondsLeft > 0}
+          onBusyChange={setLoading}
+          onRetry={applyRetryAfter}
+          destination={() => {
+            const target = safeAuthDestination(next);
+            return target === "/account" ? "/admin" : target;
+          }}
         />
-        <Button type="submit" disabled={loading || secondsLeft > 0 || staffCode.length !== 6}>
-          {secondsLeft > 0 ? retryLabel : tr("Подтвердить вход")}
-        </Button>
+        {secondsLeft > 0 && (
+          <p className={styles.caption} role="status">
+            {retryLabel}
+          </p>
+        )}
         <button
           type="button"
           className="auth-secondary-link"
