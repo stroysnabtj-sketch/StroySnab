@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Scale, Trash2, X } from "lucide-react";
+import { ArrowRight, Plus, Scale, Trash2, X } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
 import type { PublicProductWithAttributes } from "@/modules/catalog/service";
 import { formatTJS } from "@/modules/system/money";
@@ -53,19 +53,39 @@ export function CompareView() {
         }
       }
     }
-    return names
-      .map((specName) => {
-        const values = items.map((item) => {
+    const baseRows = [
+      {
+        name: "Раздел",
+        values: items.map((product) =>
+          locale === "tg"
+            ? product.categoryNameTg?.trim() || product.categoryName
+            : product.categoryName,
+        ),
+      },
+      {
+        name: "Единица измерения",
+        values: items.map((product) => product.unit),
+      },
+      ...names.map((specName) => ({
+        name: specName,
+        values: items.map((item) => {
           const match = (item.allAttributes ?? item.keyAttributes ?? []).find(
             (a) => a.name === specName,
           );
           return match?.value ?? "—";
-        });
-        const unique = new Set(values);
-        return { name: specName, values, differs: items.length > 1 && unique.size > 1 };
-      })
+        }),
+      })),
+    ];
+
+    return baseRows
+      .map((row) => ({
+        ...row,
+        differs: items.length > 1 && new Set(row.values).size > 1,
+      }))
       .filter((row) => !onlyDifferences || row.differs);
-  }, [items, onlyDifferences]);
+  }, [items, locale, onlyDifferences]);
+
+  const showAddSlot = items.length > 0 && items.length < 4;
 
   return (
     <main className="shell shopper-list-page">
@@ -74,25 +94,35 @@ export function CompareView() {
           <h1>{tr("Сравнение товаров")}</h1>
           {compareIds.length > 0 && (
             <p className="muted">
-              {tr("В сравнении")}: {compareIds.length} / 4
+              {tr("В сравнении")}: <strong>{compareIds.length}</strong> / 4
             </p>
           )}
         </div>
         {compareIds.length > 0 && (
           <div className="compare-controls">
             {items.length > 1 && (
-              <label className="checkbox compare-diff-toggle">
-                <input
-                  type="checkbox"
-                  checked={onlyDifferences}
-                  onChange={(e) => setOnlyDifferences(e.target.checked)}
-                />
-                <span>{tr("Только различающиеся")}</span>
-              </label>
+              <div className="compare-mode-switch" role="group" aria-label={tr("Режим показа характеристик")}>
+                <button
+                  type="button"
+                  className={!onlyDifferences ? "is-active" : undefined}
+                  aria-pressed={!onlyDifferences}
+                  onClick={() => setOnlyDifferences(false)}
+                >
+                  {tr("Все характеристики")}
+                </button>
+                <button
+                  type="button"
+                  className={onlyDifferences ? "is-active" : undefined}
+                  aria-pressed={onlyDifferences}
+                  onClick={() => setOnlyDifferences(true)}
+                >
+                  {tr("Только отличия")}
+                </button>
+              </div>
             )}
             <button
               type="button"
-              className="button button-secondary"
+              className="button button-secondary compare-clear-btn"
               onClick={() => clearCompare()}
             >
               <Trash2 size={16} aria-hidden="true" /> {tr("Очистить")}
@@ -115,11 +145,25 @@ export function CompareView() {
       ) : loading && !items.length ? (
         <div className="skeleton" style={{ minHeight: 360, borderRadius: 12 }} aria-busy="true" />
       ) : (
-        <div className="compare-table-wrap" tabIndex={0} role="region" aria-label={tr("Таблица сравнения")}>
+        <div
+          className="compare-table-wrap"
+          tabIndex={0}
+          role="region"
+          aria-label={tr("Таблица сравнения")}
+        >
           <table className="compare-table">
             <thead>
               <tr>
-                <th className="compare-label-col">{tr("Товар")}</th>
+                <th className="compare-label-col compare-corner-cell">
+                  <div className="compare-corner-inner">
+                    <span className="compare-corner-title">{tr("Характеристики")}</span>
+                    {items.length > 1 && (
+                      <span className="compare-corner-hint">
+                        {tr("Отличающиеся строки выделены цветом")}
+                      </span>
+                    )}
+                  </div>
+                </th>
                 {items.map((product) => {
                   const name =
                     locale === "tg" ? product.nameTg?.trim() || product.name : product.name;
@@ -128,78 +172,96 @@ export function CompareView() {
                   return (
                     <th key={product.id} className="compare-product-col">
                       <div className="compare-product-head">
-                        <button
-                          type="button"
-                          className="compare-remove-btn"
-                          onClick={() => removeFromCompare(product.id)}
-                          aria-label={`${tr("Убрать из сравнения")}: ${name}`}
-                        >
-                          <X size={16} aria-hidden="true" />
-                        </button>
-                        <Link href={`/product/${product.slug}`} className="compare-product-thumb">
-                          {image ? (
-                            <Image src={image} alt={name} fill sizes="180px" />
-                          ) : (
-                            <ProductArt
-                              variant={getArtVariant(product.categorySlug, product.name)}
-                              className="compare-art-svg"
-                            />
-                          )}
-                        </Link>
-                        <Link href={`/product/${product.slug}`} className="compare-product-title">
-                          {name}
-                        </Link>
-                        <span className="compare-product-sku">
-                          {tr("Арт.")} {product.sku}
-                        </span>
-                        <div className="compare-product-price">
-                          {product.priceDirams !== null
-                            ? formatTJS(product.priceDirams)
-                            : tr("Нет в продаже")}
+                        <div className="compare-product-thumb-wrap">
+                          <Link href={`/product/${product.slug}`} className="compare-product-thumb">
+                            {image ? (
+                              <Image src={image} alt={name} fill sizes="260px" />
+                            ) : (
+                              <ProductArt
+                                variant={getArtVariant(product.categorySlug, product.name)}
+                                className="compare-art-img"
+                              />
+                            )}
+                          </Link>
+                          <button
+                            type="button"
+                            className="compare-remove-btn"
+                            onClick={() => removeFromCompare(product.id)}
+                            aria-label={`${tr("Убрать из сравнения")}: ${name}`}
+                            title={tr("Убрать из сравнения")}
+                          >
+                            <X size={16} aria-hidden="true" />
+                          </button>
                         </div>
-                        {inStock && product.offerId ? (
-                          <div className="compare-product-cart">
-                            <AddToCartButton
-                              offerId={product.offerId}
-                              minOrderQty={product.minOrderQty}
-                            />
-                          </div>
-                        ) : (
-                          <span className="muted" style={{ fontSize: 12 }}>
-                            {tr("Нет в наличии")}
+                        <div className="compare-product-meta">
+                          <span className="compare-product-sku">
+                            {tr("Арт.")} {product.sku}
                           </span>
-                        )}
+                          <Link href={`/product/${product.slug}`} className="compare-product-title">
+                            {name}
+                          </Link>
+                        </div>
+                        <div className="compare-product-buy">
+                          <div className="compare-product-price-row">
+                            <strong className="compare-product-price">
+                              {product.priceDirams !== null
+                                ? formatTJS(product.priceDirams)
+                                : tr("Нет в продаже")}
+                            </strong>
+                            {product.priceDirams !== null && (
+                              <span className="compare-product-unit">/ {tr(product.unit)}</span>
+                            )}
+                          </div>
+                          <div className="product-card-status" data-stock={inStock}>
+                            <span className="status-indicator" />
+                            <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
+                          </div>
+                          {inStock && product.offerId ? (
+                            <div className="compare-product-cart">
+                              <AddToCartButton
+                                offerId={product.offerId}
+                                minOrderQty={product.minOrderQty}
+                              />
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
                     </th>
                   );
                 })}
+                {showAddSlot && (
+                  <th className="compare-add-col">
+                    <Link href="/catalog" className="compare-add-card">
+                      <span className="compare-add-icon" aria-hidden="true">
+                        <Plus size={20} />
+                      </span>
+                      <strong>{tr("Добавить товар")}</strong>
+                      <span>{tr("Выбрать модель из каталога для сравнения")}</span>
+                    </Link>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
-              <tr>
-                <td className="compare-label-col">{tr("Раздел")}</td>
-                {items.map((product) => (
-                  <td key={product.id}>
-                    {locale === "tg"
-                      ? product.categoryNameTg?.trim() || product.categoryName
-                      : product.categoryName}
+              {specRows.length > 0 ? (
+                specRows.map((row) => (
+                  <tr key={row.name} data-diff={row.differs || undefined}>
+                    <td className="compare-label-col">{tr(row.name)}</td>
+                    {row.values.map((val, idx) => (
+                      <td key={`${items[idx].id}-${row.name}`} className="compare-value-cell">
+                        {tr(val)}
+                      </td>
+                    ))}
+                    {showAddSlot && <td className="compare-add-cell" />}
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td colSpan={items.length + 1 + (showAddSlot ? 1 : 0)} className="compare-no-diff">
+                    {tr("Все отображаемые характеристики у выбранных товаров совпадают.")}
                   </td>
-                ))}
-              </tr>
-              <tr>
-                <td className="compare-label-col">{tr("Единица измерения")}</td>
-                {items.map((product) => (
-                  <td key={product.id}>{tr(product.unit)}</td>
-                ))}
-              </tr>
-              {specRows.map((row) => (
-                <tr key={row.name} data-diff={row.differs || undefined}>
-                  <td className="compare-label-col">{tr(row.name)}</td>
-                  {row.values.map((val, idx) => (
-                    <td key={`${items[idx].id}-${row.name}`}>{tr(val)}</td>
-                  ))}
                 </tr>
-              ))}
+              )}
             </tbody>
           </table>
         </div>

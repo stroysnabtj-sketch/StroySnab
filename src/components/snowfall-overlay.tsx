@@ -4,127 +4,216 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import Snowfall from "react-snowfall";
 
-function makeCanvas(size = 64): [HTMLCanvasElement, CanvasRenderingContext2D | null] {
+const SPRITE_SIZE = 96;
+const HALF = SPRITE_SIZE / 2;
+
+function createSprite(draw: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  return [canvas, canvas.getContext("2d")];
-}
-
-function drawCrystalDendrite(): HTMLCanvasElement {
-  const size = 64;
-  const cx = size / 2;
-  const [canvas, ctx] = makeCanvas(size);
+  canvas.width = SPRITE_SIZE;
+  canvas.height = SPRITE_SIZE;
+  const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
-
-  ctx.translate(cx, cx);
+  ctx.translate(HALF, HALF);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  ctx.shadowColor = "rgba(20, 68, 130, 0.28)";
-  ctx.shadowBlur = 3;
-
-  const drawArms = (stroke: string, width: number) => {
-    ctx.strokeStyle = stroke;
-    ctx.lineWidth = width;
-    for (let i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI) / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -24);
-      // Outer branches
-      ctx.moveTo(0, -16);
-      ctx.lineTo(-6, -21);
-      ctx.moveTo(0, -16);
-      ctx.lineTo(6, -21);
-      // Inner branches
-      ctx.moveTo(0, -9);
-      ctx.lineTo(-5, -13);
-      ctx.moveTo(0, -9);
-      ctx.lineTo(5, -13);
-      ctx.stroke();
-      ctx.restore();
-    }
-  };
-
-  drawArms("#7eb2e6", 4.2);
-  ctx.shadowBlur = 0;
-  drawArms("#ffffff", 2.2);
-
-  ctx.beginPath();
-  ctx.arc(0, 0, 3.2, 0, Math.PI * 2);
-  ctx.fillStyle = "#ffffff";
-  ctx.fill();
+  draw(ctx);
   return canvas;
 }
 
-function drawStarCrystal(): HTMLCanvasElement {
-  const size = 64;
-  const cx = size / 2;
-  const [canvas, ctx] = makeCanvas(size);
-  if (!ctx) return canvas;
+function strokeTwoPass(
+  ctx: CanvasRenderingContext2D,
+  pathFn: () => void,
+  outerWidth: number,
+  innerWidth: number,
+) {
+  ctx.save();
+  ctx.shadowColor = "rgba(16, 47, 87, 0.28)";
+  ctx.shadowBlur = 4;
+  ctx.strokeStyle = "#5f98d6";
+  ctx.lineWidth = outerWidth;
+  pathFn();
+  ctx.restore();
 
-  ctx.translate(cx, cx);
-  ctx.lineCap = "round";
-  ctx.shadowColor = "rgba(20, 68, 130, 0.26)";
-  ctx.shadowBlur = 3;
-
-  const drawShape = (stroke: string, fill: string, width: number) => {
-    ctx.strokeStyle = stroke;
-    ctx.fillStyle = fill;
-    ctx.lineWidth = width;
-    for (let i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.rotate((i * Math.PI) / 3);
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(0, -22);
-      ctx.moveTo(0, -12);
-      ctx.lineTo(-4.5, -16.5);
-      ctx.moveTo(0, -12);
-      ctx.lineTo(4.5, -16.5);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(0, -22, 2.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
-    // Inner hexagon
-    ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
-      const x = Math.sin(a) * 8;
-      const y = -Math.cos(a) * 8;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.stroke();
-  };
-
-  drawShape("#88bae8", "#88bae8", 3.8);
-  ctx.shadowBlur = 0;
-  drawShape("#ffffff", "#ffffff", 1.9);
-  return canvas;
+  ctx.save();
+  ctx.strokeStyle = "#ffffff";
+  ctx.lineWidth = innerWidth;
+  pathFn();
+  ctx.restore();
 }
 
-function drawSoftFlake(): HTMLCanvasElement {
-  const size = 48;
-  const cx = size / 2;
-  const [canvas, ctx] = makeCanvas(size);
-  if (!ctx) return canvas;
+/** 1. Classic 6-branch dendrite crystal */
+function drawClassicDendrite(): HTMLCanvasElement {
+  return createSprite((ctx) => {
+    strokeTwoPass(
+      ctx,
+      () => {
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -38);
+          ctx.moveTo(0, -26);
+          ctx.lineTo(-10, -34);
+          ctx.moveTo(0, -26);
+          ctx.lineTo(10, -34);
+          ctx.moveTo(0, -15);
+          ctx.lineTo(-8, -22);
+          ctx.moveTo(0, -15);
+          ctx.lineTo(8, -22);
+          ctx.stroke();
+          ctx.restore();
+        }
+      },
+      5.5,
+      2.8,
+    );
+  });
+}
 
-  const grad = ctx.createRadialGradient(cx, cx, 2, cx, cx, cx - 4);
-  grad.addColorStop(0, "rgba(255, 255, 255, 1)");
-  grad.addColorStop(0.55, "rgba(222, 238, 255, 0.92)");
-  grad.addColorStop(0.82, "rgba(145, 190, 235, 0.5)");
-  grad.addColorStop(1, "rgba(145, 190, 235, 0)");
+/** 2. Star crystal with inner hexagon and diamond tips */
+function drawHexStarCrystal(): HTMLCanvasElement {
+  return createSprite((ctx) => {
+    strokeTwoPass(
+      ctx,
+      () => {
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -36);
+          // Diamond near tip
+          ctx.moveTo(0, -36);
+          ctx.lineTo(-5, -29);
+          ctx.lineTo(0, -22);
+          ctx.lineTo(5, -29);
+          ctx.closePath();
+          ctx.stroke();
+          ctx.restore();
+        }
+        // Inner hexagonal ring
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const x = Math.sin(a) * 14;
+          const y = -Math.cos(a) * 14;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      },
+      5.0,
+      2.4,
+    );
+  });
+}
 
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.arc(cx, cx, cx - 4, 0, Math.PI * 2);
-  ctx.fill();
-  return canvas;
+/** 3. Fern-like 3-tier feathery snowflake */
+function drawFernFlake(): HTMLCanvasElement {
+  return createSprite((ctx) => {
+    strokeTwoPass(
+      ctx,
+      () => {
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -39);
+          const tiers: [number, number, number][] = [
+            [-11, 6, -15],
+            [-20, 10, -27],
+            [-29, 8, -35],
+          ];
+          for (const [y0, dx, y1] of tiers) {
+            ctx.moveTo(0, y0);
+            ctx.lineTo(-dx, y1);
+            ctx.moveTo(0, y0);
+            ctx.lineTo(dx, y1);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      },
+      4.8,
+      2.3,
+    );
+  });
+}
+
+/** 4. Geometric hexagonal plate snowflake */
+function drawHexPlateCrystal(): HTMLCanvasElement {
+  return createSprite((ctx) => {
+    strokeTwoPass(
+      ctx,
+      () => {
+        // Outer hexagon + radiating short prongs
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i * Math.PI) / 3;
+          const x = Math.sin(a) * 20;
+          const y = -Math.cos(a) * 20;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+
+        for (let i = 0; i < 6; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -35);
+          ctx.moveTo(0, -27);
+          ctx.lineTo(-7, -32);
+          ctx.moveTo(0, -27);
+          ctx.lineTo(7, -32);
+          ctx.stroke();
+          ctx.restore();
+        }
+      },
+      5.2,
+      2.6,
+    );
+  });
+}
+
+/** 5. 8-point frost star with alternating long and short rays */
+function drawEightPointStar(): HTMLCanvasElement {
+  return createSprite((ctx) => {
+    strokeTwoPass(
+      ctx,
+      () => {
+        for (let i = 0; i < 8; i++) {
+          ctx.save();
+          ctx.rotate((i * Math.PI) / 4);
+          const longRay = i % 2 === 0;
+          const len = longRay ? 36 : 24;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -len);
+          if (longRay) {
+            ctx.moveTo(0, -23);
+            ctx.lineTo(-7, -30);
+            ctx.moveTo(0, -23);
+            ctx.lineTo(7, -30);
+          } else {
+            ctx.moveTo(0, -14);
+            ctx.lineTo(-5, -19);
+            ctx.moveTo(0, -14);
+            ctx.lineTo(5, -19);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      },
+      4.8,
+      2.4,
+    );
+  });
 }
 
 export function SnowfallOverlay() {
@@ -154,10 +243,13 @@ export function SnowfallOverlay() {
 
   const images = useMemo<CanvasImageSource[]>(() => {
     if (!mounted) return [];
-    const dendrite = drawCrystalDendrite();
-    const star = drawStarCrystal();
-    const soft = drawSoftFlake();
-    return [dendrite, star, soft, soft];
+    return [
+      drawClassicDendrite(),
+      drawHexStarCrystal(),
+      drawFernFlake(),
+      drawHexPlateCrystal(),
+      drawEightPointStar(),
+    ];
   }, [mounted]);
 
   if (
@@ -183,12 +275,12 @@ export function SnowfallOverlay() {
     >
       <Snowfall
         images={images}
-        snowflakeCount={isMobile ? 95 : 190}
-        radius={isMobile ? [8, 18] : [10, 24]}
-        opacity={[0.55, 0.95]}
-        speed={[0.7, 2.2]}
-        wind={[-0.6, 1.1]}
-        rotationSpeed={[-1.2, 1.2]}
+        snowflakeCount={isMobile ? 95 : 185}
+        radius={isMobile ? [11, 21] : [13, 28]}
+        opacity={[0.62, 0.96]}
+        speed={[0.6, 2.0]}
+        wind={[-0.5, 1.0]}
+        rotationSpeed={[-1.1, 1.1]}
         enable3DRotation
         style={{
           position: "fixed",
