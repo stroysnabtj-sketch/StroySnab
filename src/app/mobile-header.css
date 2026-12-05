@@ -6,6 +6,9 @@
   display: none;
 }
 @media (max-width: 760px) {
+  .site-header .header-favorites-action {
+    display: none;
+  }
   .site-header .mobile-site-menu {
     display: grid;
     position: absolute;

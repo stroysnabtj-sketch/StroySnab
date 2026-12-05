@@ -2,12 +2,24 @@
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import Image from "next/image";
+import { Heart, Scale } from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { AddToCartButton } from "@/components/add-to-cart-button";
+import {
+  toggleCompare,
+  toggleFavorite,
+  useCompareIds,
+  useFavoriteIds,
+} from "@/components/shopper-lists";
 import { formatTJS } from "@/modules/system/money";
 import type { PublicProduct } from "@/modules/catalog/types";
+
 export function ProductCard({ product }: { product: PublicProduct }) {
   const { tr, locale } = useLocale();
+  const favoriteIds = useFavoriteIds();
+  const compareIds = useCompareIds();
+  const isFavorite = favoriteIds.includes(product.id);
+  const isCompared = compareIds.includes(product.id);
   const name = locale === "tg" ? product.nameTg?.trim() || product.name : product.name;
   const categoryName =
     locale === "tg" ? product.categoryNameTg?.trim() || product.categoryName : product.categoryName;
@@ -16,6 +28,28 @@ export function ProductCard({ product }: { product: PublicProduct }) {
     (product as PublicProduct & { imageUrl?: string | null }).imageUrl || product.imageKey;
   return (
     <article className="product-card">
+      <div className="product-card-quick-actions">
+        <button
+          type="button"
+          className={`product-quick-btn ${isFavorite ? "is-active" : ""}`}
+          aria-pressed={isFavorite}
+          aria-label={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
+          title={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
+          onClick={() => toggleFavorite(product.id)}
+        >
+          <Heart size={16} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className={`product-quick-btn ${isCompared ? "is-active" : ""}`}
+          aria-pressed={isCompared}
+          aria-label={isCompared ? tr("Убрать из сравнения") : tr("В сравнение")}
+          title={isCompared ? tr("Убрать из сравнения") : tr("В сравнение")}
+          onClick={() => toggleCompare(product.id)}
+        >
+          <Scale size={16} aria-hidden="true" />
+        </button>
+      </div>
       <Link href={`/product/${product.slug}`} className="product-card-image" aria-label={name}>
         {image ? (
           <Image

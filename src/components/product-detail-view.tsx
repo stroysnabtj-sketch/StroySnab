@@ -3,10 +3,19 @@ import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronRight, ShoppingCart, Truck } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { ArrowRight, Check, ChevronRight, Heart, MessageCircle, Scale, ShoppingCart, Truck } from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
+import { RecentlyViewedSection } from "@/components/recently-viewed-section";
+import {
+  recordRecentlyViewed,
+  toggleCompare,
+  toggleFavorite,
+  useCompareIds,
+  useFavoriteIds,
+} from "@/components/shopper-lists";
+import { whatsappInquiryHref } from "@/modules/system/public-contacts";
 import { formatTJS } from "@/modules/system/money";
 import type { PublicProduct } from "@/modules/catalog/types";
 import { Button } from "@/components/ui";
@@ -69,6 +78,16 @@ export function ProductDetailView({
   const submitting = useRef(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
+  const favoriteIds = useFavoriteIds();
+  const compareIds = useCompareIds();
+  const isFavorite = favoriteIds.includes(product.id);
+  const isCompared = compareIds.includes(product.id);
+  useEffect(() => {
+    recordRecentlyViewed(product.id);
+  }, [product.id]);
+  const whatsappUrl = whatsappInquiryHref(
+    `Здравствуйте! Интересует ${product.nameRu} (арт. ${product.sku})`,
+  );
   const offer = offers[0];
   const inStock = Boolean(offer && Number(offer.stockQty) >= Number(offer.minOrderQty));
   const art = getArtVariant(category.slug, product.nameRu);
@@ -225,6 +244,35 @@ export function ProductDetailView({
           ) : (
             <p className={styles.unavailable}>{tr("Нет в продаже")}</p>
           )}
+          <div className="product-secondary-tools">
+            <button
+              type="button"
+              className={`product-tool-btn ${isFavorite ? "is-active" : ""}`}
+              aria-pressed={isFavorite}
+              onClick={() => toggleFavorite(product.id)}
+            >
+              <Heart size={16} aria-hidden="true" />
+              <span>{tr(isFavorite ? "В избранном" : "В избранное")}</span>
+            </button>
+            <button
+              type="button"
+              className={`product-tool-btn ${isCompared ? "is-active" : ""}`}
+              aria-pressed={isCompared}
+              onClick={() => toggleCompare(product.id)}
+            >
+              <Scale size={16} aria-hidden="true" />
+              <span>{tr(isCompared ? "В сравнении" : "Сравнить")}</span>
+            </button>
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="product-tool-btn"
+            >
+              <MessageCircle size={16} aria-hidden="true" />
+              <span>{tr("Спросить в WhatsApp")}</span>
+            </a>
+          </div>
           {previewAttributes.length > 0 && (
             <dl className={styles.previewSpecs}>
               {previewAttributes.map((attribute) => (
@@ -327,6 +375,7 @@ export function ProductDetailView({
           </div>
         </section>
       )}
+      <RecentlyViewedSection excludeId={product.id} standaloneShell={false} />
     </div>
   );
 }

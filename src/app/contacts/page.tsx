@@ -24,6 +24,16 @@ export default async function ContactsPage() {
             </a>
           </p>
           <p>
+            <a
+              className="text-link"
+              href={publicContacts.whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WhatsApp: {publicContacts.phone}
+            </a>
+          </p>
+          <p>
             <a className="text-link" href={`mailto:${publicContacts.officeEmail}`}>
               {publicContacts.officeEmail}
             </a>

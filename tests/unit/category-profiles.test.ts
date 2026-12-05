@@ -9,7 +9,7 @@ import {
 
 describe("reference category profiles", () => {
   it("binds every reference category to its own profile and filters", () => {
-    expect(CATEGORIES_TREE).toHaveLength(18);
+    expect(CATEGORIES_TREE).toHaveLength(26);
     for (const cat of CATEGORIES_TREE) {
       const profile = getCategoryProfile(cat.slug);
       expect(profile).toBeDefined();

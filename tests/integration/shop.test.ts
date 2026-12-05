@@ -48,9 +48,33 @@ describe("shop product ownership and moderation", () => {
       supplierId: otherShop.id,
       status: "ACTIVE",
     };
-    const parentCategory = categoryRows.find((row) =>
+    let parentCategory = categoryRows.find((row) =>
       categoryRows.some((child) => child.parentId === row.id),
-    )!;
+    );
+    let tempChildId: string | null = null;
+    let tempParentId: string | null = null;
+    if (!parentCategory) {
+      const [createdParent] = await db
+        .insert(categories)
+        .values({
+          slug: `test-parent-${crypto.randomUUID()}`,
+          nameRu: "Тестовая группа",
+          isActive: "false",
+        })
+        .returning();
+      const [createdChild] = await db
+        .insert(categories)
+        .values({
+          slug: `test-child-${crypto.randomUUID()}`,
+          nameRu: "Тестовая подгруппа",
+          parentId: createdParent.id,
+          isActive: "false",
+        })
+        .returning();
+      parentCategory = createdParent;
+      tempParentId = createdParent.id;
+      tempChildId = createdChild.id;
+    }
     await expect(
       createShopProduct(actor, {
         ...input,
@@ -113,6 +137,8 @@ describe("shop product ownership and moderation", () => {
     await db.delete(products).where(eq(products.id, created.product.id));
     await db.delete(products).where(eq(products.id, foreign.id));
     await db.delete(suppliers).where(eq(suppliers.id, otherShop.id));
+    if (tempChildId) await db.delete(categories).where(eq(categories.id, tempChildId));
+    if (tempParentId) await db.delete(categories).where(eq(categories.id, tempParentId));
   });
   it("shows each shop only its order lines and hides unrelated orders", async () => {
     const db = await getDb();

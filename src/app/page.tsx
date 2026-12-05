@@ -1,4 +1,5 @@
 import { getTranslator } from "@/i18n/server";
+import { headers } from "next/headers";
 import Link from "next/link";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -10,9 +11,12 @@ import { SiteFooter } from "@/components/site-footer";
 import { CategoryTile } from "@/components/category-tile";
 import { ProductCard } from "@/components/product-card";
 import { ProductReveal } from "@/components/reveal";
+import { RecentlyViewedSection } from "@/components/recently-viewed-section";
 import { listCatalog, listCategories } from "@/modules/catalog/service";
 import { getHomeCollections } from "@/modules/merchandising/service";
 import { getHomeContent } from "@/modules/merchandising/home-content-service";
+import { publicContacts } from "@/modules/system/public-contacts";
+import { publicSiteOrigin } from "@/modules/system/site-url";
 import { HomeCardGrid } from "@/components/home-card-grid";
 import { HomeAdvertising } from "@/components/home-advertising";
 
@@ -20,7 +24,17 @@ import { CATEGORIES_TREE } from "@/modules/catalog/categories-data";
 import "./home-mobile.css";
 import "./home-hero.css";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Stroysnab.tj — стройматериалы и инструмент в Таджикистане",
+    description:
+      "Строительные материалы и инструмент JCTOP с единым заказом и доставкой по Таджикистану.",
+    url: "/",
+    siteName: "Stroysnab.tj",
+    type: "website",
+  },
+};
 
 const getHomeCatalog = unstable_cache(
   () =>
@@ -180,6 +194,42 @@ export default async function HomePage() {
             </Link>
           </div>
         </section>
+        <RecentlyViewedSection />
+        <script
+          nonce={(await headers()).get("x-nonce") ?? undefined}
+          suppressHydrationWarning
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@graph": [
+                {
+                  "@type": "Organization",
+                  name: "StroySnab",
+                  url: publicSiteOrigin(),
+                  telephone: publicContacts.phone,
+                  email: publicContacts.officeEmail,
+                  address: {
+                    "@type": "PostalAddress",
+                    addressLocality: "Душанбе",
+                    addressCountry: "TJ",
+                    streetAddress: publicContacts.address,
+                  },
+                },
+                {
+                  "@type": "WebSite",
+                  name: "Stroysnab.tj",
+                  url: publicSiteOrigin(),
+                  potentialAction: {
+                    "@type": "SearchAction",
+                    target: `${publicSiteOrigin()}/catalog?q={search_term_string}`,
+                    "query-input": "required name=search_term_string",
+                  },
+                },
+              ],
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
       </main>
       <SiteFooter />
     </>

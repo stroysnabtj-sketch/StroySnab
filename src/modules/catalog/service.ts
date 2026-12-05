@@ -1,7 +1,7 @@
 import { productPrice } from "@/modules/pricing/product-price";
 import { publicProductText, publicProductBrand } from "@/modules/catalog/public-text";
 import { attributeNumber } from "./attribute-values";
-import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
 import { getDb } from "@/db";
 import {
   categories,
@@ -15,6 +15,17 @@ import type { CatalogQuery, PublicProduct, SmartFilterFacetGroup } from "./types
 import { getSmartFiltersForCategory } from "./categories-data";
 
 import { visibleCategoryIds } from "./category-visibility";
+
+const FOLD_FROM = "ABCDEFGHIJKLMNOPQRSTUVWXYZАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯӢҚӮҲҶҒ";
+const FOLD_TO = "abcdefghijklmnopqrstuvwxyzабвгдеежзийклмнопрстуфхцчшщъыьэюяӣқӯҳҷғ";
+
+function foldSearchText(value: string): string {
+  return value.toLocaleLowerCase("ru").replace(/ё/g, "е");
+}
+
+function sqlFold(column: unknown) {
+  return sql`translate(coalesce(${column}, ''), ${FOLD_FROM}, ${FOLD_TO})`;
+}
 
 export function isIdentifierAttribute(name: string) {
   return /^(?:артикул|модель|штрих[ -]?код|код\s+idh|sku|model|barcode|ean|gtin)(?=$|[\s:_-])/iu.test(name.trim());
@@ -76,25 +87,23 @@ export async function listCatalog(query: CatalogQuery) {
     conditions.push(ids.size ? inArray(products.categoryId, [...ids]) : sql`false`);
   }
   const search = query.q?.trim();
-  const tokens = search ? search.split(/\s+/).filter(Boolean).slice(0, 6) : [];
-  if (search) {
+  const normalizedSearch = search ? foldSearchText(search) : "";
+  const tokens = normalizedSearch ? normalizedSearch.split(/\s+/).filter(Boolean).slice(0, 6) : [];
+  if (normalizedSearch) {
+    const ftsVector = sql`to_tsvector('russian', ${sqlFold(products.nameRu)} || ' ' || ${sqlFold(products.descriptionRu)} || ' ' || ${sqlFold(products.brand)})`;
+    const ftsMatch = sql`${ftsVector} @@ plainto_tsquery('russian', ${normalizedSearch})`;
     if (tokens.length > 1) {
-      for (const token of tokens) {
-        const pattern = `%${token}%`;
-        conditions.push(
-          or(
-            ilike(products.nameRu, pattern),
-            ilike(products.nameTg, pattern),
-            ilike(products.sku, pattern),
-            ilike(products.descriptionRu, pattern),
-            ilike(products.descriptionTg, pattern),
-            ilike(products.brand, pattern),
-          )!,
-        );
-      }
+      const allTokensSubstring = and(
+        ...tokens.map((token) => {
+          const pattern = `%${token}%`;
+          return sql`(${sqlFold(products.nameRu)} LIKE ${pattern} OR ${sqlFold(products.nameTg)} LIKE ${pattern} OR ${sqlFold(products.sku)} LIKE ${pattern} OR ${sqlFold(products.descriptionRu)} LIKE ${pattern} OR ${sqlFold(products.descriptionTg)} LIKE ${pattern} OR ${sqlFold(products.brand)} LIKE ${pattern})`;
+        }),
+      )!;
+      conditions.push(sql`(${ftsMatch} OR ${allTokensSubstring})`);
     } else {
+      const pattern = `%${normalizedSearch}%`;
       conditions.push(
-        sql`(to_tsvector('russian', coalesce(${products.nameRu}, '') || ' ' || coalesce(${products.descriptionRu}, '') || ' ' || coalesce(${products.brand}, '')) @@ plainto_tsquery('russian', ${search}) OR similarity(${products.nameRu}, ${search}) > 0.12 OR ${products.nameRu} ILIKE ${`%${search}%`} OR ${products.nameTg} ILIKE ${`%${search}%`} OR ${products.descriptionRu} ILIKE ${`%${search}%`} OR ${products.descriptionTg} ILIKE ${`%${search}%`} OR ${products.sku} ILIKE ${`%${search}%`})`,
+        sql`(${ftsMatch} OR similarity(${sqlFold(products.nameRu)}, ${normalizedSearch}) > 0.12 OR ${sqlFold(products.nameRu)} LIKE ${pattern} OR ${sqlFold(products.nameTg)} LIKE ${pattern} OR ${sqlFold(products.descriptionRu)} LIKE ${pattern} OR ${sqlFold(products.descriptionTg)} LIKE ${pattern} OR ${sqlFold(products.sku)} LIKE ${pattern} OR ${sqlFold(products.brand)} LIKE ${pattern})`,
       );
     }
   }
@@ -303,15 +312,15 @@ export async function listCatalog(query: CatalogQuery) {
   };
   if (query.sort === "price_asc" || query.sort === "price_desc") items.sort(priceCompare);
   else if (search) {
-    const qLower = search.toLocaleLowerCase("ru");
+    const qLower = foldSearchText(search);
     const rank = (item: PublicProduct) => {
-      const skuLower = item.sku.toLocaleLowerCase("ru");
-      const nameLower = item.name.toLocaleLowerCase("ru");
+      const skuLower = foldSearchText(item.sku);
+      const nameLower = foldSearchText(item.name);
       if (skuLower === qLower) return 0;
       if (skuLower.startsWith(qLower)) return 1;
       if (nameLower.startsWith(qLower)) return 2;
       if (nameLower.includes(qLower)) return 3;
-      const tokenHits = tokens.filter((t) => nameLower.includes(t.toLocaleLowerCase("ru"))).length;
+      const tokenHits = tokens.filter((t) => nameLower.includes(t)).length;
       return 10 - tokenHits;
     };
     items.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name, "ru"));
@@ -464,27 +473,26 @@ export async function getPublicProduct(slug: string, includeRelated = true) {
 export async function searchSuggestions(q: string) {
   const query = q.trim();
   if (query.length < 2) return [];
+  const normalizedQuery = foldSearchText(query);
   const db = await getDb();
-  const tokens = query.split(/\s+/).filter(Boolean).slice(0, 5);
+  const tokens = normalizedQuery.split(/\s+/).filter(Boolean).slice(0, 5);
+  const ftsVector = sql`to_tsvector('russian', ${sqlFold(products.nameRu)} || ' ' || ${sqlFold(products.descriptionRu)} || ' ' || ${sqlFold(products.brand)})`;
+  const ftsMatch = sql`${ftsVector} @@ plainto_tsquery('russian', ${normalizedQuery})`;
   const matchCondition =
     tokens.length > 1
-      ? and(
-          ...tokens.map(
-            (token) =>
-              or(
-                ilike(products.nameRu, `%${token}%`),
-                ilike(products.nameTg, `%${token}%`),
-                ilike(products.sku, `%${token}%`),
-                ilike(products.descriptionRu, `%${token}%`),
-              )!,
-          ),
-        )
+      ? sql`(${ftsMatch} OR ${and(
+          ...tokens.map((token) => {
+            const pattern = `%${token}%`;
+            return sql`(${sqlFold(products.nameRu)} LIKE ${pattern} OR ${sqlFold(products.nameTg)} LIKE ${pattern} OR ${sqlFold(products.sku)} LIKE ${pattern} OR ${sqlFold(products.descriptionRu)} LIKE ${pattern})`;
+          }),
+        )!})`
       : or(
-          ilike(products.sku, `%${query}%`),
-          ilike(products.nameRu, `%${query}%`),
-          ilike(products.nameTg, `%${query}%`),
-          ilike(products.descriptionRu, `%${query}%`),
-          sql`similarity(${products.nameRu}, ${query}) > 0.12`,
+          sql`${sqlFold(products.sku)} LIKE ${`%${normalizedQuery}%`}`,
+          sql`${sqlFold(products.nameRu)} LIKE ${`%${normalizedQuery}%`}`,
+          sql`${sqlFold(products.nameTg)} LIKE ${`%${normalizedQuery}%`}`,
+          sql`${sqlFold(products.descriptionRu)} LIKE ${`%${normalizedQuery}%`}`,
+          ftsMatch,
+          sql`similarity(${sqlFold(products.nameRu)}, ${normalizedQuery}) > 0.12`,
         );
 
   const items = await db
@@ -504,13 +512,13 @@ export async function searchSuggestions(q: string) {
     )
     .orderBy(
       sql`case
-        when lower(${products.sku}) = lower(${query}) then 0
-        when ${products.sku} ilike ${`${query}%`} then 1
-        when ${products.nameRu} ilike ${`${query}%`} then 2
-        when ${products.nameRu} ilike ${`%${query}%`} then 3
+        when ${sqlFold(products.sku)} = ${normalizedQuery} then 0
+        when ${sqlFold(products.sku)} like ${`${normalizedQuery}%`} then 1
+        when ${sqlFold(products.nameRu)} like ${`${normalizedQuery}%`} then 2
+        when ${sqlFold(products.nameRu)} like ${`%${normalizedQuery}%`} then 3
         else 4
       end`,
-      desc(sql`similarity(${products.nameRu}, ${query})`),
+      desc(sql`similarity(${sqlFold(products.nameRu)}, ${normalizedQuery})`),
       asc(products.nameRu),
     )
     .limit(7);
@@ -519,6 +527,118 @@ export async function searchSuggestions(q: string) {
     name: publicProductText(item.name),
     nameTg: item.nameTg ? publicProductText(item.nameTg) : null,
   }));
+}
+
+export type PublicProductWithAttributes = PublicProduct & {
+  allAttributes?: { name: string; value: string }[];
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function getPublicProductsByIds(
+  rawIds: string[],
+  includeAttributes = false,
+): Promise<PublicProductWithAttributes[]> {
+  const uniqueIds = [...new Set(rawIds.map((id) => id.trim()).filter((id) => UUID_RE.test(id)))].slice(
+    0,
+    24,
+  );
+  if (!uniqueIds.length) return [];
+  const db = await getDb();
+  const rows = await db
+    .select({ product: products, category: categories })
+    .from(products)
+    .innerJoin(categories, eq(products.categoryId, categories.id))
+    .where(
+      and(
+        inArray(products.id, uniqueIds),
+        eq(products.status, "PUBLISHED"),
+        sql`${categories.id} in (${visibleCategoryIds})`,
+      ),
+    );
+  if (!rows.length) return [];
+  const foundIds = rows.map((r) => r.product.id);
+  const [offerRows, rawAttributes, images] = await Promise.all([
+    db
+      .select({ offer: supplierOffers })
+      .from(supplierOffers)
+      .innerJoin(suppliers, eq(supplierOffers.supplierId, suppliers.id))
+      .where(
+        and(
+          inArray(supplierOffers.productId, foundIds),
+          eq(supplierOffers.isActive, "true"),
+          eq(suppliers.status, "ACTIVE"),
+        ),
+      ),
+    db.select().from(productAttributes).where(inArray(productAttributes.productId, foundIds)),
+    db
+      .select()
+      .from(productImages)
+      .where(inArray(productImages.productId, foundIds))
+      .orderBy(asc(productImages.sort), asc(productImages.id)),
+  ]);
+  const productRates = new Map(rows.map(({ product }) => [product.id, product.markupPercent]));
+  const priced = retailOffers(
+    offerRows.map((r) => r.offer),
+    (offer) => productRates.get(offer.productId)!,
+  );
+  const byId = new Map<string, PublicProductWithAttributes>();
+  for (const { product, category } of rows) {
+    const offers = priced
+      .filter((o) => o.productId === product.id)
+      .sort(
+        (a, b) =>
+          Number(b.unlimitedStock) - Number(a.unlimitedStock) ||
+          (a.customerPriceDirams < b.customerPriceDirams
+            ? -1
+            : a.customerPriceDirams > b.customerPriceDirams
+              ? 1
+              : 0),
+      );
+    const best =
+      offers.find((o) => Number(o.stockQty) - Number(o.reservedQty) >= Number(o.minOrderQty)) ??
+      offers[0];
+    const image = images.find((i) => i.productId === product.id);
+    const prodAttrs = rawAttributes
+      .filter(
+        (a) =>
+          a.productId === product.id &&
+          !isIdentifierAttribute(a.name) &&
+          (!["Бренд", "brand", "Производитель"].includes(a.name) || publicProductBrand(a.value)),
+      )
+      .map((a) => displayAttribute(category.slug, a));
+    byId.set(product.id, {
+      id: product.id,
+      sku: product.sku,
+      slug: product.slug,
+      name: publicProductText(product.nameRu),
+      nameTg: product.nameTg ? publicProductText(product.nameTg) : null,
+      descriptionTg: product.descriptionTg ? publicProductText(product.descriptionTg) : null,
+      categoryNameTg: category.nameTg,
+      description: product.descriptionRu ? publicProductText(product.descriptionRu) : null,
+      categoryId: category.id,
+      categorySlug: category.slug,
+      categoryName: category.nameRu,
+      brand: publicProductBrand(product.brand),
+      unit: product.unit,
+      priceDirams: best?.customerPriceDirams.toString() ?? null,
+      minOrderQty: best?.minOrderQty ?? "1",
+      stockQty: best
+        ? Math.max(0, Number(best.stockQty) - Number(best.reservedQty)).toString()
+        : "0",
+      offerId: best?.id ?? null,
+      offerCount: best ? 1 : 0,
+      leadTimeDays: best?.leadTimeDays ?? 0,
+      keyAttributes: prodAttrs.slice(0, 3),
+      imageKey: image ? `/api/files/${image.fileId}` : null,
+      imageUrl: image ? `/api/files/${image.fileId}` : null,
+      ...(includeAttributes ? { allAttributes: prodAttrs } : {}),
+    });
+  }
+  return uniqueIds.flatMap((id) => {
+    const item = byId.get(id);
+    return item ? [item] : [];
+  });
 }
 
 export async function listCategories(options: { includeInactive?: boolean } = {}) {

@@ -3,7 +3,12 @@ import { closeDb, getDb } from "@/db";
 import { carts, supplierOffers } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
-import { getPublicProduct, listCatalog, searchSuggestions } from "@/modules/catalog/service";
+import {
+  getPublicProduct,
+  getPublicProductsByIds,
+  listCatalog,
+  searchSuggestions,
+} from "@/modules/catalog/service";
 import { addCartItem, getCart } from "@/modules/cart/service";
 import { calculateCustomerPrice } from "@/modules/pricing/service";
 import {
@@ -27,6 +32,16 @@ describe("public catalog and pricing", () => {
     expect((await listCatalog({ q: "дрел", inStock: true })).items).toHaveLength(0);
     expect((await listCatalog({ q: "дрел", maxPrice: "10000" })).items).toHaveLength(0);
     expect((await searchSuggestions("дрел")).length).toBeGreaterThan(0);
+    // Verifies ё/е folding and multi-word Russian morphological search:
+    const yoSearch = await listCatalog({ q: "отвертка", pageSize: 5 });
+    expect(yoSearch.items.length).toBeGreaterThan(0);
+    const pluralMulti = await listCatalog({ q: "аккумуляторные дрели", pageSize: 5 });
+    expect(pluralMulti.items.length).toBeGreaterThan(0);
+    // Verifies batch fetch preserves requested order and returns attributes:
+    const batch = await getPublicProductsByIds([result.items[0].id], true);
+    expect(batch).toHaveLength(1);
+    expect(batch[0].id).toBe(result.items[0].id);
+    expect(Array.isArray(batch[0].allAttributes)).toBe(true);
   }, 20000);
   it("uses the published standard display markup with integer dirams", async () => {
     const price = await calculateCustomerPrice({

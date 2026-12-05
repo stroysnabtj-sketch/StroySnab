@@ -1,4 +1,5 @@
 import { getTranslator } from "@/i18n/server";
+import { headers } from "next/headers";
 import { CategoryTile } from "@/components/category-tile";
 import { CATEGORIES_TREE } from "@/modules/catalog/categories-data";
 import type { Metadata } from "next";
@@ -9,6 +10,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProductCard } from "@/components/product-card";
 import { ProductReveal, CategoryReveal } from "@/components/reveal";
+import { RecentlyViewedSection } from "@/components/recently-viewed-section";
 import { CatalogPageSize } from "@/components/catalog-page-size";
 import { catalogPageSize, parseCatalogAttributeRanges } from "@/modules/catalog/types";
 import { CatalogFiltersPanel } from "@/components/catalog-filters-panel";
@@ -16,14 +18,56 @@ import { CatalogSortSelect } from "@/components/catalog-sort-select";
 import { ActiveFilterChips } from "@/components/active-filter-chips";
 import { EmptyState } from "@/components/ui";
 import { isIdentifierAttribute, listCatalog, listCategories } from "@/modules/catalog/service";
+import { publicSiteOrigin } from "@/modules/system/site-url";
 import { toDirams } from "@/modules/system/money";
-export const metadata: Metadata = {
-  title: "Каталог инструментов и оборудования JCTOP | Stroysnab.tj",
-  description: "Официальный каталог JCTOP 2026: электроинструмент, ручной инструмент, силовое оборудование и оснастка в Душанбе.",
-  alternates: { canonical: "/catalog" },
-};
+
 type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Params>;
+}): Promise<Metadata> {
+  const params = await searchParams;
+  const categorySlug = one(params.category);
+  if (categorySlug) {
+    const categories = await listCategories();
+    const current = categories.find((c) => c.slug === categorySlug);
+    if (current) {
+      const catNode = CATEGORIES_TREE.find((n) => n.slug === current.slug);
+      const description =
+        catNode?.description ||
+        `Купить ${current.nameRu.toLowerCase()} в Душанбе с доставкой по Таджикистану — Stroysnab.tj.`;
+      return {
+        title: `${current.nameRu} — купить в Душанбе | Stroysnab.tj`,
+        description,
+        alternates: { canonical: `/catalog?category=${encodeURIComponent(current.slug)}` },
+        openGraph: {
+          title: `${current.nameRu} | Stroysnab.tj`,
+          description,
+          url: `/catalog?category=${encodeURIComponent(current.slug)}`,
+          siteName: "Stroysnab.tj",
+          type: "website",
+        },
+      };
+    }
+  }
+  return {
+    title: "Каталог инструментов и оборудования JCTOP | Stroysnab.tj",
+    description:
+      "Официальный каталог JCTOP 2026 и стройматериалов: электроинструмент, ручной инструмент, силовое оборудование и сухие смеси в Душанбе.",
+    alternates: { canonical: "/catalog" },
+    openGraph: {
+      title: "Каталог инструментов и стройматериалов | Stroysnab.tj",
+      description:
+        "Электроинструмент, ручной инструмент, силовое оборудование и строительные смеси с доставкой по Таджикистану.",
+      url: "/catalog",
+      siteName: "Stroysnab.tj",
+      type: "website",
+    },
+  };
+}
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<Params> }) {
   const tr = await getTranslator();
   const params = await searchParams;
@@ -285,6 +329,43 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             </div>
           </section>
         </div>
+        <RecentlyViewedSection />
+        <script
+          nonce={(await headers()).get("x-nonce") ?? undefined}
+          suppressHydrationWarning
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Главная", item: publicSiteOrigin() },
+                {
+                  "@type": "ListItem",
+                  position: 2,
+                  name: "Каталог",
+                  item: `${publicSiteOrigin()}/catalog`,
+                },
+                ...ancestors.map((c, idx) => ({
+                  "@type": "ListItem",
+                  position: idx + 3,
+                  name: c.nameRu,
+                  item: `${publicSiteOrigin()}/catalog?category=${encodeURIComponent(c.slug)}`,
+                })),
+                ...(current
+                  ? [
+                      {
+                        "@type": "ListItem",
+                        position: ancestors.length + 3,
+                        name: current.nameRu,
+                        item: `${publicSiteOrigin()}/catalog?category=${encodeURIComponent(current.slug)}`,
+                      },
+                    ]
+                  : []),
+              ],
+            }).replace(/</g, "\\u003c"),
+          }}
+        />
       </main>
       <SiteFooter />
     </>

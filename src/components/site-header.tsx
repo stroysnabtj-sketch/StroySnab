@@ -3,11 +3,13 @@ import { BrandMark } from "./brand-mark";
 import { useLocale } from "@/i18n/provider";
 import { LanguageSwitch } from "./language-switch";
 import Link from "next/link";
-import { PanelsTopLeft, MapPin, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import { Heart, PanelsTopLeft, MapPin, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import { HeaderSearch } from "@/components/header-search";
+import { useFavoriteIds } from "@/components/shopper-lists";
 import { useEffect, useRef, useState } from "react";
 export function SiteHeader({ className = "" }: { className?: string }) {
   const { tr } = useLocale();
+  const favoriteIds = useFavoriteIds();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const [compact, setCompact] = useState(false);
@@ -101,6 +103,19 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             </button>
           )}
           <Link
+            className="header-action header-favorites-action"
+            href="/favorites"
+            aria-label={tr("Избранное")}
+          >
+            <span className="cart-icon-wrap">
+              <Heart size={20} />
+              {favoriteIds.length > 0 && (
+                <span className="cart-counter">{favoriteIds.length}</span>
+              )}
+            </span>
+            <span>{tr("Избранное")}</span>
+          </Link>
+          <Link
             className="header-action"
             href={accountHref}
             aria-label={staff ? tr("Управление") : tr("Кабинет")}
@@ -136,6 +151,13 @@ export function SiteHeader({ className = "" }: { className?: string }) {
           <nav className="mobile-site-nav shell" id="mobile-site-nav" aria-label={tr("Меню")}>
             <Link href="/catalog" onClick={() => setOpen(false)}>
               {tr("Каталог")}
+            </Link>
+            <Link href="/favorites" onClick={() => setOpen(false)}>
+              {tr("Избранное")}
+              {favoriteIds.length > 0 ? ` (${favoriteIds.length})` : ""}
+            </Link>
+            <Link href="/compare" onClick={() => setOpen(false)}>
+              {tr("Сравнение товаров")}
             </Link>
             <Link href={accountHref} onClick={() => setOpen(false)}>
               {staff ? tr("Управление") : tr("Личный кабинет")}

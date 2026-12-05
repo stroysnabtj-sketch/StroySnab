@@ -1,4 +1,5 @@
 import { fromDirams } from "@/modules/system/money";
+import { publicSiteOrigin } from "@/modules/system/site-url";
 import { headers } from "next/headers";
 import type { Metadata } from "next";
 import { cache } from "react";
@@ -29,7 +30,10 @@ export async function generateMetadata({
     openGraph: {
       title: item.product.nameRu,
       description: item.product.descriptionRu ?? undefined,
+      url: `/product/${slug}`,
+      siteName: "Stroysnab.tj",
       type: "website",
+      images: item.images[0] ? [{ url: `/api/files/${item.images[0].fileId}` }] : undefined,
     },
   };
 }
@@ -40,26 +44,51 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!item) notFound();
 
   const best = item.offers[0];
+  const origin = publicSiteOrigin();
 
   const jsonLd = {
     "@context": "https://schema.org",
-    "@type": "Product",
-    name: item.product.nameRu,
-    sku: item.product.sku,
-    brand: item.product.brand ? { "@type": "Brand", name: item.product.brand } : undefined,
-    description: item.product.descriptionRu,
-    offers: best
-      ? {
-          "@type": "Offer",
-          seller: { "@type": "Organization", name: "StroySnab", url: "https://www.stroysnab.tj" },
-          priceCurrency: "TJS",
-          price: fromDirams(best.priceDirams),
-          availability:
-            best && Number(best.stockQty) > 0
-              ? "https://schema.org/InStock"
-              : "https://schema.org/OutOfStock",
-        }
-      : undefined,
+    "@graph": [
+      {
+        "@type": "Product",
+        name: item.product.nameRu,
+        sku: item.product.sku,
+        image: item.images[0] ? `${origin}/api/files/${item.images[0].fileId}` : undefined,
+        brand: item.product.brand ? { "@type": "Brand", name: item.product.brand } : undefined,
+        description: item.product.descriptionRu,
+        offers: best
+          ? {
+              "@type": "Offer",
+              seller: { "@type": "Organization", name: "StroySnab", url: origin },
+              priceCurrency: "TJS",
+              price: fromDirams(best.priceDirams),
+              availability:
+                best && Number(best.stockQty) > 0
+                  ? "https://schema.org/InStock"
+                  : "https://schema.org/OutOfStock",
+            }
+          : undefined,
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Главная", item: origin },
+          { "@type": "ListItem", position: 2, name: "Каталог", item: `${origin}/catalog` },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: item.category.nameRu,
+            item: `${origin}/catalog?category=${encodeURIComponent(item.category.slug)}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 4,
+            name: item.product.nameRu,
+            item: `${origin}/product/${slug}`,
+          },
+        ],
+      },
+    ],
   };
 
   return (

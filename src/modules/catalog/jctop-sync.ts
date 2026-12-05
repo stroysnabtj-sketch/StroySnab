@@ -513,7 +513,10 @@ export async function ensureJctopCatalog(
 
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('stroysnab-catalog-bootstrap'))`);
-    const [existing] = await tx.select({ count: sql<number>`count(*)::int` }).from(products);
+    const [existing] = await tx
+      .select({ count: sql<number>`count(*)::int` })
+      .from(products)
+      .where(sql`${products.brand} = 'JCTOP'`);
     if (existing.count > 0) throw new Error("catalog_not_empty: import cannot replace existing products");
 
     let supplierRows = await tx.select().from(suppliers).orderBy(suppliers.name);
@@ -553,12 +556,22 @@ export async function ensureJctopCatalog(
           slug: def.slug,
           nameRu: def.nameRu,
           nameTg: def.nameTg,
-          sort: idx + 1,
+          sort: idx + 10,
           isActive: "true",
           parentId: null,
         })
+        .onConflictDoNothing()
         .returning();
-      categoryIdByName.set(def.nameRu, inserted.id);
+      if (inserted) {
+        categoryIdByName.set(def.nameRu, inserted.id);
+      } else {
+        const [found] = await tx
+          .select({ id: categories.id })
+          .from(categories)
+          .where(sql`${categories.slug} = ${def.slug}`)
+          .limit(1);
+        if (found) categoryIdByName.set(def.nameRu, found.id);
+      }
     }
 
     const productRows = items.map((item) => {

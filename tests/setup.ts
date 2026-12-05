@@ -4,7 +4,7 @@ import { getDb, closeDb } from "@/db";
 import { seedDatabase } from "../scripts/seed";
 
 if (!process.env.DATABASE_URL && !process.env.PGLITE_DATA_DIR) {
-  process.env.PGLITE_DATA_DIR = path.resolve(process.cwd(), ".data", "test-kushoniyon");
+  process.env.PGLITE_DATA_DIR = path.resolve(process.cwd(), ".data", "test-kushoniyon-v2");
 }
 
 beforeAll(async () => {

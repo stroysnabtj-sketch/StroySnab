@@ -5,6 +5,10 @@ import { CspNonceProvider } from "@/components/csp-nonce-provider";
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Manrope } from "next/font/google";
 import { NavigationProgress } from "@/components/navigation-progress";
+import { AnalyticsScripts } from "@/components/analytics-scripts";
+import { CompareBar } from "@/components/compare-bar";
+import { SnowfallOverlay } from "@/components/snowfall-overlay";
+import { WhatsAppFab } from "@/components/whatsapp-fab";
 import { publicSiteOrigin } from "@/modules/system/site-url";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
@@ -36,7 +40,15 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <CspNonceProvider nonce={nonce}>
           <LocaleProvider locale={locale}>
             <NavigationProgress />
+            <SnowfallOverlay />
             {children}
+            <CompareBar />
+            <WhatsAppFab />
+            <AnalyticsScripts
+              nonce={nonce}
+              gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}
+              ymId={process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID}
+            />
           </LocaleProvider>
         </CspNonceProvider>
       </body>

@@ -22,6 +22,8 @@ export function SiteFooter() {
         <div>
           <strong>{tr("Покупателям")}</strong>
           <Link href="/catalog">{tr(t("common.catalog"))}</Link>
+          <Link href="/favorites">{tr("Избранное")}</Link>
+          <Link href="/compare">{tr("Сравнение товаров")}</Link>
           <Link href="/catalog/request">{tr("Заявка на товар")}</Link>
           <Link href="/delivery">{tr(t("common.delivery"))}</Link>
         </div>
@@ -34,6 +36,13 @@ export function SiteFooter() {
         <div>
           <strong>{tr("Связаться")}</strong>
           <a href={publicContacts.phoneHref}>{publicContacts.phone}</a>
+          <a
+            href={publicContacts.whatsappHref}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            WhatsApp: {publicContacts.phone}
+          </a>
           <a href={`mailto:${publicContacts.officeEmail}`}>{publicContacts.officeEmail}</a>
           <a href={`mailto:${publicContacts.supportEmail}`}>{publicContacts.supportEmail}</a>
           <span>{tr(publicContacts.address)}</span>

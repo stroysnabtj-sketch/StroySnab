@@ -113,7 +113,7 @@ export async function listOffers(supplierId?: string): Promise<OfferDTO[]> {
     .innerJoin(products, eq(supplierOffers.productId, products.id))
     .innerJoin(suppliers, eq(supplierOffers.supplierId, suppliers.id))
     .where(condition)
-    .orderBy(desc(supplierOffers.updatedAt))
+    .orderBy(desc(supplierOffers.isActive), desc(supplierOffers.updatedAt))
     .limit(1000);
 
   return rows.map((r) => serializeOffer(r));
