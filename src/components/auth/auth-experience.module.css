@@ -176,8 +176,19 @@
   gap: 8px;
   transition: color 180ms ease-out;
 }
-.captcha:not(:has(iframe)) {
-  position: absolute;
+.captcha {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  margin-top: 2px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.captcha:empty,
+.captcha[hidden] {
+  display: none;
 }
 .requirementIcon {
   display: inline-flex;

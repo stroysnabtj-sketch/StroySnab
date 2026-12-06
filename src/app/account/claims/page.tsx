@@ -21,8 +21,8 @@ export default async function AccountClaims({
   const { rows, hasNext } = await listCustomerOrderClaims(actor, page);
   return (
     <CustomerWorkspace
-      title="Рекламации"
-      identity={actor.phone}
+      title="Возврат и обращения"
+      identity={actor.phone || actor.email}
       actions={<Link className="button button-secondary" href="/account/orders">{tr("К заказам")}</Link>}
     >
       <section className={styles.list} aria-label={tr("Мои рекламации")}>

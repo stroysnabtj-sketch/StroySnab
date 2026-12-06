@@ -639,7 +639,51 @@
   margin: 0;
   font-weight: 650;
 }
+.mobileStickyBuy {
+  display: none;
+}
 @media (max-width: 760px) {
+  .mobileStickyBuy {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    z-index: 43;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.97);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid #dce3ec;
+    box-shadow: 0 -4px 16px rgba(16, 47, 87, 0.1);
+  }
+  .mobileStickyBuy[data-with-compare="true"] {
+    bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+  }
+  .mobileStickyPrice {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    min-width: 0;
+  }
+  .mobileStickyPrice strong {
+    font-size: 17px;
+    font-weight: 750;
+    color: #102f57;
+    font-variant-numeric: tabular-nums;
+  }
+  .mobileStickyPrice span {
+    font-size: 12px;
+    color: #596b80;
+  }
+  .mobileStickyAction {
+    min-height: 42px;
+    padding-inline: 18px;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
   .product :global(.product-detail) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto;

@@ -78,6 +78,8 @@ export function ProductDetailView({
   const submitting = useRef(false);
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
+  const [showStickyBuy, setShowStickyBuy] = useState(false);
+  const buyBoxRef = useRef<HTMLDivElement>(null);
   const favoriteIds = useFavoriteIds();
   const compareIds = useCompareIds();
   const isFavorite = favoriteIds.includes(product.id);
@@ -91,6 +93,19 @@ export function ProductDetailView({
   const offer = offers[0];
   const inStock = Boolean(offer && Number(offer.stockQty) >= Number(offer.minOrderQty));
   const art = getArtVariant(category.slug, product.nameRu);
+  useEffect(() => {
+    const target = buyBoxRef.current;
+    if (!target || !inStock || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry) return;
+        setShowStickyBuy(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { threshold: 0.05 },
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, [inStock]);
   async function add(event: MouseEvent<HTMLButtonElement>, destination: "cart" | "checkout") {
     if (!offer || !inStock || submitting.current) return;
     if (destination === "checkout" && added) {
@@ -186,7 +201,7 @@ export function ProductDetailView({
         </div>
         <div className="product-info">
           {offer ? (
-            <div className="product-buy">
+            <div className="product-buy" ref={buyBoxRef}>
               <div className="product-price">
                 <strong>{formatTJS(offer.priceDirams)}</strong>
                 <span>/ {product.unit}</span>
@@ -376,6 +391,26 @@ export function ProductDetailView({
         </section>
       )}
       <RecentlyViewedSection excludeId={product.id} standaloneShell={false} />
+      {offer && inStock && showStickyBuy && (
+        <div
+          className={styles.mobileStickyBuy}
+          data-with-compare={compareIds.length > 0 || undefined}
+        >
+          <div className={styles.mobileStickyPrice}>
+            <strong>{formatTJS(offer.priceDirams)}</strong>
+            <span>/ {tr(product.unit)}</span>
+          </div>
+          <Button
+            variant="primary"
+            className={styles.mobileStickyAction}
+            onClick={(event) => add(event, added ? "checkout" : "cart")}
+            loading={!!pending}
+            disabled={!!pending}
+          >
+            {added ? tr("К оформлению") : tr("В корзину")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

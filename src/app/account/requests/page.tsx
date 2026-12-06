@@ -2,6 +2,7 @@ import { getTranslator } from "@/i18n/server";
 import Link from "next/link";
 import { requirePageUser } from "@/modules/auth/page";
 import { CustomerWorkspace } from "@/components/customer-workspace";
+import { AccountSubtabs } from "@/components/account-subtabs";
 import { CustomerRequestList } from "@/components/customer-request-list";
 import { customerRequestRows } from "./data";
 import { CustomSelect } from "@/components/custom-select";
@@ -9,7 +10,11 @@ import { listProjects } from "@/modules/procurement/projects";
 import { ProjectSelect } from "@/components/project-select";
 import styles from "@/components/account.module.css";
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Мои заявки — Stroysnab.tj" };
+export const metadata = { title: "Расчёт по списку — Stroysnab.tj" };
+const requestTabs = [
+  { href: "/account/requests", label: "Списки и расчёты" },
+  { href: "/account/projects", label: "Мои объекты" },
+];
 
 export default async function AccountRequestsPage({
   searchParams,
@@ -43,14 +48,15 @@ export default async function AccountRequestsPage({
     `/account/requests?${new URLSearchParams({ q: query, status, page: String(nextPage), ...(projectId ? { projectId } : {}) })}`;
   return (
     <CustomerWorkspace
-      title={tr("Заявки")}
-      identity={user.phone}
+      title={tr("Расчёт по списку")}
+      identity={user.phone || user.email}
       actions={
         <Link className="button button-primary" href="/request">
-          {tr("Создать заявку")}
+          {tr("Отправить список")}
         </Link>
       }
     >
+      <AccountSubtabs items={requestTabs} ariaLabel="Заявки и объекты" />
       <form
         className={`${styles.requestFilters} ${projects.length ? styles.requestProjectFilters : ""}`}
         action="/account/requests"

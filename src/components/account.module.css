@@ -808,8 +808,143 @@
 .sidebarBottom > button {
   width: 100%;
 }
-.mobileNavToggle {
+.mobileNavToggle,
+.mobileAccountTabs,
+.mobileLogoutBox {
   display: none;
+}
+.subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 20px;
+}
+.subtabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #dce4ee;
+  background: #ffffff;
+  color: #3f5571;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+}
+.subtabs a:hover {
+  border-color: #9cb7db;
+  color: #074089;
+}
+.subtabs a[aria-current="page"] {
+  background: #074089;
+  border-color: #074089;
+  color: #ffffff;
+}
+.accountWelcomeCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 20px;
+  border: 1px solid #dce4ee;
+  border-radius: 16px;
+  background: #ffffff;
+  margin-bottom: 16px;
+}
+.accountWelcomeLeft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.accountWelcomeLeft > div {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.accountWelcomeLeft strong {
+  font-size: 16px;
+  color: #102f57;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.accountWelcomeLeft span {
+  font-size: 13px;
+  color: #5a6d83;
+}
+.quickTiles {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.quickTile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #dce4ee;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #172b45;
+  transition: border-color 150ms ease-out, transform 150ms ease-out, box-shadow 150ms ease-out;
+}
+.quickTile:hover {
+  border-color: #9bb7db;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(16, 47, 87, 0.08);
+}
+.quickTilePrimary {
+  background: #074089;
+  border-color: #074089;
+  color: #ffffff;
+}
+.quickTilePrimary:hover {
+  background: #0a54ad;
+  border-color: #0a54ad;
+}
+.quickTileIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #eef4ff;
+  color: #074089;
+  display: grid;
+  place-items: center;
+}
+.quickTilePrimary .quickTileIcon {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+.quickTile strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.quickTile span {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #5b6e84;
+  margin-top: 2px;
+}
+.quickTilePrimary span {
+  color: #dce9fc;
+}
+.ordersHeadingActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+@media (max-width: 960px) {
+  .quickTiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .requestFilters {
   display: grid;
@@ -1015,22 +1150,35 @@
   .accountSidebar {
     position: static;
   }
-  .mobileNavToggle {
+  .mobileAccountTabs {
     display: flex;
-    align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    width: 100%;
-    border: 1px solid #dce4ee;
-    border-radius: 8px;
-    padding: 10px 14px;
-    background: #fff;
-    color: #18304d;
-    font: inherit;
-    font-size: 13px;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 0 6px;
   }
-  .mobileNavToggle svg:last-child {
-    margin-left: auto;
+  .mobileAccountTabs::-webkit-scrollbar {
+    display: none;
+  }
+  .mobileAccountTabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    min-height: 40px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid #dce4ee;
+    background: #ffffff;
+    color: #3d526d;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .mobileAccountTabs a[aria-current="page"] {
+    background: #102f57;
+    border-color: #102f57;
+    color: #ffffff;
   }
   .sidebarBody {
     display: none;
@@ -1039,6 +1187,36 @@
   }
   .sidebarOpen {
     display: flex;
+  }
+  .mobileLogoutBox {
+    display: block;
+    margin-top: 20px;
+  }
+  .mobileLogoutBox button {
+    width: 100%;
+    min-height: 44px;
+  }
+  .accountWelcomeCard {
+    padding: 14px 16px;
+  }
+  .quickTiles {
+    gap: 10px;
+  }
+  .quickTile {
+    padding: 14px;
+  }
+  .subtabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 2px;
+  }
+  .subtabs::-webkit-scrollbar {
+    display: none;
+  }
+  .subtabs a {
+    flex: none;
+    white-space: nowrap;
   }
   .sidebarTitle {
     display: none;

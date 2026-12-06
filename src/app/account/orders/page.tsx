@@ -4,7 +4,7 @@ import { PrintButton } from "@/components/print-button";
 import { ReorderButton } from "@/components/reorder-button";
 import Link from "next/link";
 import { and, asc, desc, eq, inArray, isNotNull, or, sql } from "drizzle-orm";
-import { ArrowUpRight, ShoppingBag, Truck, CalendarDays } from "lucide-react";
+import { ArrowUpRight, ShoppingBag, Truck, CalendarDays, MessageSquareWarning } from "lucide-react";
 import { requirePageUser } from "@/modules/auth/page";
 import { getDb } from "@/db";
 import { orders, orderItems, orderPayments, customers } from "@/db/schema";
@@ -169,14 +169,18 @@ export default async function AccountOrders({
 
   return (
     <CustomerWorkspace
-      title={tr("Заказы")}
-      identity={user.phone}
+      title={tr("Мои заказы")}
+      identity={user.phone || user.email}
       headingClassName={styles.ordersHeading}
       actions={
         <div className={styles.ordersHeadingActions}>
           <Link href="/account/orders/schedule" className={styles.ordersSchedule}>
             <CalendarDays size={16} aria-hidden="true" />
-            {tr("Расписание поставок")}
+            {tr("График поставок")}
+          </Link>
+          <Link href="/account/claims" className={styles.ordersSchedule}>
+            <MessageSquareWarning size={16} aria-hidden="true" />
+            {tr("Возврат / проблема")}
           </Link>
         </div>
       }

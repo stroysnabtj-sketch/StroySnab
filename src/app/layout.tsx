@@ -7,6 +7,7 @@ import { IBM_Plex_Mono, Inter } from "next/font/google";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import { CompareBar } from "@/components/compare-bar";
+import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { SnowfallOverlay } from "@/components/snowfall-overlay";
 import { WhatsAppFab } from "@/components/whatsapp-fab";
 import { publicSiteOrigin } from "@/modules/system/site-url";
@@ -44,6 +45,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             {children}
             <CompareBar />
             <WhatsAppFab />
+            <MobileBottomNav />
             <AnalyticsScripts
               nonce={nonce}
               gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}
