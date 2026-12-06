@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { Copy, Check, Share2, UsersRound, Link2, Clock3, Gift } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
+import { showToast } from "./ui-toast";
 import styles from "./referral.module.css";
 type Summary = {
   code: string;
@@ -23,6 +24,7 @@ export function ReferralPanel({
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
+      showToast("Ссылка скопирована");
       const until = Date.now() + 2000;
       copiedUntil.current = until;
       setCopied(true);

@@ -219,6 +219,7 @@
 }
 .recentOrder > div:nth-child(2) {
   text-align: right;
+  justify-items: end;
 }
 .recentOrder strong {
   font-size: 13px;
@@ -227,6 +228,13 @@
 .recentOrder span {
   font-size: 11px;
   color: #60748e;
+}
+.recentOrder .status {
+  font-size: 11px;
+  color: #205b9e;
+}
+.recentOrder .status.success {
+  color: #236446;
 }
 .recentOrder:hover strong {
   color: #1557ae;
@@ -312,12 +320,33 @@
 }
 .status {
   display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 6px 10px;
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
   background: #eef4ff;
   color: #205b9e;
+}
+.status[data-live="true"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #074089;
+  animation: status-pulse 2s ease-out infinite;
+}
+@keyframes status-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(7, 64, 137, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(7, 64, 137, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(7, 64, 137, 0);
+  }
 }
 .success {
   color: #236446;
@@ -820,6 +849,8 @@
   margin: 0 0 20px;
 }
 .subtabs a {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   min-height: 38px;
@@ -830,15 +861,25 @@
   color: #3f5571;
   font-size: 13px;
   font-weight: 600;
-  transition: background 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out;
+  transition: border-color 150ms ease-out, color 150ms ease-out;
+}
+.subtabLabel {
+  position: relative;
+  z-index: 1;
+}
+.subtabPill {
+  position: absolute;
+  inset: -1px;
+  border-radius: 999px;
+  background: #074089;
+  z-index: 0;
 }
 .subtabs a:hover {
   border-color: #9cb7db;
   color: #074089;
 }
 .subtabs a[aria-current="page"] {
-  background: #074089;
-  border-color: #074089;
+  border-color: transparent;
   color: #ffffff;
 }
 .accountWelcomeCard {
@@ -890,12 +931,30 @@
   border-radius: 14px;
   background: #ffffff;
   color: #172b45;
+  animation: tile-enter 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transition: border-color 150ms ease-out, transform 150ms ease-out, box-shadow 150ms ease-out;
 }
+.quickTile:nth-child(1) { animation-delay: 0ms; }
+.quickTile:nth-child(2) { animation-delay: 45ms; }
+.quickTile:nth-child(3) { animation-delay: 90ms; }
+.quickTile:nth-child(4) { animation-delay: 135ms; }
 .quickTile:hover {
   border-color: #9bb7db;
   transform: translateY(-2px);
   box-shadow: 0 6px 16px rgba(16, 47, 87, 0.08);
+}
+.quickTile:active {
+  transform: scale(0.97);
+}
+@keyframes tile-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 .quickTilePrimary {
   background: #074089;
@@ -1161,6 +1220,8 @@
     display: none;
   }
   .mobileAccountTabs a {
+    position: relative;
+    isolation: isolate;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -1174,10 +1235,25 @@
     font-size: 13px;
     font-weight: 600;
     white-space: nowrap;
+    transition: color 150ms ease-out, transform 120ms ease-out;
+  }
+  .mobileAccountTabs a:active {
+    transform: scale(0.96);
+  }
+  .mobileAccountTabs a > svg,
+  .mobileAccountTabs a > span:not(.mobileTabPill) {
+    position: relative;
+    z-index: 1;
+  }
+  .mobileTabPill {
+    position: absolute;
+    inset: -1px;
+    border-radius: 999px;
+    background: #102f57;
+    z-index: 0;
   }
   .mobileAccountTabs a[aria-current="page"] {
-    background: #102f57;
-    border-color: #102f57;
+    border-color: transparent;
     color: #ffffff;
   }
   .sidebarBody {
@@ -1349,4 +1425,15 @@
 .panel .orderBody,
 .panel .orderFooter {
   padding-inline: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quickTile,
+  .status[data-live="true"]::before {
+    animation: none;
+  }
+  .quickTile,
+  .mobileAccountTabs a,
+  .subtabs a {
+    transition: none;
+  }
 }

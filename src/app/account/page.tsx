@@ -133,19 +133,27 @@ export default async function AccountPage() {
           </div>
           {shownOrders.length ? (
             <div>
-              {shownOrders.map((order) => (
-                <Link key={order.id} href={`/orders/${order.id}`} className={styles.recentOrder}>
-                  <div>
-                    <strong>{order.orderNumber}</strong>
-                    <span>{formatDateTime(order.createdAt)}</span>
-                  </div>
-                  <div>
-                    <strong>{formatTJS(order.totalDirams)}</strong>
-                    <span>{tr(statuses[order.status] ?? order.status)}</span>
-                  </div>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              ))}
+              {shownOrders.map((order) => {
+                const isLive = !["DELIVERED", "CANCELLED"].includes(order.status);
+                return (
+                  <Link key={order.id} href={`/orders/${order.id}`} className={styles.recentOrder}>
+                    <div>
+                      <strong>{order.orderNumber}</strong>
+                      <span>{formatDateTime(order.createdAt)}</span>
+                    </div>
+                    <div>
+                      <strong>{formatTJS(order.totalDirams)}</strong>
+                      <span
+                        className={`${styles.status} ${order.status === "DELIVERED" ? styles.success : ""}`}
+                        data-live={isLive || undefined}
+                      >
+                        {tr(statuses[order.status] ?? order.status)}
+                      </span>
+                    </div>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                );
+              })}
             </div>
           ) : (
             <div className={styles.empty}>

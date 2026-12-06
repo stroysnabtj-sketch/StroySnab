@@ -243,6 +243,10 @@
   background: white;
   margin-bottom: 36px;
 }
+.galleryStage {
+  position: absolute;
+  inset: 0;
+}
 .productTabs {
   display: flex;
   flex-wrap: wrap;
@@ -251,6 +255,7 @@
   padding: 0 12px;
 }
 .productTabs button {
+  position: relative;
   display: block;
   padding: 16px 20px;
   background: transparent;
@@ -260,11 +265,22 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--brand);
-  border-bottom: 2px solid transparent;
+}
+.productTabs button span:first-child {
+  position: relative;
+  z-index: 1;
+}
+.tabIndicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--brand);
+  border-radius: 2px;
 }
 .productTabs button[aria-selected="true"],
 .productTabs button:hover {
-  border-color: var(--brand);
   background: #f1f5fc;
 }
 .product :global(.product-sections) {

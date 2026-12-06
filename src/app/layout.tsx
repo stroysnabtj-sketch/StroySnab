@@ -9,6 +9,7 @@ import { AnalyticsScripts } from "@/components/analytics-scripts";
 import { CompareBar } from "@/components/compare-bar";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
 import { SnowfallOverlay } from "@/components/snowfall-overlay";
+import { ToastHost } from "@/components/ui-toast";
 import { WhatsAppFab } from "@/components/whatsapp-fab";
 import { publicSiteOrigin } from "@/modules/system/site-url";
 import "leaflet/dist/leaflet.css";
@@ -46,6 +47,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <CompareBar />
             <WhatsAppFab />
             <MobileBottomNav />
+            <ToastHost />
             <AnalyticsScripts
               nonce={nonce}
               gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID}

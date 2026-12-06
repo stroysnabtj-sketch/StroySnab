@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight, Plus, Scale, Trash2, X } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
 import type { PublicProductWithAttributes } from "@/modules/catalog/service";
@@ -13,6 +14,7 @@ import { clearCompare, removeFromCompare, useCompareIds } from "./shopper-lists"
 
 export function CompareView() {
   const { tr, locale } = useLocale();
+  const reduced = useReducedMotion();
   const compareIds = useCompareIds();
   const idsKey = compareIds.slice(0, 4).join(",");
   const [items, setItems] = useState<PublicProductWithAttributes[]>([]);
@@ -147,7 +149,17 @@ export function CompareView() {
                   aria-pressed={!onlyDifferences}
                   onClick={() => setOnlyDifferences(false)}
                 >
-                  {tr("Все характеристики")}
+                  {!onlyDifferences && (
+                    <motion.span
+                      layoutId="compare-mode-pill"
+                      className="compare-mode-pill"
+                      transition={
+                        reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 38 }
+                      }
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{tr("Все характеристики")}</span>
                 </button>
                 <button
                   type="button"
@@ -155,7 +167,17 @@ export function CompareView() {
                   aria-pressed={onlyDifferences}
                   onClick={() => setOnlyDifferences(true)}
                 >
-                  {tr("Только отличия")}
+                  {onlyDifferences && (
+                    <motion.span
+                      layoutId="compare-mode-pill"
+                      className="compare-mode-pill"
+                      transition={
+                        reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 38 }
+                      }
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>{tr("Только отличия")}</span>
                 </button>
               </div>
             )}
@@ -307,26 +329,6 @@ export function CompareView() {
           </div>
 
           <div className="compare-mobile" aria-label={tr("Мобильное сравнение")}>
-            {(items.length >= 3 || (showAddSlot && items.length >= 2)) && (
-              <div className="compare-mobile-helper">
-                {items.length >= 3 ? (
-                  <span className="compare-mobile-helper-text">
-                    {tr("Показаны 2 из")} {items.length} — {tr("переключайте стрелками")}
-                  </span>
-                ) : (
-                  <span className="compare-mobile-helper-text">
-                    {tr("Отличающиеся строки выделены цветом")}
-                  </span>
-                )}
-                {showAddSlot && items.length >= 2 && (
-                  <Link href="/catalog" className="compare-mobile-add-pill">
-                    <Plus size={14} aria-hidden="true" />
-                    {tr("Добавить товар")} ({items.length}/4)
-                  </Link>
-                )}
-              </div>
-            )}
-
             {items.length >= 2 && (
               <div className="compare-mobile-sticky" data-visible={stickyVisible || undefined}>
                 {[safeLeft, safeRight].map((idx, colIndex) => {
@@ -365,132 +367,154 @@ export function CompareView() {
               </div>
             )}
 
-            <div className="compare-mobile-cards" ref={mobileCardsRef}>
-              {(
-                [
-                  { side: "left" as const, idx: safeLeft },
-                  ...(items.length >= 2 ? [{ side: "right" as const, idx: safeRight }] : []),
-                ] as const
-              ).map(({ side, idx }) => {
-                const product = items[idx];
-                if (!product) return null;
-                const name =
-                  locale === "tg" ? product.nameTg?.trim() || product.name : product.name;
-                const inStock = Number(product.stockQty) >= Number(product.minOrderQty);
-                const image = product.imageUrl || product.imageKey;
-                return (
-                  <article key={`mobile-${side}-${product.id}`} className="compare-mobile-card">
-                    {items.length >= 3 && (
-                      <div className="compare-slot-switcher">
-                        <button
-                          type="button"
-                          onClick={() => cycleSlot(side, -1)}
-                          aria-label={tr("Предыдущий товар")}
-                        >
-                          <ChevronLeft size={15} aria-hidden="true" />
-                        </button>
-                        <span>
-                          {idx + 1} / {items.length}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => cycleSlot(side, 1)}
-                          aria-label={tr("Следующий товар")}
-                        >
-                          <ChevronRight size={15} aria-hidden="true" />
-                        </button>
-                      </div>
-                    )}
-                    <div className="compare-product-thumb-wrap">
-                      <Link href={`/product/${product.slug}`} className="compare-mobile-thumb">
-                        {image ? (
-                          <Image src={image} alt={name} fill sizes="180px" />
-                        ) : (
-                          <ProductArt
-                            variant={getArtVariant(product.categorySlug, product.name)}
-                            className="compare-art-img"
-                          />
-                        )}
-                      </Link>
-                      <button
-                        type="button"
-                        className="compare-remove-btn"
-                        onClick={() => removeFromCompare(product.id)}
-                        aria-label={`${tr("Убрать из сравнения")}: ${name}`}
-                        title={tr("Убрать из сравнения")}
-                      >
-                        <X size={15} aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="compare-mobile-meta">
-                      <span className="compare-product-sku">{product.sku}</span>
-                      <Link href={`/product/${product.slug}`} className="compare-mobile-title">
-                        {name}
-                      </Link>
-                    </div>
-                    <div className="compare-mobile-buy">
-                      <div className="compare-product-price-row">
-                        <strong className="compare-mobile-price">
-                          {product.priceDirams !== null
-                            ? formatTJS(product.priceDirams)
-                            : tr("Нет в продаже")}
-                        </strong>
-                        {product.priceDirams !== null && (
-                          <span className="compare-product-unit">/ {tr(product.unit)}</span>
-                        )}
-                      </div>
-                      <div className="product-card-status" data-stock={inStock}>
-                        <span className="status-indicator" />
-                        <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
-                      </div>
-                      {inStock && product.offerId ? (
-                        <div className="compare-product-cart">
-                          <AddToCartButton
-                            offerId={product.offerId}
-                            minOrderQty={product.minOrderQty}
-                          />
+            <div className="compare-mobile-sheet">
+              <div className="compare-mobile-cards" ref={mobileCardsRef}>
+                {(
+                  [
+                    { side: "left" as const, idx: safeLeft },
+                    ...(items.length >= 2 ? [{ side: "right" as const, idx: safeRight }] : []),
+                  ] as const
+                ).map(({ side, idx }) => {
+                  const product = items[idx];
+                  if (!product) return null;
+                  const name =
+                    locale === "tg" ? product.nameTg?.trim() || product.name : product.name;
+                  const inStock = Number(product.stockQty) >= Number(product.minOrderQty);
+                  const image = product.imageUrl || product.imageKey;
+                  return (
+                    <article key={`mobile-${side}-${product.id}`} className="compare-mobile-card">
+                      {items.length >= 3 && (
+                        <div className="compare-slot-switcher">
+                          <button
+                            type="button"
+                            onClick={() => cycleSlot(side, -1)}
+                            aria-label={tr("Предыдущий товар")}
+                          >
+                            <ChevronLeft size={15} aria-hidden="true" />
+                          </button>
+                          <span>
+                            {idx + 1} / {items.length}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => cycleSlot(side, 1)}
+                            aria-label={tr("Следующий товар")}
+                          >
+                            <ChevronRight size={15} aria-hidden="true" />
+                          </button>
                         </div>
-                      ) : null}
-                    </div>
-                  </article>
-                );
-              })}
+                      )}
+                      <motion.div
+                        key={product.id}
+                        className="compare-mobile-card-body"
+                        initial={reduced ? false : { opacity: 0.35, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: reduced ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      >
+                        <div className="compare-product-thumb-wrap">
+                          <Link href={`/product/${product.slug}`} className="compare-mobile-thumb">
+                            {image ? (
+                              <Image src={image} alt={name} fill sizes="180px" />
+                            ) : (
+                              <ProductArt
+                                variant={getArtVariant(product.categorySlug, product.name)}
+                                className="compare-art-img"
+                              />
+                            )}
+                          </Link>
+                          <button
+                            type="button"
+                            className="compare-remove-btn"
+                            onClick={() => removeFromCompare(product.id)}
+                            aria-label={`${tr("Убрать из сравнения")}: ${name}`}
+                            title={tr("Убрать из сравнения")}
+                          >
+                            <X size={15} aria-hidden="true" />
+                          </button>
+                        </div>
+                        <div className="compare-mobile-meta">
+                          <span className="compare-product-sku">{product.sku}</span>
+                          <Link href={`/product/${product.slug}`} className="compare-mobile-title">
+                            {name}
+                          </Link>
+                        </div>
+                        <div className="compare-mobile-buy">
+                          <div className="compare-product-price-row">
+                            <strong className="compare-mobile-price">
+                              {product.priceDirams !== null
+                                ? formatTJS(product.priceDirams)
+                                : tr("Нет в продаже")}
+                            </strong>
+                            {product.priceDirams !== null && (
+                              <span className="compare-product-unit">/ {tr(product.unit)}</span>
+                            )}
+                          </div>
+                          <div className="product-card-status" data-stock={inStock}>
+                            <span className="status-indicator" />
+                            <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
+                          </div>
+                          {inStock && product.offerId ? (
+                            <div className="compare-product-cart">
+                              <AddToCartButton
+                                offerId={product.offerId}
+                                minOrderQty={product.minOrderQty}
+                              />
+                            </div>
+                          ) : null}
+                        </div>
+                      </motion.div>
+                    </article>
+                  );
+                })}
 
-              {items.length === 1 && (
-                <Link href="/catalog" className="compare-add-card compare-mobile-add-card">
-                  <span className="compare-add-icon" aria-hidden="true">
-                    <Plus size={18} />
-                  </span>
-                  <strong>{tr("Добавить товар")}</strong>
-                  <span>{tr("Выбрать модель для сравнения")}</span>
-                </Link>
+                {items.length === 1 && (
+                  <Link href="/catalog" className="compare-add-card compare-mobile-add-card">
+                    <span className="compare-add-icon" aria-hidden="true">
+                      <Plus size={18} />
+                    </span>
+                    <strong>{tr("Добавить товар")}</strong>
+                    <span>{tr("Выбрать модель для сравнения")}</span>
+                  </Link>
+                )}
+              </div>
+
+              {specRows.length > 0 ? (
+                <div className="compare-mobile-specs">
+                  {specRows.map((row) => (
+                    <div
+                      key={`m-${row.name}`}
+                      className="compare-mobile-spec-row"
+                      data-diff={row.differs || undefined}
+                    >
+                      <div className="compare-mobile-spec-cell">
+                        <span className="compare-mobile-spec-name">{tr(row.name)}</span>
+                        <strong className="compare-mobile-spec-value">
+                          {tr(row.values[safeLeft] ?? "—")}
+                        </strong>
+                      </div>
+                      <div className="compare-mobile-spec-cell">
+                        <span className="compare-mobile-spec-name">{tr(row.name)}</span>
+                        <strong className="compare-mobile-spec-value">
+                          {items.length >= 2 ? tr(row.values[safeRight] ?? "—") : "—"}
+                        </strong>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="compare-mobile-specs">
+                  <div className="compare-no-diff">
+                    {tr("Все отображаемые характеристики у выбранных товаров совпадают.")}
+                  </div>
+                </div>
               )}
             </div>
 
-            {specRows.length > 0 ? (
-              <div className="compare-mobile-specs">
-                {specRows.map((row) => (
-                  <div
-                    key={`m-${row.name}`}
-                    className="compare-mobile-spec-group"
-                    data-diff={row.differs || undefined}
-                  >
-                    <div className="compare-mobile-spec-label">{tr(row.name)}</div>
-                    <div className="compare-mobile-spec-values">
-                      <div className="compare-mobile-spec-val">{tr(row.values[safeLeft] ?? "—")}</div>
-                      <div className="compare-mobile-spec-val">
-                        {items.length >= 2 ? tr(row.values[safeRight] ?? "—") : "—"}
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="compare-mobile-specs">
-                <div className="compare-no-diff">
-                  {tr("Все отображаемые характеристики у выбранных товаров совпадают.")}
-                </div>
-              </div>
+            {showAddSlot && items.length >= 2 && (
+              <Link href="/catalog" className="compare-mobile-add-bar">
+                <Plus size={15} aria-hidden="true" />
+                {tr("Добавить товар")} ({items.length}/4)
+              </Link>
             )}
           </div>
         </>

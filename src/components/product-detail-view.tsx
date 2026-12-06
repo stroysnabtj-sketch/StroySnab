@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight, Check, ChevronRight, Heart, MessageCircle, Scale, ShoppingCart, Truck } from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
@@ -58,6 +59,7 @@ export function ProductDetailView({
 }: Props) {
   const { locale, tr } = useLocale();
   const router = useRouter();
+  const reduced = useReducedMotion();
   const name = locale === "tg" ? product.nameTg?.trim() || product.nameRu : product.nameRu;
   const description =
     locale === "tg"
@@ -170,14 +172,25 @@ export function ProductDetailView({
         <div className="product-gallery-section">
           <div className="product-gallery-main">
             {images[activeImage] ? (
-              <Image
-                src={`/api/files/${images[activeImage].fileId}`}
-                alt={name}
-                fill
-                sizes="(max-width: 760px) 100vw, 50vw"
-                className="product-real-image"
-                priority
-              />
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={images[activeImage].id}
+                  className={styles.galleryStage}
+                  initial={reduced ? false : { opacity: 0.25, scale: 0.985 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={reduced ? { opacity: 1 } : { opacity: 0.25 }}
+                  transition={{ duration: reduced ? 0 : 0.18 }}
+                >
+                  <Image
+                    src={`/api/files/${images[activeImage].fileId}`}
+                    alt={name}
+                    fill
+                    sizes="(max-width: 760px) 100vw, 50vw"
+                    className="product-real-image"
+                    priority
+                  />
+                </motion.div>
+              </AnimatePresence>
             ) : (
               <ProductArt variant={art} className="gallery-main-svg" large />
             )}
@@ -331,7 +344,17 @@ export function ProductDetailView({
                 document.getElementById(`tab-${next}`)?.focus();
               }}
             >
-              {label}
+              <span>{label}</span>
+              {activeTab === id && (
+                <motion.span
+                  layoutId="product-tab-line"
+                  className={styles.tabIndicator}
+                  transition={
+                    reduced ? { duration: 0 } : { type: "spring", stiffness: 520, damping: 38 }
+                  }
+                  aria-hidden="true"
+                />
+              )}
             </button>
           ))}
         </div>
@@ -391,26 +414,33 @@ export function ProductDetailView({
         </section>
       )}
       <RecentlyViewedSection excludeId={product.id} standaloneShell={false} />
-      {offer && inStock && showStickyBuy && (
-        <div
-          className={styles.mobileStickyBuy}
-          data-with-compare={compareIds.length > 0 || undefined}
-        >
-          <div className={styles.mobileStickyPrice}>
-            <strong>{formatTJS(offer.priceDirams)}</strong>
-            <span>/ {tr(product.unit)}</span>
-          </div>
-          <Button
-            variant="primary"
-            className={styles.mobileStickyAction}
-            onClick={(event) => add(event, added ? "checkout" : "cart")}
-            loading={!!pending}
-            disabled={!!pending}
+      <AnimatePresence>
+        {offer && inStock && showStickyBuy && (
+          <motion.div
+            key="sticky-buy"
+            className={styles.mobileStickyBuy}
+            data-with-compare={compareIds.length > 0 || undefined}
+            initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
+            transition={{ duration: reduced ? 0 : 0.22, ease: [0.16, 1, 0.3, 1] }}
           >
-            {added ? tr("К оформлению") : tr("В корзину")}
-          </Button>
-        </div>
-      )}
+            <div className={styles.mobileStickyPrice}>
+              <strong>{formatTJS(offer.priceDirams)}</strong>
+              <span>/ {tr(product.unit)}</span>
+            </div>
+            <Button
+              variant="primary"
+              className={styles.mobileStickyAction}
+              onClick={(event) => add(event, added ? "checkout" : "cart")}
+              loading={!!pending}
+              disabled={!!pending}
+            >
+              {added ? tr("К оформлению") : tr("В корзину")}
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -239,6 +239,7 @@ export default async function AccountOrders({
                   <div className={styles.orderSummary}>
                     <span
                       className={`${styles.status} ${order.status === "DELIVERED" ? styles.success : ""}`}
+                      data-live={!["DELIVERED", "CANCELLED"].includes(order.status) || undefined}
                     >
                       {tr(statuses[order.status] ?? order.status)}
                     </span>

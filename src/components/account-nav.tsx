@@ -2,6 +2,7 @@
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { UserRound, ShoppingBag, ClipboardList, LayoutDashboard, Heart } from "lucide-react";
 import { LogoutButton } from "./auth/logout-button";
 import styles from "./account.module.css";
@@ -9,6 +10,7 @@ import styles from "./account.module.css";
 export function AccountNav({ identity }: { identity?: string }) {
   const { tr } = useLocale();
   const path = usePathname();
+  const reduced = useReducedMotion();
   const items = [
     {
       href: "/account",
@@ -60,12 +62,25 @@ export function AccountNav({ identity }: { identity?: string }) {
   return (
     <aside className={styles.accountSidebar}>
       <nav className={styles.mobileAccountTabs} aria-label={tr("Личный кабинет")}>
-        {items.map(({ href, mobileLabel, icon: Icon, match }) => (
-          <Link key={href} href={href} aria-current={match() ? "page" : undefined}>
-            <Icon size={15} aria-hidden="true" />
-            <span>{tr(mobileLabel)}</span>
-          </Link>
-        ))}
+        {items.map(({ href, mobileLabel, icon: Icon, match }) => {
+          const active = match();
+          return (
+            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+              {active && (
+                <motion.span
+                  layoutId="account-mobile-pill"
+                  className={styles.mobileTabPill}
+                  transition={
+                    reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 38 }
+                  }
+                  aria-hidden="true"
+                />
+              )}
+              <Icon size={15} aria-hidden="true" />
+              <span>{tr(mobileLabel)}</span>
+            </Link>
+          );
+        })}
       </nav>
       <div className={styles.sidebarBody} id="account-navigation">
         <span className={styles.sidebarTitle}>{tr("Мой кабинет")}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { showToast } from "./ui-toast";
 
 const FAVORITES_KEY = "kh_favorites";
 const COMPARE_KEY = "kh_compare";
@@ -98,6 +99,10 @@ export function toggleFavorite(productId: string): boolean {
   const exists = current.includes(productId);
   const next = exists ? current.filter((id) => id !== productId) : [productId, ...current];
   writeIds(FAVORITES_KEY, next, MAX_FAVORITES);
+  showToast(
+    !exists ? "Добавлено в избранное" : "Убрано из избранного",
+    !exists ? { label: "Открыть", href: "/favorites" } : undefined,
+  );
   return !exists;
 }
 
@@ -121,12 +126,15 @@ export function toggleCompare(productId: string): { added: boolean; full: boolea
       current.filter((id) => id !== productId),
       MAX_COMPARE,
     );
+    showToast("Убрано из сравнения");
     return { added: false, full: false };
   }
   if (current.length >= MAX_COMPARE) {
+    showToast("В сравнении максимум 4 товара", { label: "Открыть", href: "/compare" });
     return { added: false, full: true };
   }
   writeIds(COMPARE_KEY, [...current, productId], MAX_COMPARE);
+  showToast("Добавлено в сравнение", { label: "Открыть", href: "/compare" });
   return { added: true, full: false };
 }
 

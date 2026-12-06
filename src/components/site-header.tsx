@@ -110,7 +110,9 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             <span className="cart-icon-wrap">
               <Heart size={20} />
               {favoriteIds.length > 0 && (
-                <span className="cart-counter">{favoriteIds.length}</span>
+                <span key={favoriteIds.length} className="cart-counter">
+                  {favoriteIds.length}
+                </span>
               )}
             </span>
             <span>{tr("Избранное")}</span>
@@ -127,7 +129,9 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             <span className="cart-icon-wrap" data-cart-target>
               <ShoppingCart size={21} />
               {Boolean(session.cartCount) && (
-                <span className="cart-counter">{session.cartCount}</span>
+                <span key={session.cartCount} className="cart-counter">
+                  {session.cartCount}
+                </span>
               )}
             </span>
             <span>{tr("Корзина")}</span>
