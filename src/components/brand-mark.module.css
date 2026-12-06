@@ -3,7 +3,7 @@
   flex: none;
   width: 43px;
   height: 34px;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .light {
