@@ -8,10 +8,11 @@ import { ClipboardList, Home, PanelsTopLeft, ShoppingCart, UserRound } from "luc
 import { useLocale } from "@/i18n/provider";
 
 export function MobileBottomNav() {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const { tr } = useLocale();
   const reduced = useReducedMotion();
   const [session, setSession] = useState<{ role?: string; cartCount?: number }>({});
+  const [pending, setPending] = useState<{ from: string; target: string } | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -30,10 +31,10 @@ export function MobileBottomNav() {
   }, []);
 
   if (
-    pathname?.startsWith("/admin") ||
-    pathname?.startsWith("/seller") ||
-    pathname?.startsWith("/auth") ||
-    pathname?.startsWith("/checkout")
+    pathname.startsWith("/admin") ||
+    pathname.startsWith("/seller") ||
+    pathname.startsWith("/auth") ||
+    pathname.startsWith("/checkout")
   ) {
     return null;
   }
@@ -45,85 +46,91 @@ export function MobileBottomNav() {
     session.role !== "GUEST";
   const accountHref = staff ? "/admin" : "/account";
 
-  const isHome = pathname === "/";
-  const isCatalog = Boolean(pathname?.startsWith("/catalog") || pathname?.startsWith("/product"));
-  const isRequest = Boolean(pathname?.startsWith("/request"));
-  const isCart = pathname === "/cart";
-  const isAccount = Boolean(pathname?.startsWith("/account"));
+  const effectivePath = pending && pending.from === pathname ? pending.target : pathname;
+
+  const navItems = [
+    {
+      href: "/",
+      label: tr("Главная"),
+      icon: Home,
+      isActive: effectivePath === "/",
+      badge: 0,
+    },
+    {
+      href: "/catalog",
+      label: tr("Каталог"),
+      icon: PanelsTopLeft,
+      isActive: effectivePath.startsWith("/catalog") || effectivePath.startsWith("/product"),
+      badge: 0,
+    },
+    {
+      href: "/request",
+      label: tr("Смета"),
+      icon: ClipboardList,
+      isActive: effectivePath.startsWith("/request"),
+      badge: 0,
+    },
+    {
+      href: "/cart",
+      label: tr("Корзина"),
+      icon: ShoppingCart,
+      isActive: effectivePath === "/cart",
+      badge: session.cartCount ?? 0,
+    },
+    {
+      href: accountHref,
+      label: staff ? tr("Управление") : tr("Кабинет"),
+      icon: UserRound,
+      isActive: effectivePath.startsWith("/account") || effectivePath === "/favorites",
+      badge: 0,
+    },
+  ];
 
   const pillTransition = reduced
     ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 520, damping: 38 };
+    : { type: "spring" as const, stiffness: 420, damping: 32, mass: 0.85 };
+  const iconSpring = { type: "spring" as const, stiffness: 460, damping: 24 };
 
   return (
     <nav className="mobile-bottom-nav" aria-label={tr("Быстрая навигация")}>
-      <Link href="/" aria-current={isHome ? "page" : undefined}>
-        {isHome && (
-          <motion.span
-            layoutId="mobile-bottom-indicator"
-            className="mobile-bottom-indicator"
-            transition={pillTransition}
-            aria-hidden="true"
-          />
-        )}
-        <Home size={20} aria-hidden="true" />
-        <span>{tr("Главная")}</span>
-      </Link>
-      <Link href="/catalog" aria-current={isCatalog ? "page" : undefined}>
-        {isCatalog && (
-          <motion.span
-            layoutId="mobile-bottom-indicator"
-            className="mobile-bottom-indicator"
-            transition={pillTransition}
-            aria-hidden="true"
-          />
-        )}
-        <PanelsTopLeft size={20} aria-hidden="true" />
-        <span>{tr("Каталог")}</span>
-      </Link>
-      <Link href="/request" aria-current={isRequest ? "page" : undefined}>
-        {isRequest && (
-          <motion.span
-            layoutId="mobile-bottom-indicator"
-            className="mobile-bottom-indicator"
-            transition={pillTransition}
-            aria-hidden="true"
-          />
-        )}
-        <ClipboardList size={20} aria-hidden="true" />
-        <span>{tr("Смета")}</span>
-      </Link>
-      <Link href="/cart" aria-current={isCart ? "page" : undefined}>
-        {isCart && (
-          <motion.span
-            layoutId="mobile-bottom-indicator"
-            className="mobile-bottom-indicator"
-            transition={pillTransition}
-            aria-hidden="true"
-          />
-        )}
-        <span className="mobile-bottom-icon-wrap">
-          <ShoppingCart size={20} aria-hidden="true" />
-          {Boolean(session.cartCount) && (
-            <span key={session.cartCount} className="mobile-bottom-badge">
-              {session.cartCount}
-            </span>
+      {navItems.map(({ href, label, icon: Icon, isActive, badge }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isActive ? "page" : undefined}
+          onClick={() => {
+            if (href !== pathname) setPending({ from: pathname, target: href });
+          }}
+        >
+          {isActive && (
+            <motion.span
+              layoutId="mobile-dock-pill"
+              className="mobile-bottom-pill"
+              transition={pillTransition}
+              aria-hidden="true"
+            />
           )}
-        </span>
-        <span>{tr("Корзина")}</span>
-      </Link>
-      <Link href={accountHref} aria-current={isAccount ? "page" : undefined}>
-        {isAccount && (
           <motion.span
-            layoutId="mobile-bottom-indicator"
-            className="mobile-bottom-indicator"
-            transition={pillTransition}
-            aria-hidden="true"
-          />
-        )}
-        <UserRound size={20} aria-hidden="true" />
-        <span>{staff ? tr("Управление") : tr("Кабинет")}</span>
-      </Link>
+            className="mobile-bottom-icon-wrap"
+            animate={
+              reduced
+                ? undefined
+                : isActive
+                  ? { y: -1.5, scale: 1.08 }
+                  : { y: 0, scale: 1 }
+            }
+            transition={reduced ? { duration: 0 } : iconSpring}
+          >
+            <Icon size={19} aria-hidden="true" />
+            {badge > 0 && (
+              <span key={badge} className="mobile-bottom-badge">
+                {badge}
+              </span>
+            )}
+          </motion.span>
+          <span className="mobile-bottom-label">{label}</span>
+        </Link>
+      ))}
     </nav>
   );
 }

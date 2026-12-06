@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,70 +10,83 @@ import styles from "./account.module.css";
 
 export function AccountNav({ identity }: { identity?: string }) {
   const { tr } = useLocale();
-  const path = usePathname();
+  const path = usePathname() ?? "/account";
   const reduced = useReducedMotion();
+  const [pending, setPending] = useState<{ from: string; target: string } | null>(null);
+
+  const effectivePath = pending && pending.from === path ? pending.target : path;
+
   const items = [
     {
       href: "/account",
       label: "Обзор",
       mobileLabel: "Главное",
       icon: LayoutDashboard,
-      match: () => path === "/account",
+      match: (p: string) => p === "/account",
     },
     {
       href: "/account/orders",
       label: "Мои заказы",
       mobileLabel: "Заказы",
       icon: ShoppingBag,
-      match: () =>
-        path === "/account/orders" ||
-        path.startsWith("/account/orders/") ||
-        path.startsWith("/account/claims"),
+      match: (p: string) =>
+        p === "/account/orders" ||
+        p.startsWith("/account/orders/") ||
+        p.startsWith("/account/claims"),
     },
     {
       href: "/account/requests",
       label: "Расчёт по списку",
       mobileLabel: "Сметы",
       icon: ClipboardList,
-      match: () =>
-        path.startsWith("/account/requests") ||
-        path.startsWith("/account/procurement") ||
-        path.startsWith("/account/projects"),
+      match: (p: string) =>
+        p.startsWith("/account/requests") ||
+        p.startsWith("/account/procurement") ||
+        p.startsWith("/account/projects"),
     },
     {
       href: "/favorites",
       label: "Избранное",
       mobileLabel: "Избранное",
       icon: Heart,
-      match: () => path === "/favorites",
+      match: (p: string) => p === "/favorites",
     },
     {
       href: "/account/profile",
       label: "Профиль и адреса",
       mobileLabel: "Профиль",
       icon: UserRound,
-      match: () =>
-        path.startsWith("/account/profile") ||
-        path.startsWith("/account/addresses") ||
-        path.startsWith("/account/referral") ||
-        path.startsWith("/account/security"),
+      match: (p: string) =>
+        p.startsWith("/account/profile") ||
+        p.startsWith("/account/addresses") ||
+        p.startsWith("/account/referral") ||
+        p.startsWith("/account/security"),
     },
   ];
+
+  const pillTransition = reduced
+    ? { duration: 0 }
+    : { type: "spring" as const, stiffness: 460, damping: 34 };
 
   return (
     <aside className={styles.accountSidebar}>
       <nav className={styles.mobileAccountTabs} aria-label={tr("Личный кабинет")}>
         {items.map(({ href, mobileLabel, icon: Icon, match }) => {
-          const active = match();
+          const active = match(effectivePath);
           return (
-            <Link key={href} href={href} aria-current={active ? "page" : undefined}>
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              onClick={() => {
+                if (href !== path) setPending({ from: path, target: href });
+              }}
+            >
               {active && (
                 <motion.span
                   layoutId="account-mobile-pill"
                   className={styles.mobileTabPill}
-                  transition={
-                    reduced ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 38 }
-                  }
+                  transition={pillTransition}
                   aria-hidden="true"
                 />
               )}
@@ -85,12 +99,30 @@ export function AccountNav({ identity }: { identity?: string }) {
       <div className={styles.sidebarBody} id="account-navigation">
         <span className={styles.sidebarTitle}>{tr("Мой кабинет")}</span>
         <nav className={styles.nav} aria-label={tr("Личный кабинет")}>
-          {items.map(({ href, label, icon: Icon, match }) => (
-            <Link key={href} href={href} aria-current={match() ? "page" : undefined}>
-              <Icon size={18} aria-hidden="true" />
-              {tr(label)}
-            </Link>
-          ))}
+          {items.map(({ href, label, icon: Icon, match }) => {
+            const active = match(effectivePath);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                onClick={() => {
+                  if (href !== path) setPending({ from: path, target: href });
+                }}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="account-desktop-pill"
+                    className={styles.desktopNavPill}
+                    transition={pillTransition}
+                    aria-hidden="true"
+                  />
+                )}
+                <Icon size={18} aria-hidden="true" />
+                <span>{tr(label)}</span>
+              </Link>
+            );
+          })}
         </nav>
         <div className={styles.sidebarBottom}>
           {identity && <span>{identity}</span>}

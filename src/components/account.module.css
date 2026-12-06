@@ -786,13 +786,32 @@
   gap: 4px;
 }
 .accountSidebar .nav a {
+  position: relative;
+  isolation: isolate;
   justify-content: flex-start;
   padding: 11px 12px;
   font-size: 13px;
+  transition: color 160ms ease-out, transform 140ms ease-out;
+}
+.accountSidebar .nav a > svg,
+.accountSidebar .nav a > span:not(.desktopNavPill) {
+  position: relative;
+  z-index: 1;
+}
+.accountSidebar .nav a:hover {
+  transform: translateX(2px);
+}
+.desktopNavPill {
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+  background: #eef4ff;
+  z-index: 0;
 }
 .accountSidebar .nav a[aria-current="page"] {
-  background: #eef4ff;
+  background: transparent;
   color: #1557ae;
+  font-weight: 700;
   box-shadow: none;
 }
 .navMore {
@@ -1433,7 +1452,11 @@
   }
   .quickTile,
   .mobileAccountTabs a,
-  .subtabs a {
+  .subtabs a,
+  .accountSidebar .nav a {
     transition: none;
+  }
+  .accountSidebar .nav a:hover {
+    transform: none;
   }
 }

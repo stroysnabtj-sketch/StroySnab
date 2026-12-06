@@ -3669,7 +3669,8 @@ textarea.input { min-height: 120px; resize: vertical; }
   }
 }
 .page-transition { width:100%; min-height:100%; animation:page-enter .22s cubic-bezier(.16,1,.3,1) both; }
+.page-transition-shell { width:100%; min-height:100%; will-change:transform, opacity; }
 @keyframes page-enter { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
-@media(prefers-reduced-motion:reduce) { .page-transition { animation:none; } }
+@media(prefers-reduced-motion:reduce) { .page-transition { animation:none; } .page-transition-shell { will-change:auto; } }
 
 @media(prefers-reduced-motion:reduce) { .reveal-motion { opacity:1!important; transform:none!important; filter:none!important; } }

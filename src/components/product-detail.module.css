@@ -661,22 +661,23 @@
 @media (max-width: 760px) {
   .mobileStickyBuy {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px));
     z-index: 43;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 16px;
-    background: rgba(255, 255, 255, 0.97);
-    backdrop-filter: blur(10px);
-    border-top: 1px solid #dce3ec;
-    box-shadow: 0 -4px 16px rgba(16, 47, 87, 0.1);
+    padding: 10px 14px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border: 1px solid #dce3ec;
+    box-shadow: 0 10px 28px -8px rgba(16, 47, 87, 0.2);
   }
   .mobileStickyBuy[data-with-compare="true"] {
-    bottom: calc(118px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(144px + env(safe-area-inset-bottom, 0px));
   }
   .mobileStickyPrice {
     display: flex;
