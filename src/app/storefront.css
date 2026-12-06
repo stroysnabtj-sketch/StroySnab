@@ -3813,7 +3813,11 @@ input[type="file"]::file-selector-button { border:0; border-radius:7px; padding:
   text-align: left;
   vertical-align: top;
 }
+.compare-table thead tr {
+  height: 1px;
+}
 .compare-table thead th {
+  height: 100%;
   border-bottom: 1px solid #dce3ec;
   vertical-align: stretch;
   padding: 18px;
@@ -3938,6 +3942,7 @@ input[type="file"]::file-selector-button { border:0; border-radius:7px; padding:
   font-size: 14px;
   font-weight: 650;
   line-height: 1.4;
+  min-height: calc(3 * 1.4em);
   color: #172b45;
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -3951,6 +3956,7 @@ input[type="file"]::file-selector-button { border:0; border-radius:7px; padding:
   display: flex;
   flex-direction: column;
   gap: 8px;
+  margin-top: auto;
   padding-top: 10px;
   border-top: 1px solid #edf1f6;
 }
@@ -4218,6 +4224,7 @@ input[type="file"]::file-selector-button { border:0; border-radius:7px; padding:
     font-size: 13px;
     font-weight: 650;
     line-height: 1.35;
+    min-height: calc(2 * 1.35em);
     color: #172b45;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -4227,6 +4234,7 @@ input[type="file"]::file-selector-button { border:0; border-radius:7px; padding:
   .compare-mobile-buy {
     display: grid;
     gap: 6px;
+    margin-top: auto;
     padding-top: 8px;
     border-top: 1px solid #edf1f6;
   }
