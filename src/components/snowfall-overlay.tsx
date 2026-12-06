@@ -256,9 +256,7 @@ export function SnowfallOverlay() {
     !mounted ||
     reducedMotion ||
     !images.length ||
-    pathname?.startsWith("/admin") ||
-    pathname?.startsWith("/auth") ||
-    pathname?.startsWith("/checkout")
+    pathname?.startsWith("/admin")
   ) {
     return null;
   }
