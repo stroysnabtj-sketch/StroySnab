@@ -24,14 +24,14 @@
   }
   .storefront-home .store-hero h1 {
     margin: 0 0 13px;
-    font-size: clamp(30px, 8.8vw, 38px);
-    line-height: 1.08;
-    letter-spacing: -0.045em;
+    font-size: clamp(28px, 8.4vw, 36px);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
   }
   .storefront-home .store-hero p {
-    font-size: 13px;
-    line-height: 1.65;
-    max-width: 32ch;
+    font-size: 14px;
+    line-height: 1.55;
+    max-width: 34ch;
     margin: 0 0 18px;
   }
   .storefront-home .hero-shop-button {
@@ -114,8 +114,9 @@
     min-height: 40px;
   }
   .storefront-home .section-head h2 {
-    font-size: 23px;
-    letter-spacing: -0.035em;
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: -0.015em;
   }
   .storefront-home .section-more {
     display: inline-flex;

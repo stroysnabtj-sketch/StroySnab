@@ -3,7 +3,7 @@ import { LocaleProvider } from "@/i18n/provider";
 import { headers } from "next/headers";
 import { CspNonceProvider } from "@/components/csp-nonce-provider";
 import type { Metadata } from "next";
-import { IBM_Plex_Mono, Manrope } from "next/font/google";
+import { IBM_Plex_Mono, Inter } from "next/font/google";
 import { NavigationProgress } from "@/components/navigation-progress";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import { CompareBar } from "@/components/compare-bar";
@@ -15,7 +15,7 @@ import "./globals.css";
 import "./storefront.css";
 import "./mobile-header.css";
 
-const body = Manrope({ subsets: ["latin", "cyrillic"], variable: "--font-body", display: "swap" });
+const body = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-body", display: "swap" });
 const mono = IBM_Plex_Mono({
   subsets: ["latin", "cyrillic"],
   weight: ["400", "500"],

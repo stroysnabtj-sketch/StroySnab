@@ -4,6 +4,9 @@
   min-height: 100vh;
   background: #f3f6fa;
   color: #172b45;
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: -0.015em;
 }
 .workspace svg,
 .mobileMenu svg,
@@ -66,8 +69,9 @@
   border: 0;
   border-radius: 8px;
   color: #d0dded;
-  font-size: 13px;
-  font-weight: 550;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
   text-decoration: none;
   background: transparent;
 }
@@ -190,7 +194,7 @@
   display: flex;
   align-items: center;
   gap: 13px;
-  font-size: 13px;
+  font-size: 14px;
   color: #53657c;
   min-width: 0;
 }
@@ -208,20 +212,21 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font-size: 12px;
+  font-size: 13px;
   min-width: 0;
 }
 .identity > div {
   display: grid;
-  gap: 3px;
+  gap: 2px;
 }
 .identity strong {
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 650;
 }
 .identity small {
   color: #627187;
-  font-size: 11px;
+  font-size: 12px;
 }
 .avatar {
   display: grid;
@@ -250,9 +255,10 @@
 }
 .workspace .content > h1,
 .workspace .content > header h1 {
-  font-size: 32px;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
+  font-size: clamp(26px, 2.2vw, 32px);
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.03em;
   color: #102f57;
   margin: 0 0 28px;
 }
@@ -313,6 +319,7 @@
 }
 .workspace .content :global(.button) {
   font-size: 13px;
+  font-weight: 600;
   min-height: 42px;
 }
 .workspace .content :global(.import-bar) {
@@ -372,7 +379,7 @@
   border-collapse: collapse;
   width: 100%;
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   margin: 0;
 }
 .cellValue {
@@ -660,9 +667,10 @@
   margin-bottom: 28px;
 }
 .pageHeading h1 {
-  font-size: 32px;
-  line-height: 1.2;
-  letter-spacing: -0.035em;
+  font-size: clamp(26px, 2.2vw, 32px);
+  line-height: 1.18;
+  font-weight: 650;
+  letter-spacing: -0.03em;
   margin: 0 0 10px;
   color: #102f57;
 }
@@ -670,7 +678,7 @@
   margin: 0;
   color: #53657c;
   font-size: 14px;
-  line-height: 1.6;
+  line-height: 1.5;
 }
 .headingMeta {
   display: inline-flex;
@@ -709,8 +717,9 @@
   justify-content: space-between;
   gap: 12px;
   color: #53657c;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
 }
 .metricTop svg {
   color: #6485ad;
@@ -718,15 +727,16 @@
 }
 .metric strong {
   display: block;
-  font-size: 24px;
-  letter-spacing: -0.035em;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: #102f57;
   margin: 14px 0 8px;
 }
 .metric:first-child strong {
-  font-size: 36px;
+  font-size: clamp(28px, 2.4vw, 34px);
 }
 .metric small {
   font-size: 12px;
@@ -765,13 +775,15 @@
   margin-bottom: 20px;
 }
 .panelHead h2 {
-  font-size: 19px;
+  font-size: 18px;
+  font-weight: 650;
   margin: 0;
   color: #102f57;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
 }
 .panelHead a {
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: #074089;
   white-space: nowrap;
 }
@@ -851,7 +863,8 @@
   border: 1px solid #dce3ec;
   background: white;
   border-radius: 8px;
-  font-size: 12px;
+  font-size: 13px;
+  font-weight: 500;
   color: #556b87;
   white-space: nowrap;
 }

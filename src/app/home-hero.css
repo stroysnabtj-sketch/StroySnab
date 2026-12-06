@@ -44,19 +44,20 @@
 .storefront-home .store-hero h1 {
   overflow-wrap: anywhere;
   margin: 0 0 18px;
-  font-size: clamp(44px, 4.4vw, 62px);
-  line-height: 1.06;
-  letter-spacing: -0.045em;
+  font-size: clamp(38px, 4vw, 54px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.028em;
   color: #fff;
 }
 .storefront-home .store-hero h1 em {
   color: #fff;
 }
 .storefront-home .store-hero p {
-  max-width: 40ch;
+  max-width: 42ch;
   margin: 0 0 26px;
   font-size: 15px;
-  line-height: 1.65;
+  line-height: 1.55;
   color: #e0e8f2;
 }
 .storefront-home .hero-banner-actions {
@@ -126,13 +127,14 @@
     padding: 30px 24px 24px;
   }
   .storefront-home .store-hero h1 {
-    font-size: clamp(30px, 9.24vw, 36px);
-    line-height: 1.08;
+    font-size: clamp(28px, 8.4vw, 36px);
+    line-height: 1.1;
+    letter-spacing: -0.025em;
     margin: 0 0 14px;
   }
   .storefront-home .store-hero p {
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.55;
     margin: 0 0 22px;
   }
   .storefront-home .hero-banner-actions {

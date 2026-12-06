@@ -136,17 +136,19 @@
 .authBrand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   color: #102f57;
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: -0.04em;
+  font-weight: 700;
+  font-size: 22px;
+  letter-spacing: -0.045em;
 }
 .authBrand small {
-  font-size: 11px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin-left: -8px;
   align-self: flex-end;
-  margin-bottom: 7px;
+  margin-bottom: 4px;
 }
 .passwordLink {
   display: block;
@@ -243,12 +245,15 @@
   gap: 14px;
   width: min(100%, 392px);
   color: #fff;
+  letter-spacing: -0.01em;
 }
 .loginPanel h1 {
   margin: 0;
   color: inherit;
-  font-size: clamp(22px, 5.5vw, 27px);
-  line-height: 1.25;
+  font-size: clamp(21px, 5.6vw, 25px);
+  line-height: 1.24;
+  font-weight: 650;
+  letter-spacing: -0.025em;
   text-align: center;
 }
 .loginPanel > .authBrand {
@@ -344,7 +349,8 @@
   border-radius: 11px;
   text-align: center;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   text-decoration: none;
 }
 .providerButton {
@@ -382,7 +388,8 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 6px 14px;
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 500;
 }
 .loginLinks a {
   display: inline-flex;
@@ -463,9 +470,9 @@
   transform: rotate(-25deg);
 }
 .loginPanel .otpStep h1 {
-  font-size: clamp(25px, 6vw, 30px);
+  font-size: clamp(23px, 5.8vw, 28px);
   font-weight: 650;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.03em;
   text-shadow: none;
 }
 .otpRecipient {
@@ -507,7 +514,7 @@
   box-shadow: 0 3px 9px #081a2c32;
   font-size: 28px;
   font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-weight: 650;
   line-height: 1;
 }
 .otpCells > span[data-active="true"] {
