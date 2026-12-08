@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { motion, useReducedMotion } from "framer-motion";
 
 let lastPathname: string | null = null;
 
@@ -51,7 +50,6 @@ function resolveDirection(prev: string | null, next: string): Direction {
 
 export function PageTransitionShell({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/";
-  const reduced = useReducedMotion();
   const [direction] = useState<Direction>(() =>
     typeof window === "undefined" ? "none" : resolveDirection(lastPathname, pathname),
   );
@@ -60,27 +58,9 @@ export function PageTransitionShell({ children }: { children: ReactNode }) {
     lastPathname = pathname;
   }, [pathname]);
 
-  const initialProps =
-    reduced || direction === "none"
-      ? false
-      : direction === "right"
-        ? { opacity: 0, x: 26, scale: 0.992 }
-        : direction === "left"
-          ? { opacity: 0, x: -26, scale: 0.992 }
-          : { opacity: 0, y: 14, scale: 0.99 };
-
   return (
-    <motion.div
-      className="page-transition-shell"
-      initial={initialProps}
-      animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
-      transition={
-        reduced || direction === "none"
-          ? { duration: 0 }
-          : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
-      }
-    >
+    <div className="page-transition-shell" data-dir={direction}>
       {children}
-    </motion.div>
+    </div>
   );
 }
