@@ -40,9 +40,6 @@ export function WorkspaceFrame({
   const brand = (
     <Link href={"/admin"} className={styles.brand}>
       <BrandMark light />
-      <strong>
-        STROYSNAB<small>.TJ</small>
-      </strong>
     </Link>
   );
   return (

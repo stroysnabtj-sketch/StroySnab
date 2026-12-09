@@ -80,9 +80,6 @@ export function SiteHeader({ className = "" }: { className?: string }) {
       <div className="shell header-inner">
         <Link href="/" className="brand" aria-label={tr("Stroysnab.tj — на главную")}>
           <BrandMark />
-          <span>
-            STROYSNAB<small>.TJ</small>
-          </span>
         </Link>
         <Link className="header-catalog-button" href="/catalog">
           <PanelsTopLeft size={18} /> {tr("Каталог")}

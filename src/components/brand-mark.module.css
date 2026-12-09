@@ -1,18 +1,7 @@
 .mark {
   display: block;
   flex: none;
-  width: 43px;
-  height: 34px;
-  object-fit: contain;
-}
-
-.light {
-  filter: brightness(0) invert(1);
-}
-
-@media (max-width: 680px) {
-  .mark {
-    width: 36px;
-    height: 30px;
-  }
+  width: clamp(136px, 15vw, 188px);
+  max-width: 100%;
+  height: auto;
 }
