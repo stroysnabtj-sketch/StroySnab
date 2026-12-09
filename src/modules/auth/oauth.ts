@@ -40,6 +40,7 @@ export function getOAuthProvidersStatus(): { google: boolean; apple: boolean } {
     process.env.GOOGLE_CLIENT_ID?.trim() && process.env.GOOGLE_CLIENT_SECRET?.trim(),
   );
   const apple = Boolean(
+    process.env.AUTH_APPLE_OAUTH_ENABLED === "true" &&
     process.env.APPLE_CLIENT_ID?.trim() &&
     process.env.APPLE_TEAM_ID?.trim() &&
     process.env.APPLE_KEY_ID?.trim() &&

@@ -100,26 +100,22 @@ export function LoginMethods({
   oauthError?: string;
 }) {
   const { tr } = useLocale();
-  const [provider, setProvider] = useState<"Apple" | "Google" | null>(null);
-  const errorText = oauthError ? (oauthErrors[oauthError] ?? oauthErrors.failed) : null;
+  const [googleNotice, setGoogleNotice] = useState(false);
+  const errorText =
+    oauthError === "link_required" && !appleEnabled
+      ? "Войдите по коду из письма и подключите Google в профиле."
+      : oauthError
+        ? (oauthErrors[oauthError] ?? oauthErrors.failed)
+        : null;
 
   return (
     <>
       <div className={styles.loginMethods}>
-        {appleEnabled ? (
+        {appleEnabled && (
           <a className={styles.providerButton} href={buildOAuthHref("apple", next)}>
             <AppleIcon />
             {tr("Продолжить с Apple")}
           </a>
-        ) : (
-          <button
-            type="button"
-            className={styles.providerButton}
-            onClick={() => setProvider("Apple")}
-          >
-            <AppleIcon />
-            {tr("Продолжить с Apple")}
-          </button>
         )}
         {googleEnabled ? (
           <a className={styles.providerButton} href={buildOAuthHref("google", next)}>
@@ -130,7 +126,7 @@ export function LoginMethods({
           <button
             type="button"
             className={styles.providerButton}
-            onClick={() => setProvider("Google")}
+            onClick={() => setGoogleNotice(true)}
           >
             <GoogleIcon />
             {tr("Продолжить с Google")}
@@ -144,15 +140,7 @@ export function LoginMethods({
         </Link>
       </div>
       <div className={styles.providerNotice} role="status">
-        {provider
-          ? tr(
-              provider === "Apple"
-                ? "Вход через Apple пока недоступен."
-                : "Вход через Google пока недоступен.",
-            )
-          : errorText
-            ? tr(errorText)
-            : null}
+        {googleNotice ? tr("Вход через Google пока недоступен.") : errorText && tr(errorText)}
       </div>
     </>
   );
