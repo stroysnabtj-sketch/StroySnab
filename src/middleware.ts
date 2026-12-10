@@ -19,6 +19,10 @@ export function middleware(request: NextRequest) {
   headers.set("Content-Security-Policy", policy);
   const response = NextResponse.next({ request: { headers } });
   response.headers.set("Content-Security-Policy", policy);
+  const commit = process.env.RAILWAY_GIT_COMMIT_SHA;
+  if (commit && /^[0-9a-f]{40}$/.test(commit)) {
+    response.headers.set("X-Stroysnab-Commit", commit);
+  }
   if (
     process.env.NODE_ENV === "production" &&
     (request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https")
