@@ -46,7 +46,7 @@ export default defineRailway(() => {
       TURNSTILE_SECRET_KEY: preserve(),
       TURNSTILE_SITE_KEY: preserve(),
     },
-    source: github("stroysnabtj-sketch/StroySnab", { branch: "main" }),
+    source: github("stroysnabtj-sketch/StroySnab", { branch: "main", checkSuites: true }),
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 10 },
     start: "node server.js",
@@ -54,7 +54,7 @@ export default defineRailway(() => {
     healthcheckTimeout: 120,
   });
   const notifications = service("StroySnab-notifications", {
-    source: github("stroysnabtj-sketch/StroySnab", { branch: "main" }),
+    source: github("stroysnabtj-sketch/StroySnab", { branch: "main", checkSuites: true }),
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     start: "node notification-worker.cjs",
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 10, cronSchedule: null },
@@ -87,7 +87,7 @@ export default defineRailway(() => {
     },
   });
   const quotation = service("StroySnab-quotation", {
-    source: github("stroysnabtj-sketch/StroySnab", { branch: "main" }),
+    source: github("stroysnabtj-sketch/StroySnab", { branch: "main", checkSuites: true }),
     build: { builder: "DOCKERFILE", dockerfilePath: "Dockerfile" },
     start: "node quotation-worker.cjs",
     deploy: { restartPolicyType: "ON_FAILURE", restartPolicyMaxRetries: 10 },
