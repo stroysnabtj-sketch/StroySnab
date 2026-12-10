@@ -7,7 +7,11 @@ RuleTester.describe = describe;
 RuleTester.it = it;
 
 const tester = new RuleTester({
-  parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
+  languageOptions: {
+    ecmaVersion: 2022,
+    sourceType: "module",
+    parserOptions: { ecmaFeatures: { jsx: true } },
+  },
 });
 const error = { messageId: "rawColor" };
 

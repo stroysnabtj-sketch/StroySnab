@@ -1,13 +1,16 @@
 /* eslint-disable @typescript-eslint/no-require-imports */
 const path = require("node:path");
 const { ESLint } = require("eslint");
+const noRawTailwindColors = require("./eslint-rules/no-raw-tailwind-colors");
 
 async function main() {
   const eslint = new ESLint({
     cwd: path.resolve(__dirname, ".."),
-    useEslintrc: true,
-    rulePaths: [path.join(__dirname, "eslint-rules")],
-    overrideConfig: { rules: { "no-raw-tailwind-colors": "error" } },
+    overrideConfig: {
+      files: ["src/**/*.{js,jsx,ts,tsx}"],
+      plugins: { storefront: { rules: { "no-raw-tailwind-colors": noRawTailwindColors } } },
+      rules: { "storefront/no-raw-tailwind-colors": "error" },
+    },
   });
   const results = await eslint.lintFiles(["src/**/*.{js,jsx,ts,tsx}"]);
   const formatter = await eslint.loadFormatter("stylish");
