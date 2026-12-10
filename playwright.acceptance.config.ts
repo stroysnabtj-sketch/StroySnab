@@ -8,6 +8,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:24130",
     browserName: "chromium",
+    locale: "ru-RU",
+    timezoneId: "UTC",
     reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
