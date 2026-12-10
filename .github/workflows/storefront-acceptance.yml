@@ -17,8 +17,8 @@ jobs:
       CI: 'true'
       PGLITE_DATA_DIR: .data/ci-unit-db
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '20'
           cache: npm
@@ -32,7 +32,7 @@ jobs:
       - run: npm run test:dispatch
       - run: npm run build:noenv
       - run: npm run test:acceptance
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()
         with:
           name: storefront-browser-report
@@ -40,3 +40,44 @@ jobs:
             .data/acceptance-report
             .data/acceptance-results
           retention-days: 14
+  containers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Build and verify the application image
+        run: |
+          docker build -t stroy-app .
+          docker run --rm --entrypoint sh stroy-app -c 'test "$(id -u)" -ne 0 && test -w /app/.next/cache && test -w /app/.data'
+      - name: Build and verify the backup image
+        run: |
+          docker build -t stroy-backups ops/backups
+          docker run --rm --entrypoint sh stroy-backups -c 'test "$(id -u)" -ne 0 && test -w /tmp'
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_DB: stroysnab_ci
+          POSTGRES_USER: stroysnab_ci
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U stroysnab_ci -d stroysnab_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm ci
+      - name: Verify historical record protections on PostgreSQL
+        env:
+          DATABASE_URL: postgresql://stroysnab_ci:local-ci-only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/stroysnab_ci
+        run: npm test -- tests/integration/record-protection.test.ts
