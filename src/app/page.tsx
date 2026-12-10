@@ -33,6 +33,14 @@ export const metadata: Metadata = {
     url: "/",
     siteName: "Stroysnab.tj",
     type: "website",
+    images: [
+      {
+        url: "/images/editorial/home-materials-yard-desktop.webp",
+        width: 1600,
+        height: 900,
+        alt: "Строительные материалы на складе StroySnab",
+      },
+    ],
   },
 };
 
