@@ -22,7 +22,8 @@ export function buildContentSecurityPolicy(nonce: string, development: boolean) 
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https://challenges.cloudflare.com${development ? " 'unsafe-eval'" : ""}`,
-    "style-src 'self' 'unsafe-inline'",
+    development ? "style-src 'self' 'unsafe-inline'" : `style-src 'self' 'nonce-${nonce}'`,
+    ...(!development ? ["style-src-attr 'unsafe-inline'"] : []),
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
     `connect-src 'self' https://challenges.cloudflare.com https://tile.openstreetmap.org${analyticsConnect ? ` ${analyticsConnect}` : ""}${development ? " ws: wss:" : ""}`,
