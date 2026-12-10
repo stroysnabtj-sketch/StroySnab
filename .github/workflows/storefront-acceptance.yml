@@ -53,6 +53,30 @@ jobs:
         run: |
           docker build -t stroy-backups ops/backups
           docker run --rm --entrypoint sh stroy-backups -c 'test "$(id -u)" -ne 0 && test -w /tmp'
+      - name: Restore a fixture dump as the backup user
+        run: |
+          docker run --rm -i --entrypoint sh stroy-backups -eu -s <<'SH'
+          source_dir=$(mktemp -d)
+          export PGHOST="$source_dir" PGPORT=55433
+          initdb -D "$source_dir/db" --auth=trust --no-locale
+          pg_ctl -D "$source_dir/db" -l "$source_dir/server.log" \
+            -o "-c listen_addresses='' -k $source_dir -p $PGPORT" -w start
+          trap 'pg_ctl -D "$source_dir/db" -m immediate -w stop' EXIT
+          psql -d postgres -v ON_ERROR_STOP=1 \
+            -c 'CREATE TABLE backup_fixture (id integer PRIMARY KEY); INSERT INTO backup_fixture VALUES (1);'
+          pg_dump -Fc -d postgres -f "$source_dir/fixture.dump"
+          python3 - "$source_dir" <<'PY'
+          from pathlib import Path
+          import sys
+          from backup import verify_restore
+
+          source = Path(sys.argv[1])
+          restore = source / "restore"
+          restore.mkdir()
+          if verify_restore(source / "fixture.dump", restore) != 1:
+              raise SystemExit("Expected one restored application table")
+          PY
+          SH
   postgres:
     runs-on: ubuntu-latest
     timeout-minutes: 10
