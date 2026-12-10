@@ -62,13 +62,12 @@ def verify_restore(archive, workdir):
     cluster = workdir / "cluster"
     socket = workdir / "socket"
     socket.mkdir()
-    run(["chown", "-R", "postgres:postgres", str(workdir)])
-    run(["gosu", "postgres", "initdb", "-D", str(cluster), "--auth=trust", "--no-locale", "--encoding=UTF8"])
     # Remove production credentials from every local restore subprocess.
     local_env = {key: value for key, value in os.environ.items()
-                 if not key.startswith(("PG", "DATABASE", "BACKUP_S3", "AWS"))}
+                 if not key.startswith(("PG", "DATABASE", "BACKUP_S3", "SOURCE_S3", "AWS"))}
     local_env.update(PGHOST=str(socket), PGPORT="55432", PGUSER="postgres", PGDATABASE="postgres")
-    run(["gosu", "postgres", "pg_ctl", "-D", str(cluster), "-l", str(workdir / "postgres.log"),
+    run(["initdb", "-D", str(cluster), "--auth=trust", "--no-locale", "--encoding=UTF8"], env=local_env)
+    run(["pg_ctl", "-D", str(cluster), "-l", str(workdir / "postgres.log"),
          "-o", "-c listen_addresses='' -k " + str(socket) + " -p 55432", "-w", "start"], env=local_env)
     try:
         run(["pg_restore", "--exit-on-error", "--no-owner", "--no-acl", "--dbname=postgres", str(archive)], env=local_env)
@@ -78,7 +77,7 @@ def verify_restore(archive, workdir):
             raise RuntimeError("Restored database has no application tables")
         return count
     finally:
-        run(["gosu", "postgres", "pg_ctl", "-D", str(cluster), "-m", "immediate", "-w", "stop"], env=local_env)
+        run(["pg_ctl", "-D", str(cluster), "-m", "immediate", "-w", "stop"], env=local_env)
 
 
 def publish(s3, bucket, archive, key, manifest, keep):

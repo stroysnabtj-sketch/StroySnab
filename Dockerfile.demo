@@ -28,7 +28,8 @@ COPY --from=builder /app/assets ./assets
 COPY --from=builder /app/demo-init.cjs ./demo-init.cjs
 COPY --from=builder /app/scripts/demo-entrypoint.mjs /app/scripts/demo-guard.mjs ./scripts/
 COPY --from=builder /app/node_modules/@electric-sql/pglite ./node_modules/@electric-sql/pglite
-RUN mkdir -p /app/.data/storage && chown -R node:node /app/.data
+RUN mkdir -p /app/.next/cache /app/.data/storage \
+    && chown node:node /app/.next/cache /app/.data /app/.data/storage
 USER node
 EXPOSE 3000
 CMD ["node", "scripts/demo-entrypoint.mjs"]

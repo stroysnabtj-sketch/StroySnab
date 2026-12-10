@@ -18,6 +18,12 @@ npm run build:noenv
 docker-compose up --build
 ```
 
+Если том `storage_data` уже использовался старым образом, перед первым запуском новой версии назначьте пользователя `node` владельцем каталога загрузок и его содержимого:
+
+```bash
+docker compose run --rm --no-deps --user 0 --entrypoint chown app -R node:node /app/.data/storage
+```
+
 ## Структура
 
 - `src/app` — страницы и REST Route Handlers.

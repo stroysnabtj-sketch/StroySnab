@@ -3,4 +3,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 python3
 WORKDIR /backup
 COPY backup.py ./backup.py
 COPY file_backup.py ./file_backup.py
+USER postgres
 ENTRYPOINT ["python3", "/backup/backup.py"]

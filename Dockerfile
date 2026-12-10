@@ -23,5 +23,8 @@ COPY --from=builder /app/notification-worker.cjs ./notification-worker.cjs
 COPY --from=builder /app/quotation-worker.cjs ./quotation-worker.cjs
 # Next traces web imports only; the standalone worker also loads the database adapter entrypoint.
 COPY --from=builder /app/node_modules/@electric-sql/pglite ./node_modules/@electric-sql/pglite
+RUN mkdir -p /app/.next/cache /app/.data/storage \
+    && chown node:node /app/.next/cache /app/.data /app/.data/storage
+USER node
 EXPOSE 3000
 CMD ["node", "server.js"]
