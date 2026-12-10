@@ -31,7 +31,6 @@ it("rolls back the assignment when its mandatory audit write fails", async () =>
     expect(await db.select().from(orders).where(eq(orders.id, order.id))).toEqual([order]);
     expect(await db.select().from(auditLog).where(eq(auditLog.entityId, order.id))).toEqual([]);
   } finally {
-    await db.delete(auditLog).where(eq(auditLog.entityId, order.id));
     await db.delete(orders).where(eq(orders.id, order.id));
   }
 });
@@ -98,7 +97,6 @@ it("keeps the winning assignment and its audit record when a competing stale edi
     expect(await db.select().from(orders).where(eq(orders.id, order.id))).toEqual([saved]);
     expect(await db.select().from(auditLog).where(eq(auditLog.entityId, order.id))).toEqual(audit);
   } finally {
-    await db.delete(auditLog).where(eq(auditLog.entityId, order.id));
     await db.delete(orders).where(eq(orders.id, order.id));
     await db.delete(users).where(eq(users.id, actor.id));
   }

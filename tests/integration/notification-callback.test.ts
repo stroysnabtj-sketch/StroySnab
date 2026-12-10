@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/notifications/sms/callback/route";
 import { getDb } from "@/db";
-import { auditLog, notificationAttempts, notificationOutbox } from "@/db/schema";
+import { notificationAttempts, notificationOutbox } from "@/db/schema";
 import { dispatchNotifications, retryNotification } from "@/modules/notifications/worker";
 
 const secret = "a-test-callback-secret-long-enough";
@@ -56,7 +56,6 @@ async function acceptedMessage(messageId: string) {
     attempts: async () =>
       db.select().from(notificationAttempts).where(eq(notificationAttempts.notificationId, id)),
     clean: async () => {
-      await db.delete(auditLog).where(eq(auditLog.entityId, id));
       await db.delete(notificationOutbox).where(eq(notificationOutbox.id, id));
     },
   };

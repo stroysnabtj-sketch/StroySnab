@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, notExists } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getDb } from "@/db";
 import { auditLog, notificationOutbox, orderPayments, orders, users } from "@/db/schema";
@@ -23,6 +23,7 @@ async function fixture(status: "CONFIRMED" | "CANCELLED" = "CONFIRMED") {
       customerName: "Ledger test",
       customerPhone: "+992900111224",
       deliveryAddress: "Test address",
+      deliveryTotalDirams: "1000",
       totalDirams: "1000",
       status,
     })
@@ -42,9 +43,13 @@ async function fixture(status: "CONFIRMED" | "CANCELLED" = "CONFIRMED") {
     }),
     clean: async () => {
       await db.delete(notificationOutbox).where(eq(notificationOutbox.entityId, order.id));
-      await db.delete(auditLog).where(eq(auditLog.entityId, order.id));
-      await db.delete(orderPayments).where(eq(orderPayments.orderId, order.id));
-      await db.delete(orders).where(eq(orders.id, order.id));
+      // Retain ledger entries and their parent order in the test database.
+      await db.delete(orders).where(
+        and(
+          eq(orders.id, order.id),
+          notExists(db.select({ id: orderPayments.id }).from(orderPayments).where(eq(orderPayments.orderId, order.id))),
+        ),
+      );
       await db.delete(users).where(eq(users.id, actor.id));
     },
   };

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { getDb } from "@/db";
-import { auditLog, categories, products, users } from "@/db/schema";
+import { categories, products, users } from "@/db/schema";
 import type { SessionUser } from "@/modules/auth/session";
 import { createProduct, updateProduct } from "@/modules/catalog/admin-service";
 import {
@@ -43,8 +43,6 @@ async function fixture() {
       markupPercent: "7",
     },
     clean: async () => {
-      const rows = await db.select().from(products).where(eq(products.categoryId, category.id));
-      for (const row of rows) await db.delete(auditLog).where(eq(auditLog.entityId, row.id));
       await db.delete(products).where(eq(products.categoryId, category.id));
       await db.delete(categories).where(eq(categories.id, category.id));
     },
