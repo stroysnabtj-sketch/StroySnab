@@ -126,7 +126,7 @@ test("map selection, reverse address and Turnstile coexist with CSP", async ({ p
   await expect(map.locator(".leaflet-tile-loaded").first()).toBeVisible();
   await map.click({ position: { x: 130, y: 100 } });
   await expect(page.getByText("Душанбе, улица Рудаки, 10", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Указать вручную", exact: true }).click();
+  await page.getByRole("button", { name: "Указать адрес вручную", exact: true }).click();
   await expect(page.getByLabel("Адрес доставки", { exact: true })).toHaveValue("улица Рудаки, 10");
   await page.goto("/auth/register");
   await expect
