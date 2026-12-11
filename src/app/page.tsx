@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { unstable_cache } from "next/cache";
 import { connection } from "next/server";
-import { ArrowRight, Package, Truck } from "lucide-react";
+import { ArrowRight, LayoutGrid, Package, Truck } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { CategoryTile } from "@/components/category-tile";
@@ -21,6 +21,7 @@ import { HomeCardGrid } from "@/components/home-card-grid";
 import { HomeAdvertising } from "@/components/home-advertising";
 
 import { CATEGORIES_TREE } from "@/modules/catalog/categories-data";
+import { categoryPhoto } from "@/modules/catalog/placeholder-images";
 import "./home-mobile.css";
 import "./home-hero.css";
 
@@ -110,6 +111,20 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+        <nav className="shell home-mobile-categories" aria-label={tr("Каталог")}>
+          <Link href="/catalog">
+            <span><LayoutGrid size={22} aria-hidden="true" /></span>
+            {tr("Все разделы")}
+          </Link>
+          {featuredRoots.slice(0, 3).map((category) => (
+            <Link key={category.id} href={`/catalog?category=${encodeURIComponent(category.slug)}`}>
+              <span>
+                <Image src={categoryPhoto(category.slug, category.nameRu)} alt="" width={48} height={40} />
+              </span>
+              {tr(category.nameRu)}
+            </Link>
+          ))}
+        </nav>
         <section className="shell home-categories-section">
           <div className="section-head">
             <h2>{tr("Каталог")}</h2>

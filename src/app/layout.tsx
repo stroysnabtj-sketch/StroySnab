@@ -16,6 +16,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import "./storefront.css";
 import "./mobile-header.css";
+import "./mobile-store.css";
 
 const body = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-body", display: "swap" });
 const mono = IBM_Plex_Mono({
