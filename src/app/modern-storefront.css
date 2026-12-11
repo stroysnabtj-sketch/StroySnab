@@ -913,7 +913,7 @@ body:has(.site-header) .empty {
 
 .product-card-sku-inline {
   font-size: 10px;
-  color: #7c8ea4;
+  color: #596d85;
 }
 
 .product-card-title-link {
@@ -977,7 +977,7 @@ body:has(.site-header) .empty {
 .product-card .product-card-unit {
   font-size: 11px;
   font-weight: 500;
-  color: #6b7d93;
+  color: #596d85;
   white-space: nowrap;
 }
 

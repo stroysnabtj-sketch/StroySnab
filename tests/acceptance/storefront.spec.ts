@@ -32,9 +32,14 @@ test("language persists across server rendering and navigation", async ({ page }
   await expect(page.locator("html")).toHaveAttribute("lang", "tg");
   await expect(page.getByRole("heading", { name: "Феҳрист", exact: true })).toBeVisible();
   await page.goto("/auth/register");
+  await expect(page.locator("html")).toHaveAttribute("lang", "tg");
   await expect(page.getByRole("heading", { name: "Бақайдгирӣ", exact: true })).toBeVisible();
   await expect(page.getByLabel("Ному насаб", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Переключить на русский" }).click();
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Переключить на русский", exact: true }).click();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ru");
+  await page.goto("/auth/register");
   await expect(page.locator("html")).toHaveAttribute("lang", "ru");
   await expect(page.getByRole("heading", { name: "Регистрация", exact: true })).toBeVisible();
 });
@@ -67,39 +72,32 @@ test("home internal links resolve", async ({ page, request }) => {
     expect(response.status(), href).toBeLessThan(400);
   }
 });
-test("mobile and desktop home visual baseline", async ({ page }) => {
-  for (const width of [390, 1440]) {
+for (const width of [390, 1440]) {
+  test(`home visual baseline at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".store-hero")).toBeVisible();
-    await page
-      .locator(".site-header")
-      .evaluate((el) => el.setAttribute("style", "position:relative"));
     await expect(page).toHaveScreenshot(`home-${width}.png`, {
       animations: "disabled",
       fullPage: false,
       mask: [page.locator(".home-products-section"), page.locator(".cart-counter")],
     });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-  }
-});
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+}
 test("Tajik mobile hero keeps compact action labels", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/");
   await page.getByRole("button", { name: "Ба забони тоҷикӣ", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "tg");
-  await expect(page.getByRole("link", { name: "Гирифтани КП", exact: true }).first()).toBeVisible();
+  const actions = page.locator(".hero-banner-actions");
+  await expect(actions.getByRole("link", { name: "Дидани мол", exact: true })).toBeVisible();
+  const height = await actions.evaluate((el) => el.getBoundingClientRect().height);
+  expect(height).toBeLessThanOrEqual(56);
   await expect(page).toHaveScreenshot("home-tg-390.png", {
     animations: "disabled",
     mask: [page.locator(".home-products-section"), page.locator(".cart-counter")],
   });
-  const height = await page
-    .locator(".hero-banner-actions")
-    .evaluate((el) => el.getBoundingClientRect().height);
-  expect(height).toBeLessThanOrEqual(56);
 });
 test("map selection, reverse address and Turnstile coexist with CSP", async ({ page }) => {
   const failures: string[] = [];
@@ -153,6 +151,22 @@ test("Tajik custom unit retains canonical form behavior", async ({ page, context
   await page.getByLabel("Воҳидро ворид кунед *", { exact: true }).fill("рулон");
   await expect(page.locator("select")).toHaveValue("другое");
 });
+test.describe("first visit", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("mobile welcome can be dismissed and stays dismissed", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/");
+    const welcome = page.getByRole("dialog", { name: "StroySnab.tj" });
+    await expect(welcome).toBeVisible();
+    await welcome.getByRole("button", { name: "Пропустить" }).click();
+    await expect(welcome).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".store-hero")).toBeVisible();
+    await expect(welcome).toHaveCount(0);
+  });
+});
+
 test("mobile menu and search work from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/");

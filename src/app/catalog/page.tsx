@@ -177,7 +177,9 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         <SiteHeader />
         <main className="shell catalog-browse-page">
           {breadcrumb}
-          <h1 className="sr-only">{current ? tr(current.nameRu) : tr("Каталог")}</h1>
+          <h1 className="sr-only catalog-browse-heading">
+            {current ? tr(current.nameRu) : tr("Каталог")}
+          </h1>
           <section className="catalog-category-grid" aria-label="Категории каталога">
             {children.map((category, index) => (
               <CategoryReveal key={category.id} index={index} columns={4}>

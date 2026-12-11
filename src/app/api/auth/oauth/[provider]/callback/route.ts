@@ -4,6 +4,7 @@ import { withSessionCookie } from "@/modules/auth/http";
 import {
   completeOAuthLogin,
   exchangeOAuthCode,
+  getOAuthProvidersStatus,
   isOAuthProvider,
   oauthNonceCookie,
   verifyOAuthState,
@@ -29,7 +30,10 @@ async function handleOAuthCallback(
   params: { code: string | null; state: string | null; error: string | null; user?: string | null },
 ) {
   const origin = oauthAppOrigin();
-  if (!isOAuthProvider(providerParam)) {
+  if (
+    !isOAuthProvider(providerParam) ||
+    (providerParam === "apple" && !getOAuthProvidersStatus().apple)
+  ) {
     return NextResponse.redirect(new URL("/auth/login?oauthError=unavailable", origin), 303);
   }
   const nonceCookie = oauthNonceCookie(providerParam);

@@ -61,7 +61,7 @@ export async function AuthPage({
     <main className={styles.loginScene}>
       <section className={`${styles.loginPanel} ${showMethods ? "" : styles.loginPanelForm}`}>
         <Link href="/" className={styles.authBrand} aria-label="StroySnab.tj">
-          <BrandMark light /> STROYSNAB<small>.TJ</small>
+          <BrandMark light />
         </Link>
         <h1>{staffCopy?.title ?? tr(t(titleKey))}</h1>
         {staffCopy && <p className={styles.providerNotice}>{staffCopy.hint}</p>}

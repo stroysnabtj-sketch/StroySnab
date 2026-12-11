@@ -172,7 +172,7 @@ test("@roles guests and customers cannot open admin pages or APIs", async ({ con
 });
 const visualScreens = [
   ["catalog", "/catalog", 1440, "guest"],
-  ["product", "/product/cement-bags-01", 390, "guest"],
+  ["product", "/product/ceresit-2047476", 390, "guest"],
   ["registration", "/auth/register", 390, "guest"],
   ["account", "/account", 1440, "customer"],
   ["profile", "/account/profile", 390, "customer"],
@@ -210,7 +210,8 @@ for (const [name, path, width, role] of visualScreens)
       }),
     );
     await page.route("https://challenges.cloudflare.com/**", (r) => r.abort());
-    await page.goto(path);
+    const response = await page.goto(path);
+    expect(response?.status(), path).toBe(200);
     await settled(page);
     await page.evaluate(() => document.fonts.ready);
     await expect(page).toHaveScreenshot(`${name}-${width}.png`, {

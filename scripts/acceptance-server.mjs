@@ -5,6 +5,7 @@ mkdirSync(".data", { recursive: true });
 const env = {
   ...process.env,
   DATABASE_URL: "",
+  TZ: "UTC",
   PGLITE_DATA_DIR: mkdtempSync(path.resolve(".data/acceptance-db-")),
   AUTH_EMAIL_PROVIDER: "disabled",
   AUTH_SMS_PROVIDER: "disabled",

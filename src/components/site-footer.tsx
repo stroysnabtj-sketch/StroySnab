@@ -13,9 +13,6 @@ export function SiteFooter() {
         <div>
           <Link href="/" className="brand footer-brand">
             <BrandMark light />
-            <span>
-              STROYSNAB<small>.TJ</small>
-            </span>
           </Link>
           <p>{tr(t("footer.note"))}</p>
         </div>

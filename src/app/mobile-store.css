@@ -1,0 +1,205 @@
+.home-mobile-categories {
+  display: none;
+}
+
+.storefront-contact-row > svg {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .mobile-bottom-nav {
+    inset: auto 0 0;
+    gap: 0;
+    padding: 0 6px env(safe-area-inset-bottom, 0px);
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow: none;
+  }
+
+  .mobile-bottom-nav a {
+    gap: 4px;
+    min-height: 54px;
+  }
+
+  .mobile-bottom-nav a[aria-current="page"] {
+    color: var(--brand);
+    font-weight: 750;
+  }
+
+  .mobile-bottom-pill {
+    inset: 4px calc(50% - 17px) auto;
+    height: 26px;
+    border-radius: 9px;
+    background: var(--brand-100);
+    box-shadow: none;
+  }
+
+  .mobile-bottom-nav a[aria-current="page"] .mobile-bottom-badge {
+    background: var(--brand);
+    color: white;
+  }
+
+  .site-header .mobile-site-nav {
+    padding-block: 8px 12px;
+    border-radius: 0 0 16px 16px;
+  }
+
+  .site-header .mobile-site-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 46px;
+    padding-inline: 12px;
+  }
+
+  .site-header .header-actions .header-favorites-action,
+  .site-header .header-actions .header-cart-action {
+    display: none;
+  }
+
+  .product-grid .product-card {
+    height: 100%;
+    border-color: var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: none;
+  }
+
+  .product-grid .product-card-image {
+    height: auto;
+    min-height: 132px;
+    aspect-ratio: 1.32;
+    background: var(--brand-50);
+  }
+
+  .product-grid .product-card-image img {
+    object-fit: contain;
+    padding: 14px 16px;
+    mix-blend-mode: multiply;
+  }
+
+  .product-grid .product-card-quick-actions {
+    inset: 4px 4px auto;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .product-grid .product-card-quick-actions .product-quick-btn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    color: var(--brand);
+    background: color-mix(in srgb, var(--surface) 90%, transparent);
+    pointer-events: auto;
+  }
+
+  .product-grid .product-card-quick-actions .product-quick-btn.is-active {
+    background: var(--brand-100);
+  }
+
+  .product-grid .product-card-quick-actions .product-favorite-btn.is-active svg {
+    fill: currentColor;
+  }
+
+  .product-grid .product-card .product-card-body {
+    padding: 10px;
+  }
+
+  .product-grid .product-card .product-card-title {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+
+  .product-grid .product-card .product-card-price {
+    color: var(--brand-graphite);
+    font-size: 18px;
+    line-height: 1.15;
+  }
+
+  .product-grid .product-card .price-container:empty {
+    display: none;
+  }
+
+  .product-grid .product-card-action-bar .button {
+    min-height: 44px;
+    border-radius: 9px;
+  }
+
+  .catalog-category-grid .category-photo-card {
+    min-height: 148px;
+    border-color: var(--line);
+    background: var(--brand-50);
+  }
+
+  .catalog-browse-page .catalog-browse-heading {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 13px;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+    text-align: center;
+    font-size: 23px;
+    line-height: 1.2;
+  }
+
+  .catalog-category-grid .category-photo-card .category-tile-media {
+    inset: 7px 12px 53px;
+    background: transparent;
+  }
+
+  .catalog-category-grid .category-tile-photo {
+    mix-blend-mode: multiply;
+  }
+
+  .catalog-category-grid .category-photo-card .category-tile-content {
+    inset: auto 9px 9px;
+  }
+
+  .product-page-shell .product-gallery-main {
+    background: var(--brand-50);
+    border-radius: 14px;
+  }
+
+  .product-page-shell .product-gallery-thumbs {
+    scroll-snap-type: x proximity;
+  }
+
+  .product-page-shell .thumb-btn {
+    scroll-snap-align: start;
+    border-radius: 8px;
+  }
+
+  .product-page-shell .product-buy,
+  .cart-layout .cart-summary {
+    border-color: var(--line);
+    border-radius: 14px;
+    background: var(--brand-50);
+  }
+
+  .storefront-contacts .prose .storefront-contact-row {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 51px;
+    margin: 0;
+    padding-block: 4px;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+
+  .storefront-contact-row > svg {
+    display: block;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 8px;
+    border-radius: 50%;
+    background: var(--brand-100);
+    color: var(--brand);
+  }
+}
