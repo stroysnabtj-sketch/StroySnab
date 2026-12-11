@@ -7,7 +7,7 @@
 }
 @media (max-width: 760px) {
   .site-header .header-favorites-action {
-    display: none;
+    display: grid;
   }
   .site-header .mobile-site-menu {
     display: grid;
@@ -64,6 +64,14 @@
   }
   .site-header .header-search-wrap {
     display: block;
+    max-height: 56px;
+    opacity: 1;
+    transform: translateY(0);
+    overflow: visible;
+    transition:
+      max-height 340ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 240ms ease,
+      transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
   }
   .site-header .header-search {
     height: 40px;
@@ -78,10 +86,17 @@
     height: 38px;
   }
   .site-header.header-compact .header-search-wrap {
-    display: none;
+    display: block;
+    max-height: 0;
+    opacity: 0;
+    transform: translateY(-8px);
+    overflow: hidden;
+    pointer-events: none;
   }
   .site-header.header-compact .header-inner {
-    padding-block: 4px;
+    height: auto;
+    min-height: 52px;
+    padding-block: 6px;
   }
 }
 

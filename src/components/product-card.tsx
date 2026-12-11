@@ -28,43 +28,45 @@ export function ProductCard({ product }: { product: PublicProduct }) {
     (product as PublicProduct & { imageUrl?: string | null }).imageUrl || product.imageKey;
   return (
     <article className="product-card">
-      <div className="product-card-quick-actions">
-        <button
-          type="button"
-          className={`product-quick-btn ${isFavorite ? "is-active" : ""}`}
-          aria-pressed={isFavorite}
-          aria-label={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
-          title={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
-          onClick={() => toggleFavorite(product.id)}
-        >
-          <Heart size={16} aria-hidden="true" />
-        </button>
-        <button
-          type="button"
-          className={`product-quick-btn ${isCompared ? "is-active" : ""}`}
-          aria-pressed={isCompared}
-          aria-label={isCompared ? tr("Убрать из сравнения") : tr("В сравнение")}
-          title={isCompared ? tr("Убрать из сравнения") : tr("В сравнение")}
-          onClick={() => toggleCompare(product.id)}
-        >
-          <Scale size={16} aria-hidden="true" />
-        </button>
+      <div className="product-card-media-wrap">
+        <div className="product-card-quick-actions">
+          <button
+            type="button"
+            className={`product-quick-btn ${isFavorite ? "is-active" : ""}`}
+            aria-pressed={isFavorite}
+            aria-label={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
+            title={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
+            onClick={() => toggleFavorite(product.id)}
+          >
+            <Heart size={16} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={`product-quick-btn ${isCompared ? "is-active" : ""}`}
+            aria-pressed={isCompared}
+            aria-label={isCompared ? tr("Убрать из сравнения") : tr("В сравнение")}
+            title={isCompared ? tr("Убрать из сравнения") : tr("В сравнение")}
+            onClick={() => toggleCompare(product.id)}
+          >
+            <Scale size={16} aria-hidden="true" />
+          </button>
+        </div>
+        <Link href={`/product/${product.slug}`} className="product-card-image" aria-label={name}>
+          {image ? (
+            <Image
+              src={image}
+              alt=""
+              fill
+              sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 25vw"
+            />
+          ) : (
+            <ProductArt
+              variant={getArtVariant(product.categorySlug, product.name)}
+              className="product-art-svg"
+            />
+          )}
+        </Link>
       </div>
-      <Link href={`/product/${product.slug}`} className="product-card-image" aria-label={name}>
-        {image ? (
-          <Image
-            src={image}
-            alt=""
-            fill
-            sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 25vw"
-          />
-        ) : (
-          <ProductArt
-            variant={getArtVariant(product.categorySlug, product.name)}
-            className="product-art-svg"
-          />
-        )}
-      </Link>
       <div className="product-card-body">
         <div className="product-card-brand-row">
           {product.brand ? (
@@ -86,23 +88,27 @@ export function ProductCard({ product }: { product: PublicProduct }) {
         <Link href={`/product/${product.slug}`} className="product-card-title-link">
           <h3 className="product-card-title">{name}</h3>
         </Link>
-        <div className="price-container">
-          {product.priceDirams !== null && (
-            <div className="product-card-price-row">
-              <strong className="product-card-price">{formatTJS(product.priceDirams)}</strong>
-              <span className="product-card-unit">/ {tr(product.unit)}</span>
+        <div className="product-card-footer">
+          <div className="product-card-meta-stack">
+            <div className="price-container">
+              {product.priceDirams !== null && (
+                <div className="product-card-price-row">
+                  <strong className="product-card-price">{formatTJS(product.priceDirams)}</strong>
+                  <span className="product-card-unit">/ {tr(product.unit)}</span>
+                </div>
+              )}
+            </div>
+          </div>
+          {inStock && product.offerId && (
+            <div className="product-card-action-bar">
+              <AddToCartButton
+                offerId={product.offerId}
+                minOrderQty={product.minOrderQty}
+                iconOnly
+              />
             </div>
           )}
         </div>
-        <div className="product-card-status" data-stock={inStock}>
-          <span className="status-indicator" />
-          <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
-        </div>
-        {inStock && product.offerId && (
-          <div className="product-card-action-bar">
-            <AddToCartButton offerId={product.offerId} minOrderQty={product.minOrderQty} />
-          </div>
-        )}
       </div>
     </article>
   );

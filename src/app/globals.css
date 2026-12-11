@@ -3668,11 +3668,12 @@ textarea.input { min-height: 120px; resize: vertical; }
     grid-template-columns: 1fr;
   }
 }
-.page-transition { width:100%; min-height:100%; animation:page-enter .22s cubic-bezier(.16,1,.3,1) both; }
-.page-transition-shell { width:100%; min-height:100%; overflow-x:clip; }
-.page-transition-shell[data-dir="right"] > :not(.site-header) { animation:route-in-right 220ms cubic-bezier(.22,1,.36,1) backwards; }
-.page-transition-shell[data-dir="left"] > :not(.site-header) { animation:route-in-left 220ms cubic-bezier(.22,1,.36,1) backwards; }
-.page-transition-shell[data-dir="vertical"] > :not(.site-header) { animation:route-in-up 200ms cubic-bezier(.22,1,.36,1) backwards; }
+.page-transition { width:100%; min-height:100%; animation:page-enter .2s cubic-bezier(.22,1,.36,1) backwards; }
+.page-transition-shell { width:100%; min-height:100%; }
+.page-transition-shell > main { overflow-x:clip; }
+.page-transition-shell[data-dir="right"] > :not(.site-header) { animation:route-in-right 190ms cubic-bezier(.22,1,.36,1) backwards; }
+.page-transition-shell[data-dir="left"] > :not(.site-header) { animation:route-in-left 190ms cubic-bezier(.22,1,.36,1) backwards; }
+.page-transition-shell[data-dir="vertical"] > :not(.site-header) { animation:route-in-up 180ms cubic-bezier(.22,1,.36,1) backwards; }
 @keyframes route-in-right { from { opacity:0; transform:translate3d(12px,0,0); } to { opacity:1; transform:translate3d(0,0,0); } }
 @keyframes route-in-left { from { opacity:0; transform:translate3d(-12px,0,0); } to { opacity:1; transform:translate3d(0,0,0); } }
 @keyframes route-in-up { from { opacity:0; transform:translate3d(0,8px,0); } to { opacity:1; transform:translate3d(0,0,0); } }

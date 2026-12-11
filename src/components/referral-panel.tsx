@@ -1,15 +1,17 @@
 "use client";
 import { useRef, useState } from "react";
-import { Copy, Check, Share2, UsersRound, Link2, Clock3, Gift } from "lucide-react";
+import { Copy, Check, Share2, UsersRound, Link2, Clock3, Gift, Sparkles } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
 import { showToast } from "./ui-toast";
 import styles from "./referral.module.css";
+
 type Summary = {
   code: string;
   link: string;
   stats: { invited: number; pending: number; credited: number };
   bonusPercent?: string;
 };
+
 export function ReferralPanel({
   code,
   link,
@@ -21,10 +23,11 @@ export function ReferralPanel({
   const [copied, setCopied] = useState(false);
   const [hint, setHint] = useState("");
   const copiedUntil = useRef(0);
+
   async function copy() {
     try {
       await navigator.clipboard.writeText(link);
-      showToast("Ссылка скопирована");
+      showToast(tr("Ссылка скопирована"));
       const until = Date.now() + 2000;
       copiedUntil.current = until;
       setCopied(true);
@@ -38,6 +41,7 @@ export function ReferralPanel({
       setHint(tr("Выделите ссылку и скопируйте её вручную"));
     }
   }
+
   async function share() {
     if (!navigator.share) {
       await copy();
@@ -49,24 +53,42 @@ export function ReferralPanel({
       if ((error as Error).name !== "AbortError") await copy();
     }
   }
+
   const cards = [
     { title: "Приглашённых", value: stats.invited, icon: UsersRound },
     { title: "Ожидают начисления", value: stats.pending, icon: Clock3 },
     { title: "Начислений", value: stats.credited, icon: Gift },
   ];
+
   return (
     <div className={styles.stack}>
       <section className={styles.invitation} aria-labelledby="referral-title">
-        <div>
+        <div className={styles.invitationCopy}>
+          <span className={styles.invitationKicker}>
+            <Sparkles size={14} aria-hidden="true" />
+            {tr("Партнёрский бонус")}
+          </span>
           <h2 id="referral-title">{tr("Приглашайте друзей и коллег")}</h2>
           {Number(bonusPercent) > 0 && (
             <p>{tr("Бонус от суммы материалов в первом доставленном заказе друга")}</p>
           )}
         </div>
-        {Number(bonusPercent) > 0 && <strong className={styles.bonus}>{bonusPercent}%</strong>}
+        {Number(bonusPercent) > 0 && (
+          <div className={styles.bonusBadge}>
+            <strong className={styles.bonus}>{bonusPercent}%</strong>
+            <span>{tr("бонус")}</span>
+          </div>
+        )}
       </section>
+
       <section className={styles.card} aria-labelledby="referral-link-title">
-        <h2 id="referral-link-title">{tr("Ваша ссылка приглашения")}</h2>
+        <div className={styles.cardHeaderRow}>
+          <h2 id="referral-link-title">{tr("Ваша ссылка приглашения")}</h2>
+          <span className={styles.codePill}>
+            {tr("Код приглашения")}: <strong>{code}</strong>
+          </span>
+        </div>
+
         <label htmlFor="referral-link" className="sr-only">
           {tr("Реферальная ссылка")}
         </label>
@@ -85,28 +107,31 @@ export function ReferralPanel({
           </div>
           <button type="button" className="button button-primary" onClick={copy}>
             {copied ? (
-              <Check size={18} aria-hidden="true" />
+              <Check size={17} aria-hidden="true" />
             ) : (
-              <Copy size={18} aria-hidden="true" />
+              <Copy size={17} aria-hidden="true" />
             )}
-            {tr(copied ? "Скопировано" : "Скопировать ссылку")}
+            <span>{tr(copied ? "Скопировано" : "Скопировать ссылку")}</span>
           </button>
           <button type="button" className="button button-secondary" onClick={share}>
-            <Share2 size={18} aria-hidden="true" />
-            {tr("Поделиться")}
+            <Share2 size={17} aria-hidden="true" />
+            <span>{tr("Поделиться")}</span>
           </button>
         </div>
-        <div className={styles.caption}>
-          {tr("Код приглашения")}: <strong>{code}</strong>
-        </div>
-        <p className={styles.hint} role="status" aria-live="polite">
-          {hint || (copied ? tr("Ссылка скопирована") : "")}
-        </p>
+
+        {(hint || copied) && (
+          <p className={styles.hint} role="status" aria-live="polite">
+            {hint || (copied ? tr("Ссылка скопирована") : "")}
+          </p>
+        )}
       </section>
+
       <div className={styles.stats}>
         {cards.map(({ title, value, icon: Icon }) => (
           <section className={styles.stat} key={title}>
-            <Icon size={21} aria-hidden="true" />
+            <span className={styles.statIcon} aria-hidden="true">
+              <Icon size={20} />
+            </span>
             <strong>
               {new Intl.NumberFormat(locale === "tg" ? "tg-TJ" : "ru-RU").format(value)}
             </strong>

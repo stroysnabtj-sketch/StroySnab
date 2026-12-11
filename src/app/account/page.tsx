@@ -1,19 +1,32 @@
 import { getTranslator } from "@/i18n/server";
 import Link from "next/link";
 import { desc, eq } from "drizzle-orm";
-import { ArrowRight, ClipboardList, Gift, MapPin, ShoppingBag } from "lucide-react";
+import {
+  ArrowRight,
+  ChevronRight,
+  ClipboardList,
+  Gift,
+  Heart,
+  MapPin,
+  PackageCheck,
+  Settings,
+  ShoppingBag,
+  Sparkles,
+} from "lucide-react";
 import { getDb } from "@/db";
 import { customers, orders } from "@/db/schema";
 import { requirePageUser } from "@/modules/auth/page";
 import { customerRequestRows } from "./requests/data";
-import { CustomerRequestList } from "@/components/customer-request-list";
+import { AvatarUploader } from "@/components/avatar-uploader";
 import { CustomerWorkspace } from "@/components/customer-workspace";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { formatTJS } from "@/modules/system/money";
 import { formatDateTime } from "@/i18n";
 import styles from "@/components/account.module.css";
+
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Личный кабинет — Stroysnab.tj" };
+
 const statuses: Record<string, string> = {
   NEW: "Ожидает подтверждения",
   CONFIRMED: "Подтверждён",
@@ -48,10 +61,9 @@ export default async function AccountPage() {
     customerRequestRows(user),
   ]);
   const activeOrders = items.filter((order) => !["DELIVERED", "CANCELLED"].includes(order.status));
-  const shownOrders = activeOrders.length ? activeOrders.slice(0, 4) : items.slice(0, 2);
-  const offers = requests.filter((request) => request.group === "offered");
+  const shownOrders = activeOrders.length ? activeOrders.slice(0, 4) : items.slice(0, 3);
   const displayName = customer?.fullName?.trim() || tr("Покупатель");
-  const initial = displayName.slice(0, 1).toUpperCase();
+  const contactLine = user.phone || user.email || "";
   const ordersHint = activeOrders.length
     ? `${activeOrders.length} ${tr("в работе")}`
     : items.length
@@ -62,76 +74,258 @@ export default async function AccountPage() {
     <CustomerWorkspace
       title={tr("Обзор")}
       identity={customer?.fullName || user.phone || user.email}
-      actions={
-        <Link href="/request" className="button button-primary">
-          {tr("Отправить список")}
-        </Link>
-      }
+      profileHome
     >
-      <section className={styles.accountWelcomeCard} aria-label={tr("Профиль покупателя")}>
-        <div className={styles.accountWelcomeLeft}>
-          <span className={styles.avatar} aria-hidden="true">
-            {initial}
-          </span>
-          <div>
-            <strong>{displayName}</strong>
-            <span>{user.phone || user.email}</span>
+      {/* Desktop Dashboard Overview (> 860px) */}
+      <div className={styles.desktopAccountOverview}>
+        <header className={styles.desktopOverviewHero}>
+          <div className={styles.desktopOverviewIntro}>
+            <span className={styles.desktopOverviewKicker}>{tr("Личный кабинет")}</span>
+            <h1>
+              {tr("Здравствуйте")}, {displayName}
+            </h1>
+            {contactLine && <p>{contactLine}</p>}
           </div>
-        </div>
-        <Link href="/account/profile" className="button button-secondary">
-          {tr("Настройки")}
-        </Link>
-      </section>
-
-      <nav className={styles.quickTiles} aria-label={tr("Быстрые разделы")}>
-        <Link href="/account/orders" className={styles.quickTile}>
-          <span className={styles.quickTileIcon} aria-hidden="true">
-            <ShoppingBag size={19} />
-          </span>
-          <div>
-            <strong>{tr("Мои заказы")}</strong>
-            <span>{ordersHint}</span>
-          </div>
-        </Link>
-        <Link href="/request" className={`${styles.quickTile} ${styles.quickTilePrimary}`}>
-          <span className={styles.quickTileIcon} aria-hidden="true">
-            <ClipboardList size={19} />
-          </span>
-          <div>
-            <strong>{tr("Расчёт по списку")}</strong>
-            <span>{tr("Фото списка или смета")}</span>
-          </div>
-        </Link>
-        <Link href="/account/addresses" className={styles.quickTile}>
-          <span className={styles.quickTileIcon} aria-hidden="true">
-            <MapPin size={19} />
-          </span>
-          <div>
-            <strong>{tr("Адреса доставки")}</strong>
-            <span>{tr("Куда привозить материалы")}</span>
-          </div>
-        </Link>
-        <Link href="/account/referral" className={styles.quickTile}>
-          <span className={styles.quickTileIcon} aria-hidden="true">
-            <Gift size={19} />
-          </span>
-          <div>
-            <strong>{tr("Бонусы за друга")}</strong>
-            <span>{tr("Делитесь ссылкой и копите")}</span>
-          </div>
-        </Link>
-      </nav>
-
-      <div className={styles.overviewColumns}>
-        <section className={styles.panel}>
-          <div className={styles.sectionHead}>
-            <h2>{tr(activeOrders.length ? "Активные заказы" : "Недавние заказы")}</h2>
-            <Link href="/account/orders">
-              {tr("Все заказы")}
+          <div className={styles.desktopOverviewActions}>
+            <Link href="/request" className="button button-primary">
+              <span>{tr("Отправить список")}</span>
               <ArrowRight size={16} aria-hidden="true" />
             </Link>
+            <Link href="/catalog" className="button button-secondary">
+              {tr("В каталог")}
+            </Link>
           </div>
-          {shownOrders.length ? (
+        </header>
+
+        <section className={styles.desktopKpiGrid} aria-label={tr("Сводка кабинета")}>
+          <Link href="/account/orders?tab=active" className={styles.desktopKpiCard}>
+            <span className={styles.desktopKpiIcon} aria-hidden="true">
+              <PackageCheck size={20} />
+            </span>
+            <div className={styles.desktopKpiBody}>
+              <strong>{activeOrders.length}</strong>
+              <span>{tr("Активные заказы")}</span>
+            </div>
+          </Link>
+
+          <Link href="/account/orders" className={styles.desktopKpiCard}>
+            <span className={styles.desktopKpiIcon} aria-hidden="true">
+              <ShoppingBag size={20} />
+            </span>
+            <div className={styles.desktopKpiBody}>
+              <strong>{items.length}</strong>
+              <span>{tr("Всего заказов")}</span>
+            </div>
+          </Link>
+
+          <Link href="/account/requests" className={styles.desktopKpiCard}>
+            <span className={styles.desktopKpiIcon} aria-hidden="true">
+              <ClipboardList size={20} />
+            </span>
+            <div className={styles.desktopKpiBody}>
+              <strong>{requests.length}</strong>
+              <span>{tr("Заявки на расчёт")}</span>
+            </div>
+          </Link>
+        </section>
+
+        <div className={styles.desktopOverviewColumns}>
+          <section className={styles.desktopPanelCard}>
+            <div className={styles.sectionHead}>
+              <h2>{tr(activeOrders.length ? "Активные заказы" : "Недавние заказы")}</h2>
+              <Link href="/account/orders">
+                {tr("Все заказы")}
+                <ArrowRight size={15} aria-hidden="true" />
+              </Link>
+            </div>
+
+            {shownOrders.length > 0 ? (
+              <div className={styles.desktopRecentList}>
+                {shownOrders.map((order) => {
+                  const isLive = !["DELIVERED", "CANCELLED"].includes(order.status);
+                  return (
+                    <Link
+                      key={order.id}
+                      href={`/orders/${order.id}`}
+                      className={styles.desktopRecentRow}
+                    >
+                      <div className={styles.desktopRecentMeta}>
+                        <strong>{order.orderNumber}</strong>
+                        <span>{formatDateTime(order.createdAt)}</span>
+                      </div>
+                      <div className={styles.desktopRecentRight}>
+                        <strong>{formatTJS(order.totalDirams)}</strong>
+                        <span
+                          className={`${styles.status} ${order.status === "DELIVERED" ? styles.success : ""}`}
+                          data-live={isLive || undefined}
+                        >
+                          {tr(statuses[order.status] ?? order.status)}
+                        </span>
+                      </div>
+                      <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className={styles.desktopEmptyOrders}>
+                <span className={styles.desktopEmptyIcon} aria-hidden="true">
+                  <ShoppingBag size={22} />
+                </span>
+                <strong>{tr("Заказов пока нет")}</strong>
+                <p>{tr("Выберите стройматериалы в каталоге или загрузите список для расчёта.")}</p>
+                <div className={styles.emptyActions}>
+                  <Link href="/catalog" className="button button-primary">
+                    {tr("Перейти в каталог")}
+                  </Link>
+                  <Link href="/request" className="button button-secondary">
+                    {tr("Запросить расчёт")}
+                  </Link>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <section className={styles.desktopPanelCard} aria-label={tr("Быстрые разделы")}>
+            <div className={styles.sectionHead}>
+              <h2>{tr("Быстрые разделы")}</h2>
+            </div>
+            <div className={styles.desktopQuickList}>
+              <Link href="/request" className={styles.desktopQuickItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <Sparkles size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Расчёт по списку или фото")}</strong>
+                  <span>{tr("Подготовим смету и КП по накладной")}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+
+              <Link href="/account/addresses" className={styles.desktopQuickItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <MapPin size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Адреса доставки")}</strong>
+                  <span>{tr("Объекты, склады и точки на карте")}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+
+              <Link href="/account/referral" className={styles.desktopQuickItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <Gift size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Бонусы за друга")}</strong>
+                  <span>{tr("Скидка для друзей и бонус вам")}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+
+              <Link href="/account/profile" className={styles.desktopQuickItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <Settings size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Настройки профиля")}</strong>
+                  <span>{tr("Контакты, реквизиты и вход")}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* Mobile Immersive Layered Profile Sheet (<= 860px) */}
+      <div className={styles.mobileAccountOverview}>
+        <section className={styles.profileSheetCard} aria-label={tr("Мой кабинет")}>
+          <AvatarUploader variant="cover" />
+
+          <div className={styles.profileSheetBody}>
+            <span className={styles.profileSheetHandle} aria-hidden="true" />
+
+            <div className={styles.profileIdentityRow}>
+              <div className={styles.profileIdentityMeta}>
+                <h2>{displayName}</h2>
+                <p>{contactLine}</p>
+              </div>
+            </div>
+
+            <div className={styles.profileMetricGrid}>
+              <Link href="/account/orders" className={styles.profileMetricCard}>
+                <strong>{activeOrders.length}</strong>
+                <span>{tr("в работе")}</span>
+              </Link>
+              <Link href="/account/orders" className={styles.profileMetricCard}>
+                <strong>{items.length}</strong>
+                <span>{tr("Всего заказов")}</span>
+              </Link>
+              <Link href="/account/requests" className={styles.profileMetricCard}>
+                <strong>{requests.length}</strong>
+                <span>{tr("Заявки")}</span>
+              </Link>
+            </div>
+
+            <nav className={styles.profileMenuList} aria-label={tr("Разделы профиля")}>
+              <Link href="/account/orders" className={styles.profileMenuItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <ShoppingBag size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Мои заказы")}</strong>
+                  <span>{ordersHint}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+
+              <Link href="/account/requests" className={styles.profileMenuItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <ClipboardList size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Заявки и расчёт")}</strong>
+                  <span>{tr("Список материалов или фото")}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+
+              <Link href="/favorites" className={styles.profileMenuItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <Heart size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Избранное")}</strong>
+                  <span>{tr("Сохранённые товары")}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+
+              <Link href="/account/profile" className={styles.profileMenuItem}>
+                <span className={styles.profileMenuIcon} aria-hidden="true">
+                  <Settings size={18} />
+                </span>
+                <div className={styles.profileMenuCopy}>
+                  <strong>{tr("Настройки")}</strong>
+                  <span>{tr("Личные данные, адреса и бонусы")}</span>
+                </div>
+                <ChevronRight size={17} className={styles.profileMenuArrow} aria-hidden="true" />
+              </Link>
+            </nav>
+          </div>
+        </section>
+
+        {shownOrders.length > 0 && (
+          <section className={`${styles.panel} ${styles.profileRecentPanel}`}>
+            <div className={styles.sectionHead}>
+              <h2>{tr(activeOrders.length ? "Активные заказы" : "Недавние заказы")}</h2>
+              <Link href="/account/orders">
+                {tr("Все заказы")}
+                <ArrowRight size={16} aria-hidden="true" />
+              </Link>
+            </div>
             <div>
               {shownOrders.map((order) => {
                 const isLive = !["DELIVERED", "CANCELLED"].includes(order.status);
@@ -155,54 +349,12 @@ export default async function AccountPage() {
                 );
               })}
             </div>
-          ) : (
-            <div className={styles.empty}>
-              <ShoppingBag size={28} aria-hidden="true" />
-              <h3>{tr("Активных заказов нет")}</h3>
-              <Link href="/catalog" className="button button-primary">
-                {tr("Открыть каталог")}
-              </Link>
-            </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        <section className={styles.panel}>
-          <div className={styles.sectionHead}>
-            <h2>{tr("Готовые расчёты по заявкам")}</h2>
-            <Link href="/account/requests">
-              {tr("Все")} <ArrowRight size={16} aria-hidden="true" />
-            </Link>
-          </div>
-          {offers.length > 0 ? (
-            <CustomerRequestList items={offers.slice(0, 4)} />
-          ) : requests.length > 0 ? (
-            <div className={styles.empty}>
-              <ClipboardList size={28} aria-hidden="true" />
-              <h3>{tr("Заявки в работе")}</h3>
-              <p>{tr("Как только менеджер подготовит смету, она появится здесь.")}</p>
-              <Link href="/account/requests" className="button button-secondary">
-                {tr("Открыть заявки")}
-              </Link>
-            </div>
-          ) : (
-            <div className={styles.empty}>
-              <ClipboardList size={28} aria-hidden="true" />
-              <h3>{tr("Нужен расчёт по списку?")}</h3>
-              <p>
-                {tr(
-                  "Пришлите фото списка или смету — мы сами подберём материалы и посчитаем доставку.",
-                )}
-              </p>
-              <Link href="/request" className="button button-primary">
-                {tr("Отправить список")}
-              </Link>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <div className={styles.mobileLogoutBox}>
-        <LogoutButton />
+        <div className={styles.profileLogoutWrap}>
+          <LogoutButton />
+        </div>
       </div>
     </CustomerWorkspace>
   );

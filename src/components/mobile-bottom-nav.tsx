@@ -112,6 +112,7 @@ export function MobileBottomNav() {
           )}
           <motion.span
             className="mobile-bottom-icon-wrap"
+            data-cart-target={href === "/cart" ? "" : undefined}
             animate={
               reduced
                 ? undefined

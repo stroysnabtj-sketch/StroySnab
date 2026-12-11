@@ -1,9 +1,11 @@
 "use client";
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
+import Image from "next/image";
 import { Minus, Plus, Trash2, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ProductArt, getArtVariant } from "@/components/product-art";
 import { formatTJS } from "@/modules/system/money";
 type Item = {
   id: string;
@@ -15,6 +17,8 @@ type Item = {
   minOrderQty: string;
   subtotalDirams: string;
   stockQty: string;
+  imageUrl?: string | null;
+  categorySlug?: string | null;
 };
 export function CartPanel({
   initialItems,
@@ -67,7 +71,18 @@ export function CartPanel({
         <section className="cart-items">
           {initialItems.map((item) => (
             <article className="cart-item" key={item.id}>
-              <div>
+              <Link
+                href={`/product/${item.slug}`}
+                className="cart-item-thumb"
+                aria-label={item.productName}
+              >
+                {item.imageUrl ? (
+                  <Image src={item.imageUrl} alt="" fill sizes="84px" />
+                ) : (
+                  <ProductArt variant={getArtVariant(item.categorySlug ?? "", item.productName)} />
+                )}
+              </Link>
+              <div className="cart-item-info">
                 <Link href={`/product/${item.slug}`}>
                   <h3>{item.productName}</h3>
                 </Link>
@@ -118,7 +133,7 @@ export function CartPanel({
                   <Plus size={15} />
                 </button>
               </div>
-              <strong>{formatTJS(item.subtotalDirams)}</strong>
+              <strong className="cart-item-total">{formatTJS(item.subtotalDirams)}</strong>
               <button
                 type="button"
                 className="icon-button"

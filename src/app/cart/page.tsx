@@ -14,7 +14,6 @@ export default async function CartPage() {
       <SiteHeader />
       <main className="shell">
         <header className="page-head">
-          <span className="eyebrow">Оформление</span>
           <h1>Корзина</h1>
         </header>
         <section className="content-section">

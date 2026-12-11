@@ -5,22 +5,30 @@ import { AddressFields } from "./address-fields";
 import type { MapPoint } from "./address-map";
 import { DeliveryTimePicker } from "@/components/delivery-time-picker";
 import { deliveryToday, type DeliveryTimeSlot } from "@/modules/delivery/preferences";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Truck, Store, Banknote, Check, MapPin } from "lucide-react";
 import { Button } from "@/components/ui";
+import { ProductArt, getArtVariant } from "@/components/product-art";
 import styles from "./purchase-experience.module.css";
 import { useRouter } from "next/navigation";
 import { formatTJS } from "@/modules/system/money";
+
 type CartItem = {
   id: string;
+  offerId?: string;
   productName: string;
+  slug?: string;
   sku: string;
   unit: string;
   qty: string;
   priceDirams: string;
   subtotalDirams: string;
+  imageUrl?: string | null;
+  categorySlug?: string | null;
 };
+
 type Quote = {
   items: Array<{
     offerId: string;
@@ -33,6 +41,7 @@ type Quote = {
   deliveryTotalDirams: string;
   totalDirams: string;
 };
+
 export function CheckoutView({
   initialCart,
   currentUser,
@@ -64,6 +73,16 @@ export function CheckoutView({
   const [deliveryDate, setDeliveryDate] = useState("");
   const [deliverySlot, setDeliverySlot] = useState<DeliveryTimeSlot | "">("");
 
+  const mediaByKey = useMemo(() => {
+    const map = new Map<string, { imageUrl?: string | null; categorySlug?: string | null }>();
+    for (const item of initialCart.items) {
+      const entry = { imageUrl: item.imageUrl, categorySlug: item.categorySlug };
+      if (item.offerId) map.set(item.offerId, entry);
+      map.set(item.productName, entry);
+    }
+    return map;
+  }, [initialCart.items]);
+
   useEffect(() => {
     let active = true;
     setQuoteLoading(true);
@@ -91,6 +110,7 @@ export function CheckoutView({
       active = false;
     };
   }, [fulfillment, quoteRefresh, tr]);
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy || !quote || quoteLoading) return;
@@ -145,6 +165,7 @@ export function CheckoutView({
         setQuoteRefresh((value) => value + 1);
     }
   }
+
   const commentField = (
     <label className="field">
       {fulfillment === "DELIVERY" ? tr("Комментарий к адресу") : tr("Комментарий к заказу")}
@@ -152,21 +173,23 @@ export function CheckoutView({
         className="input"
         rows={3}
         maxLength={1000}
+        placeholder={tr("Подъезд, ориентир на объекте или пожелания к разгрузке")}
         value={notes}
         onChange={(e) => setNotes(e.target.value)}
       />
     </label>
   );
+
   return (
     <form onSubmit={submit} className={`checkout-flow ${styles.checkout}`}>
       <Link className={styles.back} href="/cart">
-        <ArrowLeft size={16} /> {tr("Вернуться в корзину")}
+        <ArrowLeft size={16} aria-hidden="true" />
+        <span>{tr("Вернуться в корзину")}</span>
       </Link>
       <header className={styles.pageHead}>
         <div>
-          <span className={styles.eyebrow}>{tr("Последний шаг")}</span>
           <h1>{tr("Оформление заказа")}</h1>
-          <p>{tr("Укажите контакты и выберите, как получить материалы.")}</p>
+          <p>{tr("Укажите контакты и выберите удобный способ получения материалов.")}</p>
         </div>
       </header>
       <div className="checkout-grid">
@@ -190,12 +213,16 @@ export function CheckoutView({
                     checked={fulfillment === value}
                     onChange={() => setFulfillment(value)}
                   />
-                  {value === "DELIVERY" ? <Truck size={23} /> : <Store size={23} />}
-                  <span>
+                  <span className={styles.choiceIcon} aria-hidden="true">
+                    {value === "DELIVERY" ? <Truck size={20} /> : <Store size={20} />}
+                  </span>
+                  <span className={styles.choiceCopy}>
                     <strong>{tr(title)}</strong>
                     <small>{tr(detail)}</small>
                   </span>
-                  <Check className={styles.choiceCheck} size={17} />
+                  <span className={styles.choiceCheckWrap} aria-hidden="true">
+                    <Check className={styles.choiceCheck} size={15} />
+                  </span>
                 </label>
               ))}
             </fieldset>
@@ -214,22 +241,25 @@ export function CheckoutView({
               </AddressFields>
             ) : (
               <p className={styles.notice}>
-                <MapPin size={18} /> Менеджер сообщит адрес склада и время выдачи после
-                подтверждения заказа.
+                <MapPin size={18} aria-hidden="true" />
+                <span>
+                  {tr("Менеджер сообщит адрес склада и время выдачи после подтверждения заказа.")}
+                </span>
               </p>
             )}
             {fulfillment === "DELIVERY" && (
-              <label className="field">
+              <label className="field" style={{ marginTop: 14 }}>
                 {tr("Нужно к дате (необязательно)")}
                 <input type="date" name="neededByDate" className="input" min={deliveryToday()} />
               </label>
             )}
           </section>
+
           <section className="checkout-section">
             <h2 className={styles.sectionTitle}>{tr("Контакты получателя")}</h2>
             <div className={styles.twoFields}>
               <label className="field">
-                Имя
+                {tr("Имя")}
                 <input
                   className="input"
                   required
@@ -242,12 +272,12 @@ export function CheckoutView({
                 />
               </label>
               <label className="field">
-                Телефон
+                {tr("Телефон")}
                 <span className={styles.phoneInput}>
                   <span aria-hidden="true">+992</span>
                   <input
                     type="tel"
-                    aria-label="Телефон"
+                    aria-label={tr("Телефон")}
                     required
                     inputMode="numeric"
                     pattern="[0-9]{3} [0-9]{2} [0-9]{2} [0-9]{2}"
@@ -286,46 +316,79 @@ export function CheckoutView({
               </label>
             </div>
           </section>
+
           {fulfillment === "DELIVERY" && (
-            <details className="checkout-section">
-              <summary>{tr("Пожелания к доставке")}</summary>
-              <DeliveryTimePicker
-                date={deliveryDate}
-                slot={deliverySlot}
-                onChange={(date, slot) => {
-                  setDeliveryDate(date);
-                  setDeliverySlot(slot);
-                }}
-              />
+            <details className={`checkout-section ${styles.deliveryDetailsCard}`}>
+              <summary>{tr("Пожелания к дате и времени доставки")}</summary>
+              <div className={styles.deliveryDetailsBody}>
+                <DeliveryTimePicker
+                  date={deliveryDate}
+                  slot={deliverySlot}
+                  onChange={(date, slot) => {
+                    setDeliveryDate(date);
+                    setDeliverySlot(slot);
+                  }}
+                />
+              </div>
             </details>
           )}
+
           <section className="checkout-section">
             <h2 className={styles.sectionTitle}>{tr("Оплата")}</h2>
             <div className={styles.cashPayment}>
-              <Banknote size={22} aria-hidden="true" />
-              <span>{tr("Наличными при получении")}</span>
+              <span className={styles.cashIcon} aria-hidden="true">
+                <Banknote size={20} />
+              </span>
+              <div>
+                <strong>{tr("Наличными при получении")}</strong>
+                <span>{tr("Оплата после приёмки материалов на объекте или складе")}</span>
+              </div>
             </div>
             {fulfillment === "PICKUP" && commentField}
           </section>
         </div>
+
         <aside className="checkout-summary checkout-section">
           <div className={styles.summaryHeading}>
             <h2>{tr("Ваш заказ")}</h2>
-            <Link href="/cart">{tr("Изменить")}</Link>
+            <Link href="/cart" className={styles.summaryEditPill}>
+              {tr("Изменить")}
+            </Link>
           </div>
           <ul className={styles.orderItems}>
-            {(quote?.items ?? initialCart.items).map((item, index) => (
-              <li key={"offerId" in item ? item.offerId : item.id}>
-                <span className={styles.itemNumber}>{String(index + 1).padStart(2, "0")}</span>
-                <div>
-                  <strong>{item.productName}</strong>
-                  <small>
-                    {item.qty} {item.unit}
-                  </small>
-                </div>
-                <b>{quote ? formatTJS(item.subtotalDirams) : "—"}</b>
-              </li>
-            ))}
+            {(quote?.items ?? initialCart.items).map((item, index) => {
+              const keyId = "offerId" in item && item.offerId ? item.offerId : item.productName;
+              const media =
+                mediaByKey.get(keyId) ??
+                mediaByKey.get(item.productName) ??
+                initialCart.items[index];
+              const rowKey = "id" in item ? item.id : item.offerId;
+              return (
+                <li key={rowKey}>
+                  <span className={styles.orderItemThumb} aria-hidden="true">
+                    {media?.imageUrl ? (
+                      <Image
+                        src={media.imageUrl}
+                        alt=""
+                        fill
+                        sizes="52px"
+                      />
+                    ) : (
+                      <ProductArt
+                        variant={getArtVariant(media?.categorySlug ?? undefined, item.productName)}
+                      />
+                    )}
+                  </span>
+                  <div className={styles.orderItemMeta}>
+                    <strong>{item.productName}</strong>
+                    <small>
+                      {item.qty} {item.unit}
+                    </small>
+                  </div>
+                  <b>{quote ? formatTJS(item.subtotalDirams) : formatTJS(item.subtotalDirams)}</b>
+                </li>
+              );
+            })}
           </ul>
           <div className={styles.costs} aria-live="polite" aria-busy={quoteLoading}>
             {quoteLoading ? (
@@ -338,7 +401,7 @@ export function CheckoutView({
                     <strong>{formatTJS(quote.materialsTotalDirams)}</strong>
                   </div>
                   <div>
-                    <span>{fulfillment === "PICKUP" ? tr("Получение") : "Доставка"}</span>
+                    <span>{fulfillment === "PICKUP" ? tr("Получение") : tr("Доставка")}</span>
                     <span>
                       {fulfillment === "PICKUP" ? tr("Самовывоз") : tr("Согласуем отдельно")}
                     </span>

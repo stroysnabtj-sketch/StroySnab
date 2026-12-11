@@ -1,64 +1,306 @@
+.addressPageCard {
+  padding: clamp(20px, 2.8vw, 28px);
+  border-radius: 20px;
+  background: #ffffff;
+  border: 1px solid #e6eef7;
+}
+
 .fields {
   display: grid;
   gap: 18px;
   min-width: 0;
 }
+
+.savedCardsSection {
+  display: grid;
+  gap: 12px;
+}
+
+.savedCardsHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.savedCardsHead strong {
+  font-size: 16px;
+  font-weight: 760;
+  color: #0d2749;
+}
+
+.savedCardsHead span {
+  font-size: 12.5px;
+  color: #61748c;
+}
+
+.addressCardsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.addressCardBtn {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  border-radius: 14px;
+  border: 1.5px solid #e6eef7;
+  background: #f8fafd;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, background 160ms ease, box-shadow 160ms ease, transform 150ms ease;
+}
+
+.addressCardBtn:hover:not(:disabled) {
+  background: #f0f6fd;
+  border-color: #c5d9f1;
+  transform: translateY(-1px);
+}
+
+.addressCardBtn:focus-visible {
+  outline: 2px solid #074089;
+  outline-offset: 2px;
+}
+
+.addressCardNew {
+  border-style: dashed;
+  border-color: #cbd9ec;
+  background: #fbfdff;
+}
+
+.addressCardActive {
+  border-style: solid;
+  border-color: #074089;
+  background: #eff5fd;
+  box-shadow: 0 12px 24px -18px rgba(7, 64, 137, 0.45);
+}
+
+.addressCardIcon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: #e8f1fd;
+  color: #074089;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background 150ms ease, color 150ms ease;
+}
+
+.addressCardActive .addressCardIcon {
+  background: #074089;
+  color: #ffffff;
+}
+
+.addressCardBody {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.addressCardTitleRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.addressCardBody strong {
+  font-size: 14px;
+  font-weight: 730;
+  color: #0d2749;
+}
+
+.addressPrimaryPill {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 720;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #074089;
+  color: #ffffff;
+}
+
+.addressCardBody small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #5c7088;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.mapFrame {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #e4edf8;
+}
+
+.pointBanner {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #eff5fd;
+  border: 1px solid #dce9f9;
+  color: #0d2749;
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.pointBanner svg {
+  flex: none;
+  color: #074089;
+}
+
+.modeToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.modeButton {
+  justify-self: start;
+}
+
+.primaryToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #163050;
+  cursor: pointer;
+}
+
+.primaryToggle input {
+  width: 17px;
+  height: 17px;
+  accent-color: #074089;
+}
+
 .two {
   display: grid;
   grid-template-columns: 1fr 1.5fr;
   gap: 16px;
 }
-.modeButton {
-  justify-self: start;
-}
+
 .save {
   display: flex;
-  align-items: end;
+  align-items: flex-end;
   gap: 12px;
   flex-wrap: wrap;
-}
-.save > label {
-  flex: 1;
-  min-width: 150px;
-}
-.error {
-  color: #a12d25;
-  font-size: 13px;
-}
-.message {
-  color: #276242;
-  font-size: 13px;
-}
-@media (max-width: 600px) {
-  .two {
-    grid-template-columns: 1fr;
-  }
-  .save {
-    align-items: stretch;
-  }
-  .save > label {
-    flex-basis: 100%;
-  }
+  padding-top: 6px;
 }
 
-.fields :global(input.input) {
-  border: 1px solid #dce4ee;
-  background: #f9fbfd;
-  min-height: 44px;
+.save > label {
+  flex: 1 1 240px;
+  min-width: 180px;
+  margin: 0;
 }
-.fields :global(input.input:focus) {
-  background: #fff;
-  border-color: #074089;
+
+.saveActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.optionalSave {
+
+.error {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
   font-size: 13px;
-  color: #074089;
 }
+
+.message {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: #eef8f2;
+  border: 1px solid #cce9d7;
+  color: #1f633e;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.fields :global(input.input),
+.fields :global(select.input) {
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  background: #f3f6fb;
+  min-height: 48px;
+  padding-inline: 15px;
+  color: #0d2749;
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.fields :global(input.input:focus),
+.fields :global(select.input:focus) {
+  background: #ffffff;
+  border-color: #074089;
+  box-shadow: 0 0 0 4px rgba(7, 64, 137, 0.1);
+  outline: none;
+}
+
+.optionalSave {
+  font-size: 13.5px;
+  font-weight: 650;
+  color: #074089;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: #f5f8fc;
+  border: 1px solid #e5eef8;
+}
+
 .optionalSave summary {
   cursor: pointer;
   width: fit-content;
-  min-height: 32px;
+  min-height: 24px;
 }
+
 .optionalSave > div {
-  margin-top: 10px;
+  margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+  .addressPageCard {
+    padding: 16px;
+    border-radius: 20px;
+  }
+
+  .addressCardsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .two {
+    grid-template-columns: 1fr;
+  }
+
+  .save {
+    align-items: stretch;
+  }
+
+  .save > label {
+    flex-basis: 100%;
+  }
+
+  .saveActions {
+    width: 100%;
+  }
+
+  .saveActions :global(.button) {
+    flex: 1 1 auto;
+  }
 }

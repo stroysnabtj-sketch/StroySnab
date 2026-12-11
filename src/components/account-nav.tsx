@@ -1,131 +1,139 @@
 "use client";
-import { useState } from "react";
-import { useLocale } from "@/i18n/provider";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
-import { UserRound, ShoppingBag, ClipboardList, LayoutDashboard, Heart } from "lucide-react";
+import {
+  ArrowLeft,
+  ClipboardList,
+  Gift,
+  Heart,
+  LayoutGrid,
+  MapPin,
+  Settings,
+  ShoppingBag,
+} from "lucide-react";
+import { useLocale } from "@/i18n/provider";
+import { AvatarUploader } from "@/components/avatar-uploader";
 import { LogoutButton } from "./auth/logout-button";
 import styles from "./account.module.css";
 
-export function AccountNav({ identity }: { identity?: string }) {
+const NAV_ITEMS = [
+  {
+    href: "/account",
+    label: "Обзор",
+    icon: LayoutGrid,
+    match: (path: string) => path === "/account",
+  },
+  {
+    href: "/account/orders",
+    label: "Мои заказы",
+    icon: ShoppingBag,
+    match: (path: string) =>
+      path.startsWith("/account/orders") || path.startsWith("/account/claims"),
+  },
+  {
+    href: "/account/requests",
+    label: "Заявки и расчёт",
+    icon: ClipboardList,
+    match: (path: string) =>
+      path.startsWith("/account/requests") || path.startsWith("/account/projects"),
+  },
+  {
+    href: "/favorites",
+    label: "Избранное",
+    icon: Heart,
+    match: (path: string) => path.startsWith("/favorites"),
+  },
+  {
+    href: "/account/addresses",
+    label: "Адреса доставки",
+    icon: MapPin,
+    match: (path: string) => path.startsWith("/account/addresses"),
+  },
+  {
+    href: "/account/referral",
+    label: "Бонусы за друга",
+    icon: Gift,
+    match: (path: string) => path.startsWith("/account/referral"),
+  },
+  {
+    href: "/account/profile",
+    label: "Настройки профиля",
+    icon: Settings,
+    match: (path: string) => path.startsWith("/account/profile"),
+  },
+];
+
+export function AccountNav({
+  identity,
+  profileHome = false,
+}: {
+  identity?: string;
+  profileHome?: boolean;
+}) {
   const { tr } = useLocale();
-  const path = usePathname() ?? "/account";
+  const pathname = usePathname() ?? "/account";
   const reduced = useReducedMotion();
-  const [pending, setPending] = useState<{ from: string; target: string } | null>(null);
-
-  const effectivePath = pending && pending.from === path ? pending.target : path;
-
-  const items = [
-    {
-      href: "/account",
-      label: "Обзор",
-      mobileLabel: "Главное",
-      icon: LayoutDashboard,
-      match: (p: string) => p === "/account",
-    },
-    {
-      href: "/account/orders",
-      label: "Мои заказы",
-      mobileLabel: "Заказы",
-      icon: ShoppingBag,
-      match: (p: string) =>
-        p === "/account/orders" ||
-        p.startsWith("/account/orders/") ||
-        p.startsWith("/account/claims"),
-    },
-    {
-      href: "/account/requests",
-      label: "Расчёт по списку",
-      mobileLabel: "Сметы",
-      icon: ClipboardList,
-      match: (p: string) =>
-        p.startsWith("/account/requests") ||
-        p.startsWith("/account/procurement") ||
-        p.startsWith("/account/projects"),
-    },
-    {
-      href: "/favorites",
-      label: "Избранное",
-      mobileLabel: "Избранное",
-      icon: Heart,
-      match: (p: string) => p === "/favorites",
-    },
-    {
-      href: "/account/profile",
-      label: "Профиль и адреса",
-      mobileLabel: "Профиль",
-      icon: UserRound,
-      match: (p: string) =>
-        p.startsWith("/account/profile") ||
-        p.startsWith("/account/addresses") ||
-        p.startsWith("/account/referral") ||
-        p.startsWith("/account/security"),
-    },
-  ];
-
-  const pillTransition = reduced
-    ? { duration: 0 }
-    : { type: "spring" as const, stiffness: 460, damping: 34 };
 
   return (
-    <aside className={styles.accountSidebar}>
-      <nav className={styles.mobileAccountTabs} aria-label={tr("Личный кабинет")}>
-        {items.map(({ href, mobileLabel, icon: Icon, match }) => {
-          const active = match(effectivePath);
-          return (
-            <Link
-              key={href}
-              href={href}
-              aria-current={active ? "page" : undefined}
-              onClick={() => {
-                if (href !== path) setPending({ from: path, target: href });
-              }}
-            >
-              {active && (
-                <motion.span
-                  layoutId="account-mobile-pill"
-                  className={styles.mobileTabPill}
-                  transition={pillTransition}
-                  aria-hidden="true"
-                />
-              )}
-              <Icon size={15} aria-hidden="true" />
-              <span>{tr(mobileLabel)}</span>
-            </Link>
-          );
-        })}
-      </nav>
-      <div className={styles.sidebarBody} id="account-navigation">
-        <span className={styles.sidebarTitle}>{tr("Мой кабинет")}</span>
-        <nav className={styles.nav} aria-label={tr("Личный кабинет")}>
-          {items.map(({ href, label, icon: Icon, match }) => {
-            const active = match(effectivePath);
+    <aside
+      className={`${styles.accountShellNav} ${profileHome ? styles.accountShellNavHome : ""}`.trim()}
+      id="account-navigation"
+      aria-label={tr("Навигация кабинета")}
+    >
+      {!profileHome && (
+        <div className={styles.accountMobileTopBar}>
+          <Link href="/account" className={styles.accountBackLink}>
+            <ArrowLeft size={16} aria-hidden="true" />
+            <span>{tr("Назад в профиль")}</span>
+          </Link>
+          <div className={styles.accountTopRight}>
+            <LogoutButton />
+          </div>
+        </div>
+      )}
+
+      <div className={styles.desktopSidebarCard}>
+        <div className={styles.desktopSidebarUser}>
+          <AvatarUploader compact />
+          <div className={styles.desktopSidebarUserMeta}>
+            <span>{tr("Личный кабинет")}</span>
+            <strong>{identity || tr("Покупатель")}</strong>
+          </div>
+        </div>
+
+        <nav className={styles.desktopSidebarMenu} aria-label={tr("Разделы кабинета")}>
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = item.match(pathname);
             return (
               <Link
-                key={href}
-                href={href}
+                key={item.href}
+                href={item.href}
+                className={`${styles.desktopSidebarLink} ${active ? styles.desktopSidebarLinkActive : ""}`.trim()}
                 aria-current={active ? "page" : undefined}
-                onClick={() => {
-                  if (href !== path) setPending({ from: path, target: href });
-                }}
               >
                 {active && (
                   <motion.span
-                    layoutId="account-desktop-pill"
-                    className={styles.desktopNavPill}
-                    transition={pillTransition}
+                    layoutId="desktop-account-sidebar-pill"
+                    className={styles.desktopSidebarActiveBg}
+                    transition={
+                      reduced
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 420, damping: 34, mass: 0.85 }
+                    }
                     aria-hidden="true"
                   />
                 )}
                 <Icon size={18} aria-hidden="true" />
-                <span>{tr(label)}</span>
+                <span>{tr(item.label)}</span>
               </Link>
             );
           })}
         </nav>
-        <div className={styles.sidebarBottom}>
-          {identity && <span>{identity}</span>}
+
+        <div className={styles.desktopSidebarFooter}>
           <LogoutButton />
         </div>
       </div>

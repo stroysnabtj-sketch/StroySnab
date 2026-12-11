@@ -8,6 +8,7 @@ import { NavigationProgress } from "@/components/navigation-progress";
 import { AnalyticsScripts } from "@/components/analytics-scripts";
 import { CompareBar } from "@/components/compare-bar";
 import { MobileBottomNav } from "@/components/mobile-bottom-nav";
+import { MobileWelcomeSplash } from "@/components/mobile-welcome-splash";
 import { SnowfallOverlay } from "@/components/snowfall-overlay";
 import { ToastHost } from "@/components/ui-toast";
 import { WhatsAppFab } from "@/components/whatsapp-fab";
@@ -16,6 +17,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import "./storefront.css";
 import "./mobile-header.css";
+import "./modern-storefront.css";
 
 const body = Inter({ subsets: ["latin", "cyrillic"], variable: "--font-body", display: "swap" });
 const mono = IBM_Plex_Mono({
@@ -47,6 +49,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
             <CompareBar />
             <WhatsAppFab />
             <MobileBottomNav />
+            <MobileWelcomeSplash />
             <ToastHost />
             <AnalyticsScripts
               nonce={nonce}
