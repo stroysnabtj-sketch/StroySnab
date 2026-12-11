@@ -3,9 +3,18 @@ import { publicProductText } from "@/modules/catalog/public-text";
 import { sql } from "drizzle-orm";
 import { visibleCategoryIds } from "@/modules/catalog/category-visibility";
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/db";
-import { carts, cartItems, customers, products, supplierOffers, suppliers } from "@/db/schema";
+import {
+  carts,
+  cartItems,
+  categories,
+  customers,
+  productImages,
+  products,
+  supplierOffers,
+  suppliers,
+} from "@/db/schema";
 import { optionalUser } from "@/modules/auth/session";
 import { quantityMillis } from "@/modules/pricing/order-markup";
 import { ApiError } from "@/server/api-error";
@@ -123,11 +132,31 @@ export async function getCart(userId?: string, guestToken?: string) {
   const { db, cart } = await findCart(userId, guestToken);
   if (!cart) return { id: null, items: [], totalDirams: "0", markupPercent: 0 };
   const rows = await db
-    .select({ item: cartItems, offer: supplierOffers, product: products })
+    .select({
+      item: cartItems,
+      offer: supplierOffers,
+      product: products,
+      categorySlug: categories.slug,
+    })
     .from(cartItems)
     .innerJoin(supplierOffers, eq(cartItems.offerId, supplierOffers.id))
     .innerJoin(products, eq(supplierOffers.productId, products.id))
+    .leftJoin(categories, eq(products.categoryId, categories.id))
     .where(eq(cartItems.cartId, cart.id));
+  const productIds = [...new Set(rows.map((row) => row.product.id))];
+  const images = productIds.length
+    ? await db
+        .select({ productId: productImages.productId, fileId: productImages.fileId })
+        .from(productImages)
+        .where(inArray(productImages.productId, productIds))
+        .orderBy(asc(productImages.sort), asc(productImages.id))
+    : [];
+  const primaryImageByProduct = new Map<string, string>();
+  for (const image of images) {
+    if (!primaryImageByProduct.has(image.productId)) {
+      primaryImageByProduct.set(image.productId, `/api/files/${image.fileId}`);
+    }
+  }
   const linePrices = rows.map((row) =>
     productLinePrice(row.offer.supplierPriceDirams, row.item.qty, row.product.markupPercent),
   );
@@ -146,6 +175,8 @@ export async function getCart(userId?: string, guestToken?: string) {
       priceDirams: price.priceDirams.toString(),
       subtotalDirams: price.subtotalDirams.toString(),
       stockQty: (Number(row.offer.stockQty) - Number(row.offer.reservedQty)).toString(),
+      imageUrl: primaryImageByProduct.get(row.product.id) ?? null,
+      categorySlug: row.categorySlug ?? null,
     };
   });
   return {

@@ -274,10 +274,6 @@ export function CompareView() {
                                 <span className="compare-product-unit">/ {tr(product.unit)}</span>
                               )}
                             </div>
-                            <div className="product-card-status" data-stock={inStock}>
-                              <span className="status-indicator" />
-                              <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
-                            </div>
                             {inStock && product.offerId ? (
                               <div className="compare-product-cart">
                                 <AddToCartButton
@@ -448,10 +444,6 @@ export function CompareView() {
                             {product.priceDirams !== null && (
                               <span className="compare-product-unit">/ {tr(product.unit)}</span>
                             )}
-                          </div>
-                          <div className="product-card-status" data-stock={inStock}>
-                            <span className="status-indicator" />
-                            <span>{inStock ? tr("В наличии") : tr("Нет в продаже")}</span>
                           </div>
                           {inStock && product.offerId ? (
                             <div className="compare-product-cart">

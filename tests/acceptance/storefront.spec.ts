@@ -91,8 +91,7 @@ test("Tajik mobile hero keeps compact action labels", async ({ page }) => {
   await page.getByRole("button", { name: "Ба забони тоҷикӣ", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "tg");
   const actions = page.locator(".hero-banner-actions");
-  await expect(actions.getByRole("link", { name: "Феҳрист", exact: true })).toBeVisible();
-  await expect(actions.getByRole("link", { name: "Дархости ҳисоб", exact: true })).toBeVisible();
+  await expect(actions.getByRole("link", { name: "Дидани мол", exact: true })).toBeVisible();
   const height = await actions.evaluate((el) => el.getBoundingClientRect().height);
   expect(height).toBeLessThanOrEqual(56);
   await expect(page).toHaveScreenshot("home-tg-390.png", {
@@ -127,7 +126,7 @@ test("map selection, reverse address and Turnstile coexist with CSP", async ({ p
   await expect(map.locator(".leaflet-tile-loaded").first()).toBeVisible();
   await map.click({ position: { x: 130, y: 100 } });
   await expect(page.getByText("Душанбе, улица Рудаки, 10", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Указать вручную", exact: true }).click();
+  await page.getByRole("button", { name: "Указать адрес вручную", exact: true }).click();
   await expect(page.getByLabel("Адрес доставки", { exact: true })).toHaveValue("улица Рудаки, 10");
   await page.goto("/auth/register");
   await expect
@@ -152,6 +151,22 @@ test("Tajik custom unit retains canonical form behavior", async ({ page, context
   await page.getByLabel("Воҳидро ворид кунед *", { exact: true }).fill("рулон");
   await expect(page.locator("select")).toHaveValue("другое");
 });
+test.describe("first visit", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("mobile welcome can be dismissed and stays dismissed", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await page.goto("/");
+    const welcome = page.getByRole("dialog", { name: "StroySnab.tj" });
+    await expect(welcome).toBeVisible();
+    await welcome.getByRole("button", { name: "Пропустить" }).click();
+    await expect(welcome).toHaveCount(0);
+    await page.reload();
+    await expect(page.locator(".store-hero")).toBeVisible();
+    await expect(welcome).toHaveCount(0);
+  });
+});
+
 test("mobile menu and search work from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/");

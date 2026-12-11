@@ -1,145 +1,284 @@
 .stack {
   display: grid;
-  gap: 20px;
+  gap: 18px;
   min-width: 0;
 }
+
 .invitation {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 160px;
-  gap: 18px;
-  padding: clamp(20px, 4vw, 40px);
-  border-radius: 18px;
-  background: #12335b;
-  color: white;
+  min-height: 168px;
+  gap: 24px;
+  padding: clamp(22px, 3.6vw, 36px);
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 86% 22%, rgba(92, 165, 255, 0.34) 0%, rgba(92, 165, 255, 0) 52%),
+    linear-gradient(128deg, #0b2242 0%, #0e3263 54%, #074089 100%);
+  color: #ffffff;
 }
-.bonus {
-  flex-shrink: 0;
-  font-size: clamp(32px, 6vw, 72px);
-  line-height: 1;
-  letter-spacing: -0.05em;
+
+.invitationCopy {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
 }
+
+.invitationKicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #dbeafe;
+}
+
 .invitation h2 {
-  margin: 0 0 8px;
-  font-size: 23px;
-  line-height: 1.3;
-  color: white;
+  margin: 0;
+  font-size: clamp(22px, 2.5vw, 28px);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  font-weight: 800;
+  color: #ffffff;
 }
+
 .invitation p {
   margin: 0;
-  max-width: 65ch;
-  color: #dce8f7;
-  line-height: 1.6;
+  max-width: 54ch;
+  color: #d3e4fa;
+  line-height: 1.55;
   font-size: 14px;
 }
-.card,
-.stat {
-  background: white;
-  border: 1px solid #dce4ef;
-  border-radius: 16px;
+
+.bonusBadge {
+  flex-shrink: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 16px 22px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px);
+}
+
+.bonus {
+  font-size: clamp(32px, 4.8vw, 52px);
+  font-weight: 850;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.bonusBadge span {
+  font-size: 11.5px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #dbeafe;
+}
+
+.card {
+  background: #ffffff;
+  border: 1px solid #e6eef7;
+  border-radius: 20px;
   padding: 24px;
   min-width: 0;
 }
-.card h2 {
-  font-size: 17px;
-  line-height: 1.4;
-  margin: 0 0 16px;
-  color: #12335b;
+
+.cardHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
 }
+
+.card h2 {
+  font-size: 17.5px;
+  font-weight: 760;
+  line-height: 1.3;
+  margin: 0;
+  color: #0d2749;
+}
+
+.codePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: 999px;
+  background: #eff5fd;
+  border: 1px solid #dde9f8;
+  color: #4b617b;
+  font-size: 12.5px;
+}
+
+.codePill strong {
+  color: #074089;
+  font-weight: 780;
+  letter-spacing: 0.04em;
+}
+
 .linkRow {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
 }
+
 .field {
   display: flex;
   align-items: center;
   gap: 10px;
-  border: 1px solid #ccd9e8;
-  border-radius: 10px;
-  padding: 0 12px;
+  border: 1.5px solid transparent;
+  border-radius: 14px;
+  padding: 0 15px;
+  min-height: 48px;
   min-width: 0;
   flex: 1 1 280px;
-  color: #53657c;
-  background: #f6f8fc;
+  color: #5b6f87;
+  background: #f3f6fb;
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
+
+.field:focus-within {
+  background: #ffffff;
+  border-color: #074089;
+  box-shadow: 0 0 0 4px rgba(7, 64, 137, 0.1);
+}
+
+.field svg {
+  flex: none;
+  color: #074089;
+}
+
 .field input {
   border: 0;
-  outline-offset: 3px;
+  outline: none;
   min-width: 0;
   width: 100%;
   background: transparent;
-  color: #12335b;
-  padding: 14px 0;
+  color: #0d2749;
+  padding: 12px 0;
   font-size: 14px;
+  font-weight: 550;
 }
-.caption {
-  color: #53657c;
-  font-size: 13px;
-  margin-top: 14px;
-}
-.caption strong {
-  color: #12335b;
-  letter-spacing: 0.04em;
-}
+
 .hint {
-  color: #126346;
+  color: #1f633e;
   font-size: 13px;
-  margin: 8px 0 0;
-  min-height: 20px;
+  font-weight: 600;
+  margin: 12px 0 0;
 }
+
 .stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 14px;
 }
+
 .stat {
   display: grid;
   gap: 10px;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: #f5f8fc;
+  border: 1px solid #e6eef7;
+  min-width: 0;
+}
+
+.statIcon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: #e5effd;
   color: #074089;
+  display: grid;
+  place-items: center;
 }
+
 .stat strong {
-  color: #12335b;
-  font-size: 30px;
-  line-height: 1;
+  color: #0d2749;
+  font-size: 28px;
+  font-weight: 820;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
 }
+
 .stat span {
-  color: #53657c;
+  color: #566b84;
   font-size: 13px;
-  line-height: 1.5;
+  font-weight: 600;
+  line-height: 1.4;
 }
-@media (max-width: 600px) {
+
+@media (max-width: 640px) {
   .stack {
     gap: 14px;
   }
+
   .invitation {
+    flex-direction: column;
+    align-items: flex-start;
     padding: 20px;
-    gap: 12px;
+    border-radius: 20px;
+    gap: 14px;
   }
-  .invitation h2 {
-    font-size: 20px;
+
+  .bonusBadge {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 10px 16px;
+    border-radius: 16px;
   }
+
   .card {
-    padding: 20px;
+    padding: 18px;
+    border-radius: 20px;
   }
+
   .stats {
+    gap: 10px;
+  }
+
+  .stat {
+    padding: 14px 12px;
+    border-radius: 18px;
     gap: 8px;
   }
-  .stat {
-    padding: 14px 10px;
+
+  .statIcon {
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
   }
+
   .stat strong {
-    font-size: 26px;
+    font-size: 23px;
   }
+
   .stat span {
-    font-size: 12px;
+    font-size: 11.5px;
   }
+
   .linkRow > button {
     flex: 1 1 100%;
     justify-content: center;
   }
+
   .field {
     flex-basis: 100%;
   }

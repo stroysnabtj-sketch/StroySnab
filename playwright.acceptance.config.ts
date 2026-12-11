@@ -10,6 +10,13 @@ export default defineConfig({
     browserName: "chromium",
     locale: "ru-RU",
     timezoneId: "UTC",
+    storageState: {
+      cookies: [],
+      origins: [{
+        origin: "http://localhost:24130",
+        localStorage: [{ name: "stroysnab_welcome_seen_v1", value: "1" }],
+      }],
+    },
     reducedMotion: "reduce",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

@@ -177,17 +177,6 @@ export function CatalogFiltersPanel({
     pushCatalogFilters(next);
   };
 
-  // Переключение "Только в наличии"
-  const toggleInStock = (checked: boolean) => {
-    const next = new URLSearchParams(searchParams.toString());
-    if (currentCategory) next.set("category", currentCategory);
-    next.delete("page");
-    if (checked) next.set("inStock", "1");
-    else next.delete("inStock");
-
-    pushCatalogFilters(next);
-  };
-
   // Сброс всех фильтров
   const resetAll = () => {
     const next = new URLSearchParams();
@@ -252,19 +241,6 @@ export function CatalogFiltersPanel({
               <X size={20} />
             </button>
           )}
-        </div>
-
-        {/* Быстрый фильтр: Только в наличии */}
-        <div className="filter-group filter-quick-toggle">
-          <label className="filter-toggle-label">
-            <input
-              type="checkbox"
-              checked={searchParams.get("inStock") === "1"}
-              onChange={(e) => toggleInStock(e.target.checked)}
-            />
-            <span className="toggle-indicator" />
-            <span className="toggle-text">{tr("Только в наличии")}</span>
-          </label>
         </div>
 
         {/* Блок фильтра по цене */}

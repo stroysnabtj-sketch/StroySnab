@@ -3,7 +3,7 @@ import { BrandMark } from "./brand-mark";
 import { useLocale } from "@/i18n/provider";
 import { LanguageSwitch } from "./language-switch";
 import Link from "next/link";
-import { Heart, PanelsTopLeft, MapPin, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
+import { Bell, Heart, PanelsTopLeft, MapPin, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import { HeaderSearch } from "@/components/header-search";
 import { useFavoriteIds } from "@/components/shopper-lists";
 import { useEffect, useRef, useState } from "react";
@@ -11,19 +11,33 @@ export function SiteHeader({ className = "" }: { className?: string }) {
   const { tr } = useLocale();
   const favoriteIds = useFavoriteIds();
   const [open, setOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
   const [searchPinned, setSearchPinned] = useState(false);
   useEffect(() => {
-    if (!open) return;
+    if (!open && !notifOpen) return;
     function closeOnEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
-      setOpen(false);
-      menuButton.current?.focus({ preventScroll: true });
+      if (open) {
+        setOpen(false);
+        menuButton.current?.focus({ preventScroll: true });
+      }
+      if (notifOpen) setNotifOpen(false);
+    }
+    function closeOutside(event: MouseEvent) {
+      if (notifOpen && !notifRef.current?.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
     }
     document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [open]);
+    document.addEventListener("mousedown", closeOutside);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("mousedown", closeOutside);
+    };
+  }, [open, notifOpen]);
   useEffect(() => {
     if (searchPinned)
       document
@@ -31,16 +45,28 @@ export function SiteHeader({ className = "" }: { className?: string }) {
         ?.focus({ preventScroll: true });
   }, [searchPinned]);
   useEffect(() => {
-    const update = () => {
-      if (searchPinned && window.scrollY >= 32) return;
-      if (window.scrollY < 32) setSearchPinned(false);
+    let rafId = 0;
+    const sync = () => {
+      rafId = 0;
+      const y = window.scrollY;
+      if (searchPinned && y >= 24) return;
+      if (y < 24) setSearchPinned(false);
       if (document.activeElement?.closest(".header-search-wrap")) return;
-      if (window.scrollY > 160) setCompact(true);
-      else if (window.scrollY < 32) setCompact(false);
+      setCompact((prev) => {
+        if (y > 110) return true;
+        if (y < 24) return false;
+        return prev;
+      });
     };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(sync);
+    };
+    sync();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
   }, [searchPinned]);
   const [session, setSession] = useState<{ role?: string; cartCount?: number }>({});
   useEffect(() => {
@@ -69,9 +95,10 @@ export function SiteHeader({ className = "" }: { className?: string }) {
       <div className="header-utility">
         <div className="shell">
           <span>
-            <MapPin size={13} /> {tr("Таджикистан")}
+            <MapPin size={13} /> {tr("Таджикистан · Доставка на объект · Единый заказ")}
           </span>
           <nav aria-label={tr("Информация")}>
+            <Link href="/catalog/request">{tr("Заявка на товар")}</Link>
             <Link href="/delivery">{tr("Доставка и оплата")}</Link>
             <Link href="/contacts">{tr("Контакты")}</Link>
           </nav>
@@ -89,6 +116,7 @@ export function SiteHeader({ className = "" }: { className?: string }) {
           <LanguageSwitch />
           {compact && (
             <button
+              type="button"
               className="header-search-toggle"
               aria-label={tr("Открыть поиск")}
               onClick={() => {
@@ -99,6 +127,40 @@ export function SiteHeader({ className = "" }: { className?: string }) {
               <Search size={20} />
             </button>
           )}
+          <div className="header-notif-wrap" ref={notifRef}>
+            <button
+              type="button"
+              className="header-notif-btn"
+              aria-label={tr("Уведомления")}
+              aria-expanded={notifOpen}
+              onClick={() => setNotifOpen((v) => !v)}
+            >
+              <Bell size={20} aria-hidden="true" />
+              <span className="header-notif-dot" aria-hidden="true" />
+            </button>
+            {notifOpen && (
+              <div className="header-notif-popover" role="region" aria-label={tr("Уведомления")}>
+                <div className="header-notif-head">
+                  <strong>{tr("Уведомления")}</strong>
+                  <button
+                    type="button"
+                    aria-label={tr("Закрыть")}
+                    onClick={() => setNotifOpen(false)}
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <Link href="/account/orders" onClick={() => setNotifOpen(false)}>
+                  <strong>{tr("Статусы заказов")}</strong>
+                  <span>{tr("Отслеживайте доставку и готовность заказов")}</span>
+                </Link>
+                <Link href="/#home-collections" onClick={() => setNotifOpen(false)}>
+                  <strong>{tr("Новинки и акции")}</strong>
+                  <span>{tr("Свежие поступления и выгодные предложения")}</span>
+                </Link>
+              </div>
+            )}
+          </div>
           <Link
             className="header-action header-favorites-action"
             href="/favorites"
@@ -115,7 +177,7 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             <span>{tr("Избранное")}</span>
           </Link>
           <Link
-            className="header-action"
+            className="header-action header-account-action"
             href={accountHref}
             aria-label={staff ? tr("Управление") : tr("Кабинет")}
           >

@@ -171,6 +171,11 @@ export function ProductDetailView({
         </header>
         <div className="product-gallery-section">
           <div className="product-gallery-main">
+            {images.length > 1 && (
+              <span className={styles.galleryCounter}>
+                {activeImage + 1} / {images.length}
+              </span>
+            )}
             {images[activeImage] ? (
               <AnimatePresence mode="wait">
                 <motion.div
@@ -218,10 +223,6 @@ export function ProductDetailView({
               <div className="product-price">
                 <strong>{formatTJS(offer.priceDirams)}</strong>
                 <span>/ {product.unit}</span>
-              </div>
-              <div className="product-stock-line" data-stock={inStock}>
-                <span className="status-indicator" />
-                {tr(inStock ? "В наличии" : "Нет в наличии")}
               </div>
               {inStock && (
                 <div className="product-actions-row">

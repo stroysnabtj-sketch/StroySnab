@@ -2,7 +2,6 @@
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowUpRight } from "lucide-react";
 import { countNoun } from "@/modules/system/plural";
 import { categoryPhoto } from "@/modules/catalog/placeholder-images";
 
@@ -47,7 +46,6 @@ export function CategoryTile({
           </span>
         )}
       </span>
-      <ArrowUpRight className="category-tile-arrow" size={18} aria-hidden="true" />
     </Link>
   );
 }

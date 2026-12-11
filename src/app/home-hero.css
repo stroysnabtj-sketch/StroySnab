@@ -1,192 +1,580 @@
+/* KICKS-style Open Architectural Editorial Hero:
+   - Left: Large Bold Rotating Slogans + Clean Subtitle + CTA
+   - Right: Open Background-Free Floating Product Stage + Bottom-Right Product Name & Price
+   - Mobile: Borderless Open White Canvas (no background box or frame) */
+
 .storefront-home .home-hero-wrap {
   display: block;
-  padding-top: clamp(18px, 2.4vw, 30px);
+  padding-top: clamp(16px, 2.4vw, 30px);
+  padding-bottom: clamp(12px, 1.8vw, 22px);
 }
-.storefront-home .store-hero {
-  display: block;
+
+.storefront-home .store-hero.hero-kicks-root {
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+  align-items: stretch;
+  gap: clamp(24px, 3.8vw, 52px);
+  height: 468px;
+  min-height: 468px;
+  max-height: 468px;
+  border: 0 !important;
+  background: transparent !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible;
+}
+
+.storefront-home .store-hero-copy {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-height: 520px;
-  border: 0;
-  background: #102f57;
-  border-radius: 22px;
-}
-.storefront-home .hero-photo-scene {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
   width: 100%;
   height: 100%;
   min-height: 0;
-  margin: 0;
+  padding: 8px 0 !important;
 }
-.storefront-home .hero-editorial-photo {
-  object-position: 60% 47%;
-}
-.storefront-home .hero-photo-scene::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #091729ef 0%, #091729b8 36%, #0917291a 76%);
-  pointer-events: none;
-}
-.storefront-home .store-hero-copy {
+
+.storefront-home .hero-copy-stage {
   position: relative;
-  z-index: 1;
+  height: 332px;
+  min-height: 332px;
+  max-height: 332px;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
-  width: min(100%, 610px);
-  min-height: 520px;
-  padding: 44px 48px;
+  justify-content: center;
+  overflow: hidden;
 }
-.storefront-home .store-hero h1 {
+
+.storefront-home .hero-copy-animated {
+  display: flex;
+  flex-direction: column;
+}
+
+.storefront-home .store-hero h1.hero-product-headline {
   overflow-wrap: anywhere;
-  margin: 0 0 18px;
-  font-size: clamp(38px, 4vw, 54px);
-  line-height: 1.08;
-  font-weight: 700;
-  letter-spacing: -0.028em;
-  color: #fff;
+  text-wrap: balance;
+  margin: 0 0 16px;
+  font-size: clamp(36px, 4.1vw, 54px);
+  line-height: 1.02;
+  height: calc(1.02em * 3);
+  font-weight: 880;
+  letter-spacing: -0.042em;
+  text-transform: none;
+  color: #0d2749;
+  overflow: hidden;
 }
-.storefront-home .store-hero h1 em {
-  color: #fff;
+
+.storefront-home .store-hero h1.hero-product-headline > span {
+  display: block;
 }
-.storefront-home .store-hero p {
-  max-width: 42ch;
-  margin: 0 0 26px;
+
+.storefront-home .hero-headline-main {
+  color: #0d2749;
+}
+
+.storefront-home .hero-headline-accent {
+  color: #7188a5;
+}
+
+.storefront-home .store-hero p.hero-product-lead {
+  max-width: 40ch;
+  margin: 0 0 22px;
   font-size: 15px;
-  line-height: 1.55;
-  color: #e0e8f2;
+  line-height: 1.54;
+  height: calc(1.54em * 2);
+  color: #556981;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
+
 .storefront-home .hero-banner-actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  width: min(100%, 380px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
+
 .storefront-home .store-hero .hero-shop-button,
 .storefront-home .store-hero .hero-quote-button {
-  width: 100%;
+  flex: 0 0 auto;
   min-width: 0;
-  min-height: 50px;
-  padding-inline: 18px;
-  border-radius: 11px;
-  font-size: 14px;
-  color: #fff;
+  height: 46px;
+  min-height: 46px;
+  padding-inline: 22px;
+  border-radius: 999px;
+  font-size: 13.5px;
+  font-weight: 700;
 }
+
 .storefront-home .store-hero .hero-shop-button {
-  justify-content: space-between;
+  gap: 10px;
+  background: #0d2749;
+  border-color: #0d2749;
+  color: #ffffff;
+  box-shadow: 0 14px 28px -14px rgba(13, 39, 73, 0.5);
+}
+
+.storefront-home .hero-quick-cart .button {
+  height: 46px;
+  min-height: 46px;
+  padding-inline: 20px;
+  border-radius: 999px;
+  background: #f2f5f9;
+  border: 1px solid #dfe8f4;
+  color: #074089;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.storefront-home .hero-mobile-dots {
+  display: none;
+}
+
+/* Bottom Left Proof Bar (KICKS reference) */
+.storefront-home .hero-proof-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 0;
+  padding-top: 16px;
+  border-top: 1px solid #edf2f8;
+  flex: none;
+}
+
+.storefront-home .hero-proof-stack {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.storefront-home .hero-proof-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: #edf3fc;
+  border: 2.5px solid #ffffff;
+  color: #074089;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 14px -8px rgba(13, 39, 73, 0.25);
+}
+
+.storefront-home .hero-proof-badge + .hero-proof-badge {
+  margin-left: -10px;
+}
+
+.storefront-home .hero-proof-badge:nth-child(2) {
   background: #074089;
-  border-color: #074089;
-}
-.storefront-home .store-hero .hero-quote-button {
-  background: #ffffff0d;
-  border: 1px solid #ffffff73;
-  gap: 8px;
-}
-.storefront-home .store-hero .hero-quote-button .ai-quote-badge {
-  background: #ffffff29;
-  border: 1px solid #ffffff52;
   color: #ffffff;
 }
-.storefront-home .store-hero .hero-shop-button:focus-visible,
-.storefront-home .store-hero .hero-quote-button:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 4px;
+
+.storefront-home .hero-proof-copy {
+  display: grid;
+  gap: 2px;
 }
+
+.storefront-home .hero-proof-copy strong {
+  font-size: 14px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  color: #0d2749;
+}
+
+.storefront-home .hero-proof-copy span {
+  font-size: 12px;
+  color: #637790;
+}
+
+/* Right Column: Open KICKS Architectural Geometric Stage (no outer box, no 1-2-3-4 rail) */
+.storefront-home .hero-kicks-stage.product-card {
+  position: relative;
+  height: 100%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 8px 0 4px;
+}
+
+.storefront-home .hero-geo-backdrop {
+  position: absolute;
+  inset: 0 12px 44px 12px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.storefront-home .hero-geo-circle {
+  position: absolute;
+  width: min(80%, 400px);
+  aspect-ratio: 1;
+  right: 6%;
+  top: 2%;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #f3f6fb 0%, #e7effa 100%);
+}
+
+.storefront-home .hero-geo-wedge {
+  position: absolute;
+  width: 56%;
+  height: 78%;
+  left: 18%;
+  bottom: 10%;
+  background: linear-gradient(180deg, rgba(225, 235, 248, 0.72) 0%, rgba(242, 246, 252, 0.25) 100%);
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  border-radius: 0 0 0 20px;
+}
+
+.storefront-home .hero-geo-dome {
+  position: absolute;
+  width: 42%;
+  height: 36%;
+  left: 4%;
+  bottom: 10%;
+  border-radius: 999px 999px 14px 14px;
+  background: linear-gradient(160deg, #dbe7f7 0%, #eef3fb 100%);
+  opacity: 0.85;
+}
+
+.storefront-home .hero-product-stage {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  flex: 1 1 auto;
+  padding-right: 0;
+}
+
+.storefront-home .hero-kicks-stage .hero-cutout-image-box.product-card-media-wrap {
+  position: relative;
+  width: min(100%, 460px);
+  height: 344px;
+  min-height: 344px;
+  max-height: 344px;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible !important;
+}
+
+.storefront-home .hero-cutout-motion,
+.storefront-home .hero-cutout-float,
+.storefront-home .hero-cutout-link {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.storefront-home .hero-cutout-img {
+  object-fit: contain;
+  padding: 6px !important;
+  filter: drop-shadow(0 24px 28px rgba(13, 39, 73, 0.19));
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.storefront-home .hero-cutout-art {
+  width: 82%;
+  height: 82%;
+  margin: 9% auto;
+  display: block;
+  filter: drop-shadow(0 20px 24px rgba(13, 39, 73, 0.16));
+}
+
+.storefront-home .hero-floor-shadow {
+  display: block;
+  width: min(64%, 270px);
+  height: 22px;
+  margin-top: -4px;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(13, 39, 73, 0.22) 0%,
+    rgba(13, 39, 73, 0.08) 50%,
+    rgba(13, 39, 73, 0) 76%
+  );
+  pointer-events: none;
+}
+
+/* Bottom-Right Unboxed KICKS Product Caption + Dark Circle Arrow */
+.storefront-home .hero-kicks-caption-wrap {
+  position: relative;
+  z-index: 3;
+  margin-left: auto;
+  width: min(100%, 310px);
+  height: 54px;
+  min-height: 54px;
+  max-height: 54px;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.storefront-home .hero-kicks-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 16px;
+  padding: 4px 0 4px 8px;
+  text-decoration: none;
+}
+
+.storefront-home .hero-kicks-caption:focus-visible {
+  outline: 2px solid #074089;
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.storefront-home .hero-kicks-caption-text {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.storefront-home .hero-kicks-caption-text strong {
+  font-size: 13.5px;
+  font-weight: 760;
+  color: #0d2749;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.storefront-home .hero-kicks-caption-text b {
+  font-size: 14px;
+  font-weight: 820;
+  color: #074089;
+  font-variant-numeric: tabular-nums;
+}
+
+.storefront-home .hero-kicks-arrow {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: #0d2749;
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-shadow: 0 10px 22px -10px rgba(13, 39, 73, 0.55);
+  transition: background 160ms ease, transform 160ms ease;
+}
+
 @media (hover: hover) {
   .storefront-home .store-hero .hero-shop-button:hover {
-    background: #0a54ad;
-    border-color: #0a54ad;
-    color: #fff;
+    background: #074089;
+    border-color: #074089;
+    color: #ffffff;
   }
-  .storefront-home .store-hero .hero-quote-button:hover {
-    background: #ffffff20;
-    border-color: #fff;
+
+  .storefront-home .hero-quick-cart .button:hover:not(:disabled) {
+    background: #e4edf9;
+    border-color: #c1d6f0;
+    color: #074089;
+  }
+
+  .storefront-home .hero-kicks-caption:hover .hero-kicks-arrow {
+    background: #074089;
+    transform: translateX(2px);
+  }
+
+  .storefront-home .hero-cutout-link:hover .hero-cutout-img {
+    transform: scale(1.04);
   }
 }
+
+@media (max-width: 980px) {
+  .storefront-home .store-hero.hero-kicks-root {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    height: 410px;
+    min-height: 410px;
+    max-height: 410px;
+  }
+
+  .storefront-home .hero-copy-stage {
+    height: 290px;
+    min-height: 290px;
+    max-height: 290px;
+  }
+
+  .storefront-home .hero-kicks-stage.product-card {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .storefront-home .hero-kicks-stage .hero-cutout-image-box.product-card-media-wrap {
+    height: 280px;
+    min-height: 280px;
+    max-height: 280px;
+  }
+}
+
+/* Mobile (<= 760px): Borderless Open Canvas with Strict Fixed Height */
 @media (max-width: 760px) {
   .storefront-home .home-hero-wrap {
     padding-top: 8px;
+    padding-bottom: 4px;
   }
-  .storefront-home .store-hero {
-    min-height: 202px;
-    border-radius: 14px;
+
+  .storefront-home .store-hero.hero-kicks-root {
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    align-items: stretch;
+    gap: 8px;
+    height: 218px;
+    min-height: 218px;
+    max-height: 218px;
+    padding: 4px 0 8px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    overflow: hidden;
+    position: relative;
   }
-  .storefront-home .hero-editorial-photo {
-    object-position: 62% 40%;
-  }
-  .storefront-home .hero-photo-scene::after {
-    background: linear-gradient(90deg, #092d5bf5 3%, #092d5bd6 52%, #092d5b33 100%);
-  }
+
   .storefront-home .store-hero-copy {
-    width: min(100%, 365px);
-    min-height: 202px;
-    justify-content: center;
-    padding: 16px;
+    height: 100%;
+    min-height: 0;
+    padding: 0 !important;
+    gap: 6px;
   }
-  .storefront-home .store-hero h1 {
-    font-size: clamp(24px, 6.4vw, 33px);
-    line-height: 1.1;
-    letter-spacing: -0.025em;
-    margin: 0 0 6px;
+
+  .storefront-home .hero-copy-stage {
+    height: 184px;
+    min-height: 184px;
+    max-height: 184px;
   }
-  .storefront-home .store-hero p {
-    max-width: 27ch;
+
+  .storefront-home .hero-proof-bar,
+  .storefront-home .hero-quick-cart,
+  .storefront-home .hero-quote-button {
+    display: none !important;
+  }
+
+  .storefront-home .store-hero h1.hero-product-headline {
+    font-size: clamp(23px, 6.6vw, 28px);
+    line-height: 1.05;
+    height: calc(1.05em * 3);
+    letter-spacing: -0.036em;
+    margin: 0 0 8px;
+  }
+
+  .storefront-home .store-hero p.hero-product-lead {
     font-size: 12px;
     line-height: 1.4;
+    height: calc(1.4em * 2);
     margin: 0 0 12px;
+    max-width: 26ch;
   }
-  .storefront-home .hero-banner-actions {
-    width: 100%;
+
+  .storefront-home .store-hero .hero-shop-button {
+    height: 38px;
+    min-height: 38px;
+    padding: 0 16px;
+    font-size: 12.5px;
     gap: 6px;
+    background: #0d2749;
+    border-color: #0d2749;
   }
-  .storefront-home .store-hero .hero-shop-button,
-  .storefront-home .store-hero .hero-quote-button {
-    min-height: 44px;
-    padding-inline: 9px;
-    border-radius: 22px;
-    font-size: 12px;
+
+  .storefront-home .hero-mobile-dots {
+    display: flex;
+    align-items: center;
+    gap: 5px;
   }
-  .storefront-home .home-categories-section {
+
+  .storefront-home .hero-mobile-dots button {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(13, 39, 73, 0.2);
+    transition: width 200ms ease, background 200ms ease;
+    cursor: pointer;
+  }
+
+  .storefront-home .hero-mobile-dots button.is-active {
+    width: 18px;
+    background: #074089;
+  }
+
+  .storefront-home .hero-kicks-stage.product-card {
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    justify-content: space-between;
+    gap: 2px;
+  }
+
+  .storefront-home .hero-geo-backdrop {
+    inset: 4px;
+  }
+
+  .storefront-home .hero-geo-circle {
+    width: 142px;
+    right: 2px;
+    top: 6px;
+    background: linear-gradient(145deg, #f3f6fb 0%, #e7effa 100%);
+  }
+
+  .storefront-home .hero-geo-wedge,
+  .storefront-home .hero-geo-dome {
     display: none;
   }
-  .storefront-home .home-mobile-categories {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    padding-block: 12px 0;
+
+  .storefront-home .hero-kicks-stage .hero-cutout-image-box.product-card-media-wrap {
+    width: 100%;
+    height: 144px;
+    min-height: 144px;
+    max-height: 144px;
   }
-  .home-mobile-categories a {
-    display: grid;
-    justify-items: center;
-    align-content: start;
-    gap: 5px;
-    text-align: center;
-    color: var(--brand-graphite);
-    font-size: 10px;
-    font-weight: 650;
-    line-height: 1.25;
-    overflow-wrap: anywhere;
+
+  .storefront-home .hero-floor-shadow {
+    width: 70%;
+    height: 12px;
   }
-  .home-mobile-categories a > span {
-    display: grid;
-    place-items: center;
-    width: min(100%, 58px);
-    height: 47px;
-    border-radius: 10px;
-    background: var(--brand-50);
-    color: var(--brand);
+
+  .storefront-home .hero-kicks-caption-wrap {
+    width: 100%;
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
   }
-  .home-mobile-categories img {
-    width: 44px;
-    height: 36px;
-    object-fit: contain;
-    mix-blend-mode: multiply;
+
+  .storefront-home .hero-kicks-caption {
+    gap: 8px;
+    padding: 2px 0 0;
   }
-  .storefront-home .home-products-section {
-    padding-top: 14px;
+
+  .storefront-home .hero-kicks-caption-text strong {
+    font-size: 11.5px;
+  }
+
+  .storefront-home .hero-kicks-caption-text b {
+    font-size: 12px;
+  }
+
+  .storefront-home .hero-kicks-arrow {
+    width: 32px;
+    height: 32px;
+  }
+
+  .storefront-home .hero-kicks-arrow svg {
+    width: 15px;
+    height: 15px;
   }
 }

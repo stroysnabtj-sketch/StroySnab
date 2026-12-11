@@ -2,6 +2,7 @@
 import styles from "./cart-flight.module.css";
 
 const pulses = new WeakMap<HTMLElement, Animation>();
+
 function visible(element: HTMLElement) {
   const rect = element.getBoundingClientRect();
   return (
@@ -9,18 +10,23 @@ function visible(element: HTMLElement) {
     rect.height > 0 &&
     rect.bottom > 0 &&
     rect.right > 0 &&
-    rect.top < innerHeight &&
-    rect.left < innerWidth &&
+    rect.top < window.innerHeight &&
+    rect.left < window.innerWidth &&
     getComputedStyle(element).visibility !== "hidden"
   );
 }
 
-function pulse(element: HTMLElement) {
-  if (!visible(element) || !element.animate) return;
+function pulse(element: HTMLElement | null | undefined) {
+  if (!element || !visible(element) || !element.animate) return;
   pulses.get(element)?.cancel();
   const animation = element.animate(
-    [{ transform: "scale(1)" }, { transform: "scale(1.14)" }, { transform: "scale(1)" }],
-    { duration: 250, easing: "ease-out" },
+    [
+      { transform: "scale(1)" },
+      { transform: "scale(1.24)" },
+      { transform: "scale(0.94)" },
+      { transform: "scale(1)" },
+    ],
+    { duration: 340, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
   );
   pulses.set(element, animation);
   void animation.finished
@@ -30,48 +36,40 @@ function pulse(element: HTMLElement) {
     });
 }
 
-// Snapshot computed styles so a copy keeps its appearance outside the catalog/gallery layout.
-function visualCopy(source: HTMLElement) {
-  const clone = source.cloneNode(true) as HTMLElement;
-  const originals = [source, ...source.querySelectorAll<HTMLElement>("*")];
-  const copies = [clone, ...clone.querySelectorAll<HTMLElement>("*")];
-  const ids = new Map<string, string>();
-  const prefix = `cart-flight-${crypto.randomUUID()}`;
-  copies.forEach((copy, index) => {
-    const computed = getComputedStyle(originals[index]);
-    for (const property of computed)
-      copy.style.setProperty(property, computed.getPropertyValue(property));
-    copy.style.animation = "none";
-    copy.style.transition = "none";
-    if (copy.id) {
-      const id = `${prefix}-${index}`;
-      ids.set(copy.id, id);
-      copy.id = id;
-    }
-    copy.removeAttribute("autofocus");
-  });
-  copies.forEach((copy) => {
-    for (const attribute of [...copy.attributes]) {
-      let value = attribute.value;
-      for (const [oldId, newId] of ids) {
-        value = value.replaceAll(`url(#${oldId})`, `url(#${newId})`);
-        if ((attribute.name === "href" || attribute.name === "xlink:href") && value === `#${oldId}`)
-          value = `#${newId}`;
-      }
-      if (value !== attribute.value) copy.setAttribute(attribute.name, value);
-    }
-  });
-  Object.assign(clone.style, {
-    margin: "0",
-    width: "100%",
-    height: "100%",
-    transform: "none",
-    position: "relative",
-    top: "0",
-    left: "0",
-    opacity: "1",
-  });
-  return clone;
+function resolveMediaBox(source: HTMLElement): HTMLElement {
+  return (
+    source.querySelector<HTMLElement>(
+      ".product-card-media-wrap, .product-gallery-main, .compare-product-thumb",
+    ) ?? source
+  );
+}
+
+function createFlightToken(mediaBox: HTMLElement): HTMLElement {
+  const token = document.createElement("div");
+  token.className = styles.token;
+
+  const img = mediaBox.querySelector<HTMLImageElement>("img");
+  const imgSrc = img?.currentSrc || img?.getAttribute("src");
+  if (imgSrc) {
+    const thumb = document.createElement("img");
+    thumb.src = imgSrc;
+    thumb.alt = "";
+    thumb.decoding = "async";
+    token.append(thumb);
+    return token;
+  }
+
+  const svg = mediaBox.querySelector<SVGSVGElement>("svg");
+  if (svg) {
+    const svgClone = svg.cloneNode(true) as SVGSVGElement;
+    token.append(svgClone);
+    return token;
+  }
+
+  const dot = document.createElement("span");
+  dot.className = styles.dot;
+  token.append(dot);
+  return token;
 }
 
 export function flyToCart(source: HTMLElement | null, fallback?: HTMLElement | null) {
@@ -79,18 +77,27 @@ export function flyToCart(source: HTMLElement | null, fallback?: HTMLElement | n
   let flight: HTMLDivElement | undefined;
   try {
     const target = [...document.querySelectorAll<HTMLElement>("[data-cart-target]")].find(visible);
-    if (!target || !visible(source) || !source.animate) {
-      pulse(fallback ?? source);
+    const mediaBox = resolveMediaBox(source);
+    if (!target || !visible(mediaBox) || !mediaBox.animate) {
+      pulse(target ?? fallback ?? source);
       return;
     }
-    const from = source.getBoundingClientRect(),
-      to = target.getBoundingClientRect();
-    const startX = from.left + from.width / 2,
-      startY = from.top + from.height / 2;
-    const endX = to.left + to.width / 2,
-      endY = to.top + to.height / 2;
-    const controlX = (startX + endX) / 2,
-      controlY = Math.min(startY, endY) - Math.min(160, innerHeight * 0.2);
+
+    const from = mediaBox.getBoundingClientRect();
+    const to = target.getBoundingClientRect();
+    const tokenSize = Math.min(72, Math.max(52, Math.round(Math.min(from.width, from.height) * 0.42)));
+
+    const startX = from.left + from.width / 2;
+    const startY = from.top + from.height / 2;
+    const endX = to.left + to.width / 2;
+    const endY = to.top + to.height / 2;
+
+    const dx = endX - startX;
+    const dy = endY - startY;
+    const arcLift = Math.min(130, Math.max(48, Math.hypot(dx, dy) * 0.22));
+    const controlX = startX + dx * 0.48;
+    const controlY = Math.min(startY, endY) - arcLift;
+
     flight = document.createElement("div");
     const activeFlight = flight;
     flight.className = styles.flight;
@@ -98,34 +105,40 @@ export function flyToCart(source: HTMLElement | null, fallback?: HTMLElement | n
     flight.setAttribute("aria-hidden", "true");
     flight.inert = true;
     Object.assign(flight.style, {
-      left: `${from.left}px`,
-      top: `${from.top}px`,
-      width: `${from.width}px`,
-      height: `${from.height}px`,
+      left: `${startX - tokenSize / 2}px`,
+      top: `${startY - tokenSize / 2}px`,
+      width: `${tokenSize}px`,
+      height: `${tokenSize}px`,
     });
-    flight.append(visualCopy(source));
+    flight.append(createFlightToken(mediaBox));
     document.body.append(flight);
-    const frames = Array.from({ length: 9 }, (_, index) => {
-      const t = index / 8;
+
+    const steps = 14;
+    const frames = Array.from({ length: steps + 1 }, (_, index) => {
+      const t = index / steps;
       const x = (1 - t) ** 2 * startX + 2 * (1 - t) * t * controlX + t ** 2 * endX;
       const y = (1 - t) ** 2 * startY + 2 * (1 - t) * t * controlY + t ** 2 * endY;
+      const scale = t < 0.16 ? 1 + t * 0.5 : Math.max(0.24, 1.08 - 0.84 * ((t - 0.16) / 0.84));
+      const opacity = t < 0.78 ? 1 : Math.max(0, (1 - t) / 0.22);
       return {
         offset: t,
-        transform: `translate(${x - startX}px, ${y - startY}px) scale(${1 - 0.94 * t})`,
-        opacity: t < 0.75 ? 0.94 : (0.94 * (1 - t)) / 0.25,
+        transform: `translate3d(${(x - startX).toFixed(1)}px, ${(y - startY).toFixed(1)}px, 0) scale(${scale.toFixed(3)})`,
+        opacity,
       };
     });
+
     const animation = flight.animate(frames, {
-      duration: 780,
-      easing: "cubic-bezier(.4,0,.2,1)",
+      duration: 560,
+      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
       fill: "forwards",
     });
+
     const cleanup = () => {
       window.clearTimeout(timer);
       window.removeEventListener("pagehide", cleanup);
       activeFlight.remove();
     };
-    const timer = window.setTimeout(cleanup, 1200);
+    const timer = window.setTimeout(cleanup, 900);
     window.addEventListener("pagehide", cleanup, { once: true });
     void animation.finished.then(() => {
       cleanup();
@@ -133,6 +146,5 @@ export function flyToCart(source: HTMLElement | null, fallback?: HTMLElement | n
     }, cleanup);
   } catch {
     flight?.remove();
-    // A decorative effect must never change the successful cart mutation.
   }
 }

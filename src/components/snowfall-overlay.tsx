@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { usePathname } from "next/navigation";
 import Snowfall from "react-snowfall";
 
-const SPRITE_SIZE = 96;
+const SPRITE_SIZE = 72;
 const HALF = SPRITE_SIZE / 2;
 
 function createSprite(draw: (ctx: CanvasRenderingContext2D) => void): HTMLCanvasElement {
@@ -221,6 +221,7 @@ export function SnowfallOverlay() {
   const [mounted, setMounted] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [tabHidden, setTabHidden] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -231,13 +232,19 @@ export function SnowfallOverlay() {
       setReducedMotion(motionQuery.matches);
       setIsMobile(mobileQuery.matches);
     };
+    const onVisibility = () => {
+      setTabHidden(document.hidden);
+    };
     update();
+    onVisibility();
 
     motionQuery.addEventListener("change", update);
     mobileQuery.addEventListener("change", update);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       motionQuery.removeEventListener("change", update);
       mobileQuery.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
@@ -255,6 +262,7 @@ export function SnowfallOverlay() {
   if (
     !mounted ||
     reducedMotion ||
+    tabHidden ||
     !images.length ||
     pathname?.startsWith("/admin")
   ) {
@@ -273,13 +281,12 @@ export function SnowfallOverlay() {
     >
       <Snowfall
         images={images}
-        snowflakeCount={isMobile ? 95 : 185}
-        radius={isMobile ? [11, 21] : [13, 28]}
-        opacity={[0.62, 0.96]}
-        speed={[0.6, 2.0]}
-        wind={[-0.5, 1.0]}
-        rotationSpeed={[-1.1, 1.1]}
-        enable3DRotation
+        snowflakeCount={isMobile ? 60 : 115}
+        radius={isMobile ? [10, 19] : [12, 24]}
+        opacity={[0.58, 0.92]}
+        speed={[0.55, 1.85]}
+        wind={[-0.45, 0.85]}
+        rotationSpeed={[-0.9, 0.9]}
         style={{
           position: "fixed",
           width: "100vw",

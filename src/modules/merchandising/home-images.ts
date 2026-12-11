@@ -23,7 +23,7 @@ export async function uploadHomeImage(actor: SessionUser, file: File) {
     bytes = await sharp(Buffer.from(await file.arrayBuffer()), { limitInputPixels: 40_000_000 })
       .rotate()
       .resize({ width: 1920, height: 1920, fit: "inside", withoutEnlargement: true })
-      .webp({ quality: 85 })
+      .webp({ quality: 88, alphaQuality: 100 })
       .toBuffer();
   } catch {
     throw new ApiError(400, "invalid_file", "Не удалось прочитать изображение");

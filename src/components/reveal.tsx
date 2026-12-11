@@ -1,93 +1,67 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 interface RevealProps {
   children: ReactNode;
   className?: string;
-  /** Distance to rise from (px). Default 28. */
+  /** Distance to rise from (px). Default 18. */
   distance?: number;
-  /** Animation duration (s). Default 0.65. */
+  /** Animation duration (s). Default 0.42. */
   duration?: number;
   /** Base delay (s). Default 0. */
   delay?: number;
-  /** When set, enables staggered ladder effect. */
+  /** When set, enables staggered column progression. */
   ladderIndex?: number | null;
-  /** Number of columns for stagger calculation. Default 3. */
+  /** Number of columns for stagger calculation. Default 4. */
   columns?: number;
   /** Trigger once or every time element enters viewport. Default true. */
   once?: boolean;
-  /** Fraction of element visible to trigger. Default 0.1. */
+  /** Fraction of element visible to trigger. Default 0.08. */
   amount?: number;
 }
 
 /**
- * Blurred Staggered Rise Reveal — scroll-triggered appearance animation.
- *
- * When the element enters viewport it rises from below,
- * fades in and loses blur over 650 ms with a custom cubic-bezier easing.
+ * GPU-only staggered rise reveal (transform + opacity only — zero expensive CSS blur filter
+ * and zero per-card resize listeners, preventing scroll stutter across large product grids).
  */
 export function Reveal({
   children,
   className = "",
-  distance = 28,
-  duration = 0.65,
+  distance = 18,
+  duration = 0.42,
   delay = 0,
   ladderIndex = null,
-  columns = 3,
+  columns = 4,
   once = true,
-  amount = 0.1,
+  amount = 0.08,
 }: RevealProps) {
   const reduceMotion = useReducedMotion();
-  const [cols, setCols] = useState(columns);
-
-  useEffect(() => {
-    function updateCols() {
-      if (typeof window === "undefined") return;
-      if (window.innerWidth <= 760) {
-        setCols(2);
-      } else if (window.innerWidth <= 1100) {
-        setCols(columns >= 4 ? 3 : 2);
-      } else {
-        setCols(columns);
-      }
-    }
-    updateCols();
-    window.addEventListener("resize", updateCols);
-    return () => window.removeEventListener("resize", updateCols);
-  }, [columns]);
 
   const hasLadder = ladderIndex !== null && ladderIndex !== undefined;
-  const col = hasLadder ? ladderIndex % cols : 0;
-  const initialY = hasLadder ? 24 + col * 12 : distance;
-  const computedDelay = hasLadder ? delay + col * 0.08 : delay;
+  const col = hasLadder ? ladderIndex % Math.max(1, columns) : 0;
+  const initialY = hasLadder ? 14 + col * 4 : distance;
+  const computedDelay = hasLadder ? delay + col * 0.045 : delay;
+
+  if (reduceMotion) {
+    return <div className={`reveal-motion ${className}`.trim()}>{children}</div>;
+  }
 
   return (
     <motion.div
-      className={`reveal-motion ${className}`}
-      initial={{
-        opacity: 0,
-        y: initialY,
-        filter: "blur(14px)",
-      }}
-      whileInView={{
-        opacity: 1,
-        y: 0,
-        filter: "blur(0px)",
-        transitionEnd: {
-          filter: "none",
-        },
-      }}
+      className={`reveal-motion ${className}`.trim()}
+      initial={{ opacity: 0, y: initialY }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{
         once,
         amount,
-        margin: "0px 0px -30px 0px",
+        margin: "0px 0px -24px 0px",
       }}
       transition={{
-        duration: reduceMotion ? 0 : duration,
-        delay: reduceMotion ? 0 : computedDelay,
-        ease: [0.16, 1, 0.3, 1],
+        duration,
+        delay: computedDelay,
+        ease: [0.22, 1, 0.36, 1],
       }}
     >
       {children}
@@ -95,14 +69,10 @@ export function Reveal({
   );
 }
 
-/**
- * ProductReveal — shortcut for product cards in a grid.
- * Strict left-to-right progression across responsive columns.
- */
 export function ProductReveal({
   children,
   index = 0,
-  columns = 3,
+  columns = 4,
   className = "",
   delay = 0,
 }: {
@@ -114,7 +84,7 @@ export function ProductReveal({
 }) {
   return (
     <Reveal
-      className={`product-reveal ${className}`}
+      className={`product-reveal ${className}`.trim()}
       ladderIndex={index}
       columns={columns}
       delay={delay}
@@ -124,10 +94,6 @@ export function ProductReveal({
   );
 }
 
-/**
- * CategoryReveal — shortcut for category tiles in a grid.
- * Strict left-to-right progression across 4 -> 3 -> 2 responsive columns.
- */
 export function CategoryReveal({
   children,
   index = 0,

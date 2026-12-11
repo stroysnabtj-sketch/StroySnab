@@ -5,6 +5,7 @@ import { requirePageUser } from "@/modules/auth/page";
 import { getOAuthProvidersStatus } from "@/modules/auth/oauth";
 import { CustomerWorkspace } from "@/components/customer-workspace";
 import { AccountSubtabs } from "@/components/account-subtabs";
+import { AvatarUploader } from "@/components/avatar-uploader";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { ProfilePanel } from "@/components/auth/profile-panel";
 import styles from "@/components/account.module.css";
@@ -33,17 +34,20 @@ export default async function AccountProfilePage({
   return (
     <CustomerWorkspace title="Профиль и адреса" identity={user.phone || user.email || undefined}>
       <AccountSubtabs items={profileTabs} ariaLabel="Разделы профиля" />
-      <ProfilePanel
-        initialName={customer?.fullName ?? ""}
-        initialPhone={user.phone ?? ""}
-        email={user.email}
-        providers={getOAuthProvidersStatus()}
-        connectedProviders={connections.map(({ provider }) => provider)}
-        connection={connection}
-        initialType={customer?.type === "COMPANY" ? "COMPANY" : "PERSON"}
-        initialCompanyName={customer?.companyName ?? ""}
-        initialTaxId={customer?.taxId ?? ""}
-      />
+      <AvatarUploader />
+      <div className={styles.profileSettingsWrap}>
+        <ProfilePanel
+          initialName={customer?.fullName ?? ""}
+          initialPhone={user.phone ?? ""}
+          email={user.email}
+          providers={getOAuthProvidersStatus()}
+          connectedProviders={connections.map(({ provider }) => provider)}
+          connection={connection}
+          initialType={customer?.type === "COMPANY" ? "COMPANY" : "PERSON"}
+          initialCompanyName={customer?.companyName ?? ""}
+          initialTaxId={customer?.taxId ?? ""}
+        />
+      </div>
       <div className={styles.mobileLogoutBox}>
         <LogoutButton />
       </div>
