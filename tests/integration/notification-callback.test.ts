@@ -68,14 +68,17 @@ afterEach(() => {
 
 it("authenticates the raw body and records a signed delivery on the accepted attempt", async () => {
   vi.stubEnv("NOTIFICATIONS_SMS_CALLBACK_SECRET", secret);
-  const message = await acceptedMessage("known-message");
+  // The immutable receipt survives message cleanup, so each run needs a fresh provider ID.
+  const messageId = randomUUID();
+  const message = await acceptedMessage(messageId);
   vi.spyOn(Date, "now").mockReturnValue(1794000000000);
-  const body = '{"messageId":"known-message","status":"DELIVERED"}';
-  const signature = "c442042d57c4cfaf03011a0b0e31a039b706844f6fc0da674368f002ef5bfcda";
+  const timestamp = "1794000000";
+  const body = JSON.stringify({ messageId, status: "DELIVERED" });
+  const signature = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
   try {
     expect((await message.row()).state).toBe("accepted");
-    expect((await POST(signedRequest(body + " ", "1794000000", signature))).status).toBe(401);
-    const response = await POST(signedRequest(body, "1794000000", signature));
+    expect((await POST(signedRequest(body + " ", timestamp, signature))).status).toBe(401);
+    const response = await POST(signedRequest(body, timestamp, signature));
     expect(response.status).toBe(204);
     expect(await response.text()).toBe("");
     expect(await message.row()).toMatchObject({
