@@ -250,7 +250,7 @@ export function AddressFields({
                 : tr("Добавьте адрес объекта или дома")}
             </span>
           </div>
-          <div className={styles.addressCardsGrid} role="listbox" aria-label={tr("Сохранённые адреса")}>
+          <div className={styles.addressCardsGrid} role="group" aria-label={tr("Сохранённые адреса")}>
             {items.map((item) => {
               const isSelected = selected === item.id;
               const subtitle =
@@ -259,8 +259,7 @@ export function AddressFields({
                 <button
                   key={item.id}
                   type="button"
-                  role="option"
-                  aria-selected={isSelected}
+                  aria-pressed={isSelected}
                   disabled={busy}
                   className={`${styles.addressCardBtn} ${isSelected ? styles.addressCardActive : ""}`}
                   onClick={() => choose(item.id)}
@@ -284,6 +283,7 @@ export function AddressFields({
               type="button"
               disabled={busy}
               className={`${styles.addressCardBtn} ${styles.addressCardNew} ${selected === "" ? styles.addressCardActive : ""}`}
+              aria-pressed={selected === ""}
               onClick={() => choose("")}
             >
               <span className={styles.addressCardIcon} aria-hidden="true">
