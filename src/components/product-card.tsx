@@ -31,7 +31,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
       <div className="product-card-quick-actions">
         <button
           type="button"
-          className={`product-quick-btn ${isFavorite ? "is-active" : ""}`}
+          className={`product-quick-btn product-favorite-btn ${isFavorite ? "is-active" : ""}`}
           aria-pressed={isFavorite}
           aria-label={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
           title={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}

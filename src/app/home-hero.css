@@ -107,44 +107,86 @@
     border-color: #fff;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .storefront-home .home-hero-wrap {
-    padding-top: 14px;
+    padding-top: 8px;
   }
   .storefront-home .store-hero {
-    min-height: 478px;
-    border-radius: 20px;
+    min-height: 202px;
+    border-radius: 14px;
   }
   .storefront-home .hero-editorial-photo {
     object-position: 62% 40%;
   }
   .storefront-home .hero-photo-scene::after {
-    background: linear-gradient(180deg, #09172905 0%, #09172926 22%, #091729ad 51%, #091729f5 100%);
+    background: linear-gradient(90deg, #092d5bf5 3%, #092d5bd6 52%, #092d5b33 100%);
   }
   .storefront-home .store-hero-copy {
-    width: 100%;
-    min-height: 478px;
-    padding: 30px 24px 24px;
+    width: min(100%, 365px);
+    min-height: 202px;
+    justify-content: center;
+    padding: 16px;
   }
   .storefront-home .store-hero h1 {
-    font-size: clamp(28px, 8.4vw, 36px);
+    font-size: clamp(24px, 6.4vw, 33px);
     line-height: 1.1;
     letter-spacing: -0.025em;
-    margin: 0 0 14px;
+    margin: 0 0 6px;
   }
   .storefront-home .store-hero p {
-    font-size: 14px;
-    line-height: 1.55;
-    margin: 0 0 22px;
+    max-width: 27ch;
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 0 0 12px;
   }
   .storefront-home .hero-banner-actions {
     width: 100%;
-    gap: 9px;
+    gap: 6px;
   }
   .storefront-home .store-hero .hero-shop-button,
   .storefront-home .store-hero .hero-quote-button {
-    min-height: 48px;
-    padding-inline: 12px;
-    font-size: 13px;
+    min-height: 44px;
+    padding-inline: 9px;
+    border-radius: 22px;
+    font-size: 12px;
+  }
+  .storefront-home .home-categories-section {
+    display: none;
+  }
+  .storefront-home .home-mobile-categories {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    padding-block: 12px 0;
+  }
+  .home-mobile-categories a {
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 5px;
+    text-align: center;
+    color: var(--brand-graphite);
+    font-size: 10px;
+    font-weight: 650;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+  .home-mobile-categories a > span {
+    display: grid;
+    place-items: center;
+    width: min(100%, 58px);
+    height: 47px;
+    border-radius: 10px;
+    background: var(--brand-50);
+    color: var(--brand);
+  }
+  .home-mobile-categories img {
+    width: 44px;
+    height: 36px;
+    object-fit: contain;
+    mix-blend-mode: multiply;
+  }
+  .storefront-home .home-products-section {
+    padding-top: 14px;
   }
 }

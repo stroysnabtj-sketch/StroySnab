@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
-import { ClipboardList, Home, PanelsTopLeft, ShoppingCart, UserRound } from "lucide-react";
+import { Heart, Home, PanelsTopLeft, ShoppingCart, UserRound } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
 
 export function MobileBottomNav() {
@@ -64,10 +64,10 @@ export function MobileBottomNav() {
       badge: 0,
     },
     {
-      href: "/request",
-      label: tr("Смета"),
-      icon: ClipboardList,
-      isActive: effectivePath.startsWith("/request"),
+      href: "/favorites",
+      label: tr("Избранное"),
+      icon: Heart,
+      isActive: effectivePath === "/favorites",
       badge: 0,
     },
     {
@@ -81,7 +81,7 @@ export function MobileBottomNav() {
       href: accountHref,
       label: staff ? tr("Управление") : tr("Кабинет"),
       icon: UserRound,
-      isActive: effectivePath.startsWith("/account") || effectivePath === "/favorites",
+      isActive: effectivePath.startsWith("/account"),
       badge: 0,
     },
   ];
@@ -112,6 +112,7 @@ export function MobileBottomNav() {
           )}
           <motion.span
             className="mobile-bottom-icon-wrap"
+            data-cart-target={href === "/cart" ? true : undefined}
             animate={
               reduced
                 ? undefined

@@ -122,7 +122,7 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             <UserRound size={21} />
             <span>{staff ? tr("Управление") : tr("Кабинет")}</span>
           </Link>
-          <Link className="header-action" href="/cart" aria-label={tr("Корзина")}>
+          <Link className="header-action header-cart-action" href="/cart" aria-label={tr("Корзина")}>
             <span className="cart-icon-wrap" data-cart-target>
               <ShoppingCart size={21} />
               {Boolean(session.cartCount) && (
@@ -165,6 +165,9 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             </Link>
             <Link href="/catalog/request" onClick={() => setOpen(false)}>
               {tr("Заявка на товар")}
+            </Link>
+            <Link href="/request" onClick={() => setOpen(false)}>
+              {tr("Смета")}
             </Link>
             <Link href="/delivery" onClick={() => setOpen(false)}>
               {tr("Доставка и оплата")}
