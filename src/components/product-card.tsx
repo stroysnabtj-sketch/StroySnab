@@ -3,6 +3,7 @@ import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import Image from "next/image";
 import { Heart, Scale } from "lucide-react";
+import { categoryPhoto } from "@/modules/catalog/placeholder-images";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { AddToCartButton } from "@/components/add-to-cart-button";
 import {
@@ -14,7 +15,7 @@ import {
 import { formatTJS } from "@/modules/system/money";
 import type { PublicProduct } from "@/modules/catalog/types";
 
-export function ProductCard({ product }: { product: PublicProduct }) {
+export function ProductCard({ product, home = false }: { product: PublicProduct; home?: boolean }) {
   const { tr, locale } = useLocale();
   const favoriteIds = useFavoriteIds();
   const compareIds = useCompareIds();
@@ -28,8 +29,8 @@ export function ProductCard({ product }: { product: PublicProduct }) {
   const categoryName =
     locale === "tg" ? product.categoryNameTg?.trim() || product.categoryName : product.categoryName;
   const inStock = Number(product.stockQty) >= Number(product.minOrderQty);
-  const image =
-    (product as PublicProduct & { imageUrl?: string | null }).imageUrl || product.imageKey;
+  const photo = product.imageUrl || product.imageKey;
+  const image = photo || (home ? categoryPhoto(product.categorySlug, product.name) : null);
   return (
     <article className="product-card">
       <div className="product-card-media-wrap">
@@ -59,7 +60,8 @@ export function ProductCard({ product }: { product: PublicProduct }) {
           {image ? (
             <Image
               src={image}
-              alt=""
+              alt={photo ? "" : tr(categoryName)}
+              className={photo ? undefined : "home-category-preview"}
               fill
               sizes="(max-width: 600px) 50vw, (max-width: 1000px) 33vw, 25vw"
             />

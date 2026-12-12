@@ -72,6 +72,21 @@ test("home internal links resolve", async ({ page, request }) => {
     expect(response.status(), href).toBeLessThan(400);
   }
 });
+test("featured products load distinct images without generic boxes", async ({ page }) => {
+  await page.goto("/");
+  const images = page.locator(".home-featured-top .product-card-image img");
+  await expect(images).toHaveCount(4);
+  const sources = new Set<string>();
+  for (const image of await images.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    const source = await image.evaluate((el: HTMLImageElement) => el.currentSrc);
+    expect(source).not.toContain("generic-v1.webp");
+    sources.add(new URL(source).searchParams.get("url") ?? source);
+  }
+  expect(sources.size).toBeGreaterThan(1);
+});
+
 for (const width of [390, 1440]) {
   test(`home visual baseline at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

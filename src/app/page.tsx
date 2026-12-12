@@ -193,16 +193,18 @@ export default async function HomePage() {
   }
 
   if (heroSlides.length === 0) {
-    const withPhotos = [
+    const candidates = [
       ...catalog.items.filter((item) => Boolean(item.imageUrl)),
       ...catalog.items.filter((item) => !item.imageUrl),
     ];
-    const fallbackCutouts = [
-      "/images/modern/hero-cutout-2.png",
-      "/images/modern/hero-cutout-1.png",
-      "/images/modern/hero-cutout-3.png",
-    ];
-    withPhotos.slice(0, 4).forEach((item, idx) => {
+    // Lead the automatic showcase with materials, then show tools. Curated ads stay first.
+    const materials = new Set([
+      "floor-compounds", "tile-adhesives", "plasters-putties", "primers",
+      "grouts-sealants", "waterproofing", "facade-coatings", "eps-insulation",
+    ]);
+    const first = candidates.findIndex((item) => materials.has(item.categorySlug));
+    if (first > 0) candidates.unshift(...candidates.splice(first, 1));
+    candidates.slice(0, 4).forEach((item, idx) => {
       if (seenSlugs.has(item.slug)) return;
       seenSlugs.add(item.slug);
       const editorial = pickEditorial(heroSlides.length);
@@ -219,9 +221,7 @@ export default async function HomePage() {
         unit: item.unit,
         href: `/product/${item.slug}`,
         ctaLabel: "Смотреть товар",
-        imageUrl:
-          toHeroCutoutUrl(item.imageUrl, item.categorySlug) ??
-          fallbackCutouts[idx % fallbackCutouts.length],
+        imageUrl: toHeroCutoutUrl(item.imageUrl, item.categorySlug),
         offerId: item.offerId,
         minOrderQty: item.minOrderQty,
       });
@@ -247,7 +247,7 @@ export default async function HomePage() {
             <HomeCardGrid className="product-grid product-grid-4">
               {featuredProducts.map((product, index) => (
                 <ProductReveal key={product.id} index={index} columns={4}>
-                  <ProductCard product={product} />
+                  <ProductCard product={product} home />
                 </ProductReveal>
               ))}
             </HomeCardGrid>
@@ -295,7 +295,7 @@ export default async function HomePage() {
                   <HomeCardGrid className="product-grid product-grid-4">
                     {collections[kind].map((product, index) => (
                       <ProductReveal key={product.id} index={index} columns={4}>
-                        <ProductCard product={product} />
+                        <ProductCard product={product} home />
                       </ProductReveal>
                     ))}
                   </HomeCardGrid>
@@ -315,7 +315,7 @@ export default async function HomePage() {
             <HomeCardGrid className="product-grid product-grid-4">
               {moreProducts.map((product, index) => (
                 <ProductReveal key={product.id} index={index} columns={4}>
-                  <ProductCard product={product} />
+                  <ProductCard product={product} home />
                 </ProductReveal>
               ))}
             </HomeCardGrid>

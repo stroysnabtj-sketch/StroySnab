@@ -829,6 +829,22 @@ body:has(.site-header) .empty {
   overflow: hidden;
 }
 
+.storefront-home .product-card-image:has(.home-category-preview) {
+  background: linear-gradient(145deg, #f9fbfe, #e9eff7);
+}
+
+.storefront-home .product-card-image img.home-category-preview {
+  mix-blend-mode: multiply;
+  padding: 0 !important;
+  transform: scale(1.14);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .storefront-home .product-card:hover img.home-category-preview {
+    transform: scale(1.2);
+  }
+}
+
 .product-card-image img {
   object-fit: contain;
   padding: 6px !important;
