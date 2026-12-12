@@ -119,9 +119,6 @@ export function MobileWelcomeSplash() {
           <div className="mobile-welcome-top">
             <div className="mobile-welcome-brand">
               <BrandMark light />
-              <span>
-                STROYSNAB<small>.TJ</small>
-              </span>
             </div>
             <button type="button" className="mobile-welcome-skip" onClick={closeSplash}>
               {tr("Пропустить")}
