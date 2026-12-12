@@ -21,6 +21,10 @@ export function ProductCard({ product }: { product: PublicProduct }) {
   const isFavorite = favoriteIds.includes(product.id);
   const isCompared = compareIds.includes(product.id);
   const name = locale === "tg" ? product.nameTg?.trim() || product.name : product.name;
+  const brand = product.brand?.trim();
+  const title = brand && name.toLowerCase().startsWith(brand.toLowerCase() + " ")
+    ? name.slice(brand.length).trim() || name
+    : name;
   const categoryName =
     locale === "tg" ? product.categoryNameTg?.trim() || product.categoryName : product.categoryName;
   const inStock = Number(product.stockQty) >= Number(product.minOrderQty);
@@ -86,7 +90,7 @@ export function ProductCard({ product }: { product: PublicProduct }) {
           )}
         </div>
         <Link href={`/product/${product.slug}`} className="product-card-title-link">
-          <h3 className="product-card-title">{name}</h3>
+          <h3 className="product-card-title" title={name} aria-label={name}>{title}</h3>
         </Link>
         <div className="product-card-footer">
           <div className="product-card-meta-stack">

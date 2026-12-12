@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import welcome1 from "../../public/images/modern/onboarding-1.png";
+import welcome2 from "../../public/images/modern/onboarding-2.png";
+import welcome3 from "../../public/images/modern/onboarding-3.png";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
@@ -12,17 +15,17 @@ const WELCOME_STORAGE_KEY = "stroysnab_welcome_seen_v1";
 
 const SLIDES = [
   {
-    image: "/images/modern/onboarding-1.png",
+    image: welcome1,
     title: "Всё для стройки.\nВ одном месте.",
     subtitle: "Материалы и инструмент от проверенных поставщиков по всему Таджикистану.",
   },
   {
-    image: "/images/modern/onboarding-2.png",
+    image: welcome2,
     title: "Профессиональный\nинструмент.",
     subtitle: "Официальный каталог, сухие смеси и расходники с актуальными ценами.",
   },
   {
-    image: "/images/modern/onboarding-3.png",
+    image: welcome3,
     title: "Доставка прямо\nна объект.",
     subtitle: "Единый заказ, подбор транспорта и расчёт по вашему списку материалов.",
   },
@@ -97,7 +100,7 @@ export function MobileWelcomeSplash() {
         >
           <AnimatePresence mode="wait">
             <motion.div
-              key={current.image}
+              key={current.image.src}
               className="mobile-welcome-bg"
               initial={reduced ? { opacity: 1 } : { opacity: 0.4, scale: 1.04 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -106,6 +109,7 @@ export function MobileWelcomeSplash() {
             >
               <Image
                 src={current.image}
+                placeholder="blur"
                 alt=""
                 fill
                 priority
@@ -119,9 +123,6 @@ export function MobileWelcomeSplash() {
           <div className="mobile-welcome-top">
             <div className="mobile-welcome-brand">
               <BrandMark light />
-              <span>
-                STROYSNAB<small>.TJ</small>
-              </span>
             </div>
             <button type="button" className="mobile-welcome-skip" onClick={closeSplash}>
               {tr("Пропустить")}
@@ -157,7 +158,7 @@ export function MobileWelcomeSplash() {
             <div className="mobile-welcome-dots" role="tablist" aria-label={tr("Слайды")}>
               {SLIDES.map((slide, dotIdx) => (
                 <button
-                  key={slide.image}
+                  key={slide.image.src}
                   type="button"
                   role="tab"
                   aria-selected={dotIdx === index}

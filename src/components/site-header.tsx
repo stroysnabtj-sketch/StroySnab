@@ -5,6 +5,7 @@ import { LanguageSwitch } from "./language-switch";
 import Link from "next/link";
 import { Bell, Heart, PanelsTopLeft, MapPin, Menu, Search, ShoppingCart, UserRound, X } from "lucide-react";
 import { HeaderSearch } from "@/components/header-search";
+import { whatsappInquiryHref } from "@/modules/system/public-contacts";
 import { useFavoriteIds } from "@/components/shopper-lists";
 import { useEffect, useRef, useState } from "react";
 export function SiteHeader({ className = "" }: { className?: string }) {
@@ -234,6 +235,14 @@ export function SiteHeader({ className = "" }: { className?: string }) {
             <Link href="/delivery" onClick={() => setOpen(false)}>
               {tr("Доставка и оплата")}
             </Link>
+            <a
+              href={whatsappInquiryHref("Здравствуйте! Подскажите по заказу на Stroysnab.tj")}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setOpen(false)}
+            >
+              {tr("Написать в WhatsApp")}
+            </a>
             <Link href="/contacts" onClick={() => setOpen(false)}>
               {tr("Контакты")}
             </Link>

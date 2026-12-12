@@ -539,6 +539,8 @@ body:has(.site-header) .empty {
   }
 
   .site-header .header-account-action,
+  body:has(.site-header .menu-button):not(:has(.account-immersive-header)) .whatsapp-fab,
+  .site-header .header-favorites-action,
   .site-header .header-cart-action,
   .site-header.account-immersive-header {
     display: none !important;
@@ -551,12 +553,11 @@ body:has(.site-header) .empty {
 
   .site-header .language-switch,
   .site-header .header-notif-btn,
-  .site-header .header-favorites-action,
   .site-header .menu-button {
-    width: 38px !important;
-    min-width: 38px !important;
-    height: 38px !important;
-    min-height: 38px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
     padding: 0 !important;
     border: 0 !important;
     border-radius: 999px !important;
@@ -1041,14 +1042,18 @@ body:has(.site-header) .empty {
   }
 
   .product-card-quick-actions {
-    top: 8px;
-    right: 8px;
-    gap: 5px;
+    top: 1px;
+    right: 1px;
+    gap: 0;
   }
 
   .product-quick-btn {
-    width: 30px;
-    height: 30px;
+    width: 44px;
+    height: 44px;
+    border: 7px solid transparent;
+    padding: 0;
+    background-clip: padding-box;
+    box-shadow: none;
   }
 
   .product-card-body {
@@ -1088,11 +1093,11 @@ body:has(.site-header) .empty {
   }
 
   .product-card .product-card-action-bar .button.cart-add-icon-btn {
-    width: 36px !important;
-    min-width: 36px !important;
-    max-width: 36px !important;
-    height: 36px !important;
-    min-height: 36px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
     border-radius: 10px !important;
   }
 }
