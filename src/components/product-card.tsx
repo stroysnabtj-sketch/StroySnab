@@ -1,8 +1,9 @@
 "use client";
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
+import { useId, useRef, useState } from "react";
 import Image from "next/image";
-import { Heart, Scale } from "lucide-react";
+import { Eye, Heart, Scale, X } from "lucide-react";
 import { categoryPhoto } from "@/modules/catalog/placeholder-images";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { AddToCartButton } from "@/components/add-to-cart-button";
@@ -16,6 +17,9 @@ import { formatTJS } from "@/modules/system/money";
 import type { PublicProduct } from "@/modules/catalog/types";
 
 export function ProductCard({ product, home = false }: { product: PublicProduct; home?: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
+  const [preview, setPreview] = useState(false);
   const { tr, locale } = useLocale();
   const favoriteIds = useFavoriteIds();
   const compareIds = useCompareIds();
@@ -43,7 +47,7 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
             title={isFavorite ? tr("Убрать из избранного") : tr("В избранное")}
             onClick={() => toggleFavorite(product.id)}
           >
-            <Heart size={16} aria-hidden="true" />
+            <Heart className="product-favorite-heart" size={16} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -56,6 +60,11 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
             <Scale size={16} aria-hidden="true" />
           </button>
         </div>
+        {home && (
+          <button className="product-preview-trigger" type="button" aria-label={tr("Быстрый просмотр")} title={tr("Быстрый просмотр")} onClick={() => { setPreview(true); dialog.current?.showModal(); }}>
+            <Eye size={16} aria-hidden="true" />
+          </button>
+        )}
         <Link href={`/product/${product.slug}`} className="product-card-image" aria-label={name}>
           {image ? (
             <Image
@@ -116,6 +125,25 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
           )}
         </div>
       </div>
+      {home && (
+        <dialog ref={dialog} className="product-preview" aria-labelledby={headingId} onClose={() => setPreview(false)} onClick={(event) => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
+          {preview && (
+            <div className="product-preview-content">
+              <button type="button" className="product-preview-close" aria-label={tr("Закрыть")} onClick={() => dialog.current?.close()}>
+                <X aria-hidden="true" />
+              </button>
+              {image && <div className="product-preview-image"><Image src={image} alt="" fill sizes="(max-width: 600px) 85vw, 460px" /></div>}
+              <h2 id={headingId}>{name}</h2>
+              <p>{tr(categoryName)} · {tr("Арт.")} {product.sku}</p>
+              {product.priceDirams !== null && <strong>{formatTJS(product.priceDirams)} / {tr(product.unit)}</strong>}
+              <div className="product-preview-actions">
+                {inStock && product.offerId && <AddToCartButton offerId={product.offerId} minOrderQty={product.minOrderQty} />}
+                <Link className="button" href={"/product/" + product.slug} onClick={() => dialog.current?.close()}>{tr("Смотреть товар")}</Link>
+              </div>
+            </div>
+          )}
+        </dialog>
+      )}
     </article>
   );
 }

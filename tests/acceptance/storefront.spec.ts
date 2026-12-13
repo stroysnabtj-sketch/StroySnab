@@ -87,6 +87,19 @@ test("featured products load distinct images without generic boxes", async ({ pa
   expect(sources.size).toBeGreaterThan(1);
 });
 
+test("homepage quick preview opens and closes without leaving the storefront", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Быстрый просмотр", exact: true }).first();
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Смотреть товар" })).toHaveAttribute("href", /\/product\//);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 for (const width of [390, 1440]) {
   test(`home visual baseline at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

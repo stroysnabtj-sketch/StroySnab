@@ -195,11 +195,11 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
                     {current.imageUrl ? (
                       <Image
                         src={current.imageUrl}
-                        alt={translatedName}
+                        alt={current.imageUrl === "/images/editorial/home-mortar-studio.webp" ? "" : translatedName}
                         fill
                         priority
                         sizes="(max-width: 760px) 48vw, (max-width: 1100px) 48vw, 560px"
-                        className="hero-cutout-img"
+                        className={current.imageUrl === "/images/editorial/home-mortar-studio.webp" ? "hero-cutout-img hero-studio-image" : "hero-cutout-img"}
                       />
                     ) : (
                       <ProductArt

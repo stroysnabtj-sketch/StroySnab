@@ -112,8 +112,11 @@ export default async function HomePage() {
     roots.find((category) => category.slug === node.slug),
   ).filter((row): row is (typeof roots)[number] => Boolean(row));
   const featuredRoots = canonicalRoots.length === CATEGORIES_TREE.length ? canonicalRoots : roots;
-  const featuredProducts = catalog.items.slice(0, 4);
-  const moreProducts = catalog.items.slice(4);
+  const productsWithPhotos = catalog.items.filter((product) => product.imageUrl || product.imageKey);
+  const productsWithoutPhotos = catalog.items.filter((product) => !product.imageUrl && !product.imageKey);
+  const homeProducts = [...productsWithPhotos, ...productsWithoutPhotos];
+  const featuredProducts = homeProducts.slice(0, 4);
+  const moreProducts = homeProducts.slice(4);
 
   // Build admin-driven hero slides from:
   // 1) Active admin ad placements (content.ads)
@@ -221,7 +224,9 @@ export default async function HomePage() {
         unit: item.unit,
         href: `/product/${item.slug}`,
         ctaLabel: "Смотреть товар",
-        imageUrl: toHeroCutoutUrl(item.imageUrl, item.categorySlug),
+        imageUrl: idx === 0 && materials.has(item.categorySlug)
+          ? "/images/editorial/home-mortar-studio.webp"
+          : toHeroCutoutUrl(item.imageUrl, item.categorySlug),
         offerId: item.offerId,
         minOrderQty: item.minOrderQty,
       });

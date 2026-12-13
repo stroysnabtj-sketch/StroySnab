@@ -497,6 +497,7 @@ export async function searchSuggestions(q: string) {
 
   const items = await db
     .select({
+      id: products.id,
       name: products.nameRu,
       nameTg: products.nameTg,
       sku: products.sku,
@@ -522,8 +523,15 @@ export async function searchSuggestions(q: string) {
       asc(products.nameRu),
     )
     .limit(7);
-  return items.map((item) => ({
+  const details = await getPublicProductsByIds(items.map((item) => item.id));
+  const byId = new Map(details.map((item) => [item.id, item]));
+  return items.map(({ id, ...item }) => ({
     ...item,
+    imageUrl: byId.get(id)?.imageUrl,
+    priceDirams: byId.get(id)?.priceDirams,
+    categoryName: byId.get(id)?.categoryName,
+    categoryNameTg: byId.get(id)?.categoryNameTg,
+    categorySlug: byId.get(id)?.categorySlug,
     name: publicProductText(item.name),
     nameTg: item.nameTg ? publicProductText(item.nameTg) : null,
   }));
