@@ -737,15 +737,16 @@
 .product :global(.product-gallery-main) {
   position: relative;
   aspect-ratio: 1 / 0.92 !important;
-  border-radius: 20px !important;
-  background: #f2f5f9 !important;
-  border: 1px solid rgba(16, 47, 87, 0.055) !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  border: 0 !important;
+  box-shadow: none !important;
   overflow: hidden;
 }
 
 .product :global(.product-real-image),
 .product :global(.product-gallery-main .catalog-placeholder-photo) {
-  padding: 24px !important;
+  padding: 0 !important;
 }
 
 .galleryCounter {
@@ -845,12 +846,12 @@
 
   .product :global(.product-gallery-main) {
     aspect-ratio: 1 / 0.9 !important;
-    border-radius: 20px !important;
+    border-radius: 0 !important;
   }
 
   .product :global(.product-real-image),
   .product :global(.product-gallery-main .catalog-placeholder-photo) {
-    padding: 16px !important;
+    padding: 0 !important;
   }
 
   .product :global(.product-info) {
@@ -860,4 +861,21 @@
   .mobileStickyAction {
     border-radius: 999px;
   }
+}
+
+.product :global(.product-price) {
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #edf4fc;
+  color: #0d2749;
+}
+
+.product :global(.product-price) > span {
+  color: #405a76;
+}
+
+body:has(:global(.compare-bar)) .product {
+  padding-bottom: 80px;
 }
