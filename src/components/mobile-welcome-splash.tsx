@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import welcome1 from "../../public/images/modern/onboarding-1.png";
-import welcome2 from "../../public/images/modern/onboarding-2.png";
-import welcome3 from "../../public/images/modern/onboarding-3.png";
+import welcome1 from "../../public/images/modern/welcome-site.webp";
+import welcome2 from "../../public/images/modern/welcome-tools.webp";
+import welcome3 from "../../public/images/modern/welcome-delivery.webp";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
