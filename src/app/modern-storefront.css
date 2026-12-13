@@ -2085,7 +2085,7 @@ a.contact-card-item:hover {
   filter: none;
 }
 
-.product-preview-trigger, .product-preview-close {
+.product-preview-close {
   display: grid;
   place-items: center;
   width: 44px;
@@ -2099,10 +2099,8 @@ a.contact-card-item:hover {
 }
 
 .product-preview-trigger {
-  position: absolute;
-  z-index: 2;
-  bottom: 4px;
-  right: 4px;
+  padding: 0;
+  cursor: pointer;
 }
 
 .product-preview {

@@ -90,11 +90,12 @@ test("featured products load distinct images without generic boxes", async ({ pa
 test("homepage quick preview opens and closes without leaving the storefront", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  const trigger = page.getByRole("button", { name: "Быстрый просмотр", exact: true }).first();
+  const trigger = page.getByRole("button", { name: /^Быстрый просмотр/ }).first();
   await trigger.click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Смотреть товар" })).toHaveAttribute("href", /\/product\//);
+  await expect(dialog.getByRole("button", { name: "В сравнение" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
@@ -119,7 +120,7 @@ test("Tajik mobile hero keeps compact action labels", async ({ page }) => {
   await page.getByRole("button", { name: "Ба забони тоҷикӣ", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "tg");
   const actions = page.locator(".hero-banner-actions");
-  await expect(actions.getByRole("link", { name: "Дидани мол", exact: true })).toBeVisible();
+  await expect(actions.getByRole("link", { name: "Кушодани феҳрист", exact: true })).toBeVisible();
   const height = await actions.evaluate((el) => el.getBoundingClientRect().height);
   expect(height).toBeLessThanOrEqual(56);
   await expect(page).toHaveScreenshot("home-tg-390.png", {
