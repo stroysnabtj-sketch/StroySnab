@@ -2138,3 +2138,69 @@ a.contact-card-item:hover {
 @media (prefers-reduced-motion: reduce) {
   .product-favorite-heart { transition: none; }
 }
+
+/* Keep homepage photography at its original color, with labels on the page. */
+.storefront-home .home-categories-section .category-photo-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  min-height: 0;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.storefront-home .home-categories-section .category-photo-card .category-tile-media {
+  display: block;
+  position: relative !important;
+  inset: auto !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 4 / 3;
+  background: transparent !important;
+  border-radius: 0;
+}
+
+.storefront-home .home-categories-section .category-photo-card .category-tile-media::after {
+  content: none;
+}
+
+.storefront-home .home-categories-section .category-photo-card .category-tile-photo {
+  object-fit: contain !important;
+  transform: none;
+}
+
+.storefront-home .home-categories-section .category-photo-card .category-tile-content {
+  position: static;
+  padding: 0 0 8px;
+}
+
+.storefront-home .home-categories-section .category-photo-card .category-tile-title,
+.storefront-home .home-categories-section .category-photo-card .category-tile-count,
+.storefront-home .home-categories-section .category-photo-card .category-tile-desc {
+  color: #0d2749;
+  text-shadow: none;
+}
+
+.storefront-home .home-categories-section .category-photo-card:focus-visible,
+.storefront-home .product-preview-trigger:focus-visible {
+  outline: 2px solid #074089;
+  outline-offset: -2px;
+}
+
+.storefront-home .product-card:not(.hero-kicks-stage) .product-card-media-wrap {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.storefront-home .product-card-image:has(.home-category-preview) {
+  background: transparent;
+}
+
+.storefront-home .product-card-image img.home-category-preview {
+  mix-blend-mode: normal;
+}
