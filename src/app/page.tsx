@@ -91,10 +91,12 @@ const HERO_SLOGANS: Array<{ slogan: string; lead: string }> = [
 const getBaseCatalog = unstable_cache(
   () =>
     Promise.all([
-      listCatalog({ inStock: true, pageSize: 8, diverse: true }),
+      listCatalog({ inStock: true, pageSize: 8, diverse: true }).then((catalog) =>
+        catalog.items.length ? catalog : listCatalog({ pageSize: 8, diverse: true }),
+      ),
       listCategories(),
     ]),
-  ["storefront-home-base-v2"],
+  ["storefront-home-base-v3"],
   { revalidate: 30 },
 );
 
@@ -227,7 +229,7 @@ export default async function HomePage() {
         imageUrl: idx === 0 && materials.has(item.categorySlug)
           ? "/images/editorial/home-mortar-studio.webp"
           : toHeroCutoutUrl(item.imageUrl, item.categorySlug),
-        offerId: item.offerId,
+        offerId: Number(item.stockQty) >= Number(item.minOrderQty) ? item.offerId : null,
         minOrderQty: item.minOrderQty,
       });
     });
