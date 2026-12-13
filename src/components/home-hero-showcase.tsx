@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Drill, Layers, Wrench } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
 import { formatTJS } from "@/modules/system/money";
 import { AddToCartButton } from "./add-to-cart-button";
@@ -50,6 +50,7 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
 
   if (!current) return null;
 
+  const isEditorial = current.imageUrl === "/images/editorial/home-mortar-studio.webp";
   const translatedName = tr(current.name);
   const sloganLines = tr(current.slogan)
     .split("\n")
@@ -59,7 +60,9 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
 
   return (
     <div
-      className="store-hero hero-kicks-root"
+      className={
+        isEditorial ? "store-hero hero-kicks-root hero-editorial" : "store-hero hero-kicks-root"
+      }
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -96,13 +99,13 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
 
               <div className="hero-banner-actions">
                 <Link
-                  href={current.href}
+                  href={isEditorial ? "/catalog" : current.href}
                   className="button button-primary hero-shop-button"
                 >
-                  <span>{tr(current.ctaLabel)}</span>
+                  <span>{tr(isEditorial ? "Открыть каталог" : current.ctaLabel)}</span>
                   <ArrowRight size={17} aria-hidden="true" />
                 </Link>
-                {current.offerId ? (
+                {!isEditorial && current.offerId && (
                   <div className="hero-quick-cart" data-hero-source={current.id}>
                     <AddToCartButton
                       offerId={current.offerId}
@@ -110,10 +113,6 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
                       compact
                     />
                   </div>
-                ) : (
-                  <Link href="/catalog" className="button hero-quote-button">
-                    {tr("Весь каталог")}
-                  </Link>
                 )}
               </div>
             </motion.div>
@@ -138,32 +137,14 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
         )}
 
         <div className="hero-proof-bar">
-          <div className="hero-proof-stack" aria-hidden="true">
-            <span className="hero-proof-badge">
-              <Drill size={15} />
-            </span>
-            <span className="hero-proof-badge">
-              <Layers size={15} />
-            </span>
-            <span className="hero-proof-badge">
-              <Wrench size={15} />
-            </span>
-          </div>
           <div className="hero-proof-copy">
             <strong>5 000+ {tr("позиций в каталоге")}</strong>
-            <span>{tr("Новинки и акции с доставкой по Таджикистану")}</span>
           </div>
         </div>
       </div>
 
       {/* Right Column: Open KICKS-Style Architectural Stage + Floating Background-Free Product */}
       <div className="hero-kicks-stage product-card">
-        <div className="hero-geo-backdrop" aria-hidden="true">
-          <span className="hero-geo-circle" />
-          <span className="hero-geo-wedge" />
-          <span className="hero-geo-dome" />
-        </div>
-
         <div className="hero-product-stage">
           <div className="hero-cutout-image-box product-card-media-wrap">
             <AnimatePresence mode="wait" initial={false}>
@@ -179,27 +160,22 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
               >
                 <motion.div
                   className="hero-cutout-float"
-                  animate={reduced ? undefined : { y: [0, -7, 0] }}
+                  animate={reduced || isEditorial ? undefined : { y: [0, -7, 0] }}
                   transition={
-                    reduced
-                      ? undefined
-                      : { duration: 4.4, repeat: Infinity, ease: "easeInOut" }
+                    reduced ? undefined : { duration: 4.4, repeat: Infinity, ease: "easeInOut" }
                   }
                 >
-                  <Link
-                    href={current.href}
-                    className="hero-cutout-link"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                  >
+                  <div className="hero-cutout-link" aria-hidden="true">
                     {current.imageUrl ? (
                       <Image
                         src={current.imageUrl}
-                        alt={translatedName}
+                        alt={isEditorial ? "" : translatedName}
                         fill
                         priority
                         sizes="(max-width: 760px) 48vw, (max-width: 1100px) 48vw, 560px"
-                        className="hero-cutout-img"
+                        className={
+                          isEditorial ? "hero-cutout-img hero-studio-image" : "hero-cutout-img"
+                        }
                       />
                     ) : (
                       <ProductArt
@@ -207,7 +183,7 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
                         className="hero-cutout-art"
                       />
                     )}
-                  </Link>
+                  </div>
                 </motion.div>
               </motion.div>
             </AnimatePresence>
@@ -216,26 +192,25 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
         </div>
 
         {/* Bottom-Right Unboxed KICKS Product Caption + Solid Circle Arrow */}
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={current.id}
-            className="hero-kicks-caption-wrap"
-            initial={reduced ? { opacity: 1 } : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: reduced ? 0.08 : 0.28, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Link href={current.href} className="hero-kicks-caption">
-              <div className="hero-kicks-caption-text">
-                <strong>{translatedName}</strong>
-                {priceLabel && <b>{priceLabel}</b>}
+        {!isEditorial && (
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={current.id}
+              className="hero-kicks-caption-wrap"
+              initial={reduced ? { opacity: 1 } : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduced ? { opacity: 0 } : { opacity: 0, y: -6 }}
+              transition={{ duration: reduced ? 0.08 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <div className="hero-kicks-caption">
+                <div className="hero-kicks-caption-text">
+                  <strong>{translatedName}</strong>
+                  {priceLabel && <b>{priceLabel}</b>}
+                </div>
               </div>
-              <span className="hero-kicks-arrow" aria-hidden="true">
-                <ArrowRight size={18} />
-              </span>
-            </Link>
-          </motion.div>
-        </AnimatePresence>
+            </motion.div>
+          </AnimatePresence>
+        )}
       </div>
     </div>
   );

@@ -72,6 +72,35 @@ test("home internal links resolve", async ({ page, request }) => {
     expect(response.status(), href).toBeLessThan(400);
   }
 });
+test("featured products load distinct images without generic boxes", async ({ page }) => {
+  await page.goto("/");
+  const images = page.locator(".home-featured-top .product-card-image img");
+  await expect(images).toHaveCount(4);
+  const sources = new Set<string>();
+  for (const image of await images.all()) {
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+    const source = await image.evaluate((el: HTMLImageElement) => el.currentSrc);
+    expect(source).not.toContain("generic-v1.webp");
+    sources.add(new URL(source).searchParams.get("url") ?? source);
+  }
+  expect(sources.size).toBeGreaterThan(1);
+});
+
+test("homepage quick preview opens and closes without leaving the storefront", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: /^Быстрый просмотр/ }).first();
+  await trigger.click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "Смотреть товар" })).toHaveAttribute("href", /\/product\//);
+  await expect(dialog.getByRole("button", { name: "В сравнение" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(trigger).toBeFocused();
+});
+
 for (const width of [390, 1440]) {
   test(`home visual baseline at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -91,7 +120,7 @@ test("Tajik mobile hero keeps compact action labels", async ({ page }) => {
   await page.getByRole("button", { name: "Ба забони тоҷикӣ", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "tg");
   const actions = page.locator(".hero-banner-actions");
-  await expect(actions.getByRole("link", { name: "Дидани мол", exact: true })).toBeVisible();
+  await expect(actions.getByRole("link", { name: "Кушодани феҳрист", exact: true })).toBeVisible();
   const height = await actions.evaluate((el) => el.getBoundingClientRect().height);
   expect(height).toBeLessThanOrEqual(56);
   await expect(page).toHaveScreenshot("home-tg-390.png", {
