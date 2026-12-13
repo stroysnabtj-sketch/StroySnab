@@ -27,6 +27,44 @@ function sqlFold(column: unknown) {
   return sql`translate(coalesce(${column}, ''), ${FOLD_FROM}, ${FOLD_TO})`;
 }
 
+const latinLetters = "abcdefghijklmnopqrstuvwxyz";
+const russianLetters = "абкдефгхийклмнопкрстуввкыз";
+const russianKeyboard = "фисвуапршолдьтщзйкыегмцчня";
+
+function searchVariants(token: string) {
+  const variants = new Set([token]);
+  if (/^(?:е|э)лерон$|^(?:e?leron|e?lro[nm]|elrom)$/.test(token)) variants.add("элерон");
+  if (token === "band") variants.add("bond");
+  if (/^[a-z]{3,}$/.test(token)) {
+    variants.add([...token].map((letter) => russianLetters[latinLetters.indexOf(letter)]).join(""));
+    variants.add([...token].map((letter) => russianKeyboard[latinLetters.indexOf(letter)]).join(""));
+  }
+  return variants;
+}
+
+function catalogSearch(value: string) {
+  const normalized = foldSearchText(value.slice(0, 120));
+  const tokens = (normalized.match(/[\p{L}\p{N}]+/gu) ?? []).slice(0, 6);
+  const names = [products.nameRu, products.nameTg, products.sku, products.brand].map(sqlFold);
+  const wordFields = sql.join(names, sql` || ' ' || `);
+  const fields = [...names, sqlFold(products.descriptionRu), sqlFold(products.descriptionTg)];
+  const tokenMatch = and(...tokens.map((token) =>
+    or(...[...searchVariants(token)].map((variant) => {
+      const literal = or(...fields.map((field) => sql`${field} LIKE ${"%" + variant + "%"}`));
+      return variant.length >= 4 && /^\p{L}+$/u.test(variant)
+        ? or(literal, sql`word_similarity(${variant}, ${wordFields}) >= 0.44`)
+        : literal;
+    })),
+  ));
+  const vector = sql`to_tsvector('russian', ${wordFields} || ' ' || ${sqlFold(products.descriptionRu)})`;
+  return {
+    tokens,
+    condition: tokens.length
+      ? or(tokenMatch, sql`${vector} @@ plainto_tsquery('russian', ${normalized})`)
+      : sql`false`,
+  };
+}
+
 export function isIdentifierAttribute(name: string) {
   return /^(?:артикул|модель|штрих[ -]?код|код\s+idh|sku|model|barcode|ean|gtin)(?=$|[\s:_-])/iu.test(name.trim());
 }
@@ -87,26 +125,9 @@ export async function listCatalog(query: CatalogQuery) {
     conditions.push(ids.size ? inArray(products.categoryId, [...ids]) : sql`false`);
   }
   const search = query.q?.trim();
-  const normalizedSearch = search ? foldSearchText(search) : "";
-  const tokens = normalizedSearch ? normalizedSearch.split(/\s+/).filter(Boolean).slice(0, 6) : [];
-  if (normalizedSearch) {
-    const ftsVector = sql`to_tsvector('russian', ${sqlFold(products.nameRu)} || ' ' || ${sqlFold(products.descriptionRu)} || ' ' || ${sqlFold(products.brand)})`;
-    const ftsMatch = sql`${ftsVector} @@ plainto_tsquery('russian', ${normalizedSearch})`;
-    if (tokens.length > 1) {
-      const allTokensSubstring = and(
-        ...tokens.map((token) => {
-          const pattern = `%${token}%`;
-          return sql`(${sqlFold(products.nameRu)} LIKE ${pattern} OR ${sqlFold(products.nameTg)} LIKE ${pattern} OR ${sqlFold(products.sku)} LIKE ${pattern} OR ${sqlFold(products.descriptionRu)} LIKE ${pattern} OR ${sqlFold(products.descriptionTg)} LIKE ${pattern} OR ${sqlFold(products.brand)} LIKE ${pattern})`;
-        }),
-      )!;
-      conditions.push(sql`(${ftsMatch} OR ${allTokensSubstring})`);
-    } else {
-      const pattern = `%${normalizedSearch}%`;
-      conditions.push(
-        sql`(${ftsMatch} OR similarity(${sqlFold(products.nameRu)}, ${normalizedSearch}) > 0.12 OR ${sqlFold(products.nameRu)} LIKE ${pattern} OR ${sqlFold(products.nameTg)} LIKE ${pattern} OR ${sqlFold(products.descriptionRu)} LIKE ${pattern} OR ${sqlFold(products.descriptionTg)} LIKE ${pattern} OR ${sqlFold(products.sku)} LIKE ${pattern} OR ${sqlFold(products.brand)} LIKE ${pattern})`,
-      );
-    }
-  }
+  const searchFilter = search ? catalogSearch(search) : null;
+  const tokens = searchFilter?.tokens ?? [];
+  if (searchFilter?.condition) conditions.push(searchFilter.condition);
   const rows = await db
     .select({ product: products, category: categories })
     .from(products)
@@ -475,25 +496,7 @@ export async function searchSuggestions(q: string) {
   if (query.length < 2) return [];
   const normalizedQuery = foldSearchText(query);
   const db = await getDb();
-  const tokens = normalizedQuery.split(/\s+/).filter(Boolean).slice(0, 5);
-  const ftsVector = sql`to_tsvector('russian', ${sqlFold(products.nameRu)} || ' ' || ${sqlFold(products.descriptionRu)} || ' ' || ${sqlFold(products.brand)})`;
-  const ftsMatch = sql`${ftsVector} @@ plainto_tsquery('russian', ${normalizedQuery})`;
-  const matchCondition =
-    tokens.length > 1
-      ? sql`(${ftsMatch} OR ${and(
-          ...tokens.map((token) => {
-            const pattern = `%${token}%`;
-            return sql`(${sqlFold(products.nameRu)} LIKE ${pattern} OR ${sqlFold(products.nameTg)} LIKE ${pattern} OR ${sqlFold(products.sku)} LIKE ${pattern} OR ${sqlFold(products.descriptionRu)} LIKE ${pattern})`;
-          }),
-        )!})`
-      : or(
-          sql`${sqlFold(products.sku)} LIKE ${`%${normalizedQuery}%`}`,
-          sql`${sqlFold(products.nameRu)} LIKE ${`%${normalizedQuery}%`}`,
-          sql`${sqlFold(products.nameTg)} LIKE ${`%${normalizedQuery}%`}`,
-          sql`${sqlFold(products.descriptionRu)} LIKE ${`%${normalizedQuery}%`}`,
-          ftsMatch,
-          sql`similarity(${sqlFold(products.nameRu)}, ${normalizedQuery}) > 0.12`,
-        );
+  const { condition: matchCondition } = catalogSearch(query);
 
   const items = await db
     .select({

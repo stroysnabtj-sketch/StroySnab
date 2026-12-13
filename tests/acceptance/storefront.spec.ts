@@ -196,6 +196,17 @@ test.describe("first visit", () => {
   });
 });
 
+test("catalog and suggestions handle misspellings and keyboard layout", async ({ page, request }) => {
+  for (const query of ["цемнт", "wtvtyn"]) {
+    const response = await request.get("/api/public/catalog/suggestions?q=" + encodeURIComponent(query));
+    expect(response.ok()).toBe(true);
+    const { items } = await response.json();
+    expect(items.some((item: { name: string }) => /цемент/i.test(item.name))).toBe(true);
+    await page.goto("/catalog?q=" + encodeURIComponent(query));
+    await expect(page.locator(".product-card-title").filter({ hasText: /цемент/i }).first()).toBeVisible();
+  }
+});
+
 test("mobile menu and search work from the keyboard", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await page.goto("/");
