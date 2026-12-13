@@ -269,8 +269,8 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
             />
             {result.items.length ? (
               <div key={filterKey} className="product-grid catalog-products-grid">
-                {result.items.map((product, index) => (
-                  <ProductReveal key={`${filterKey}:${product.id}`} index={index}>
+                {result.items.map((product) => (
+                  <ProductReveal key={`${filterKey}:${product.id}`}>
                     <ProductCard product={product} />
                   </ProductReveal>
                 ))}

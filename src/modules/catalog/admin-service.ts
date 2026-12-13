@@ -1,6 +1,6 @@
 import { parseExplicitPatch } from "@/modules/system/patch";
 import { validateProductCategory } from "./product-attribute-validation";
-import { and, asc, desc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { categories, productAttributes, products, supplierOffers, suppliers } from "@/db/schema";
@@ -306,4 +306,43 @@ export async function updateCategory(actor: SessionUser, id: string, input: unkn
 export async function getProductAttributes(productId: string) {
   const db = await getDb();
   return db.select().from(productAttributes).where(eq(productAttributes.productId, productId));
+}
+
+export async function changeProductPublication(actor: SessionUser, input: unknown, ip?: string) {
+  const { ids: requestedIds, action } = z.object({
+    ids: z.array(z.string().uuid()).min(1).max(100),
+    action: z.enum(["archive", "restore"]),
+  }).parse(input);
+  const ids = [...new Set(requestedIds)];
+  const before = action === "archive" ? "PUBLISHED" : "ARCHIVED";
+  const after = action === "archive" ? "ARCHIVED" : "PUBLISHED";
+  const db = await getDb();
+
+  return db.transaction(async (tx) => {
+    if (action === "restore") {
+      const rows = await tx.select({ categoryId: products.categoryId })
+        .from(products).where(and(inArray(products.id, ids), eq(products.status, before)));
+      for (const categoryId of new Set(rows.map((row) => row.categoryId))) {
+        await validateProductCategory(tx, categoryId);
+      }
+    }
+
+    const updated = await tx.update(products)
+      .set({ status: after, updatedAt: new Date(), rejectReason: null })
+      .where(and(inArray(products.id, ids), eq(products.status, before)))
+      .returning({ id: products.id });
+    if (updated.length !== ids.length) {
+      throw new ApiError(409, "catalog_status_changed", "Состав или статус товаров изменился. Обновите список.");
+    }
+
+    await writeAudit(tx, {
+      actorUserId: actor.id,
+      actorRole: actor.role,
+      action: "catalog.product.bulk_" + action,
+      entity: "products",
+      data: { ids, before, after },
+      ip,
+    });
+    return { updated: updated.length };
+  });
 }

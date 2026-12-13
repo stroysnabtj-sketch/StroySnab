@@ -1,6 +1,6 @@
 import { getTranslator } from "@/i18n/server";
 import Link from "next/link";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import {
   ArrowRight,
   ChevronRight,
@@ -14,7 +14,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getDb } from "@/db";
-import { customers, orders } from "@/db/schema";
+import { addresses, customers, orders } from "@/db/schema";
 import { requirePageUser } from "@/modules/auth/page";
 import { customerRequestRows } from "./requests/data";
 import { AvatarUploader } from "@/components/avatar-uploader";
@@ -44,7 +44,7 @@ export default async function AccountPage() {
     .from(customers)
     .where(eq(customers.userId, user.id))
     .limit(1);
-  const [items, requests] = await Promise.all([
+  const [items, requests, [defaultAddress]] = await Promise.all([
     customer
       ? db
           .select({
@@ -59,6 +59,12 @@ export default async function AccountPage() {
           .orderBy(desc(orders.createdAt))
       : Promise.resolve([]),
     customerRequestRows(user),
+    customer
+      ? db.select({ label: addresses.label, city: addresses.city, street: addresses.street })
+          .from(addresses)
+          .where(and(eq(addresses.customerId, customer.id), eq(addresses.isDefault, "true")))
+          .limit(1)
+      : Promise.resolve([]),
   ]);
   const activeOrders = items.filter((order) => !["DELIVERED", "CANCELLED"].includes(order.status));
   const shownOrders = activeOrders.length ? activeOrders.slice(0, 4) : items.slice(0, 3);
@@ -69,6 +75,23 @@ export default async function AccountPage() {
     : items.length
       ? `${tr("Всего")}: ${items.length}`
       : tr("История покупок");
+
+  const lastOrder = items[0];
+  const essentials = (
+    <section className={styles.accountEssentials} aria-label={tr("Сводка кабинета")}>
+      <Link href={lastOrder ? "/orders/" + lastOrder.id : "/account/orders"}>
+        <span>{tr("Последний заказ")}</span>
+        <strong>{lastOrder ? lastOrder.orderNumber : tr("Заказов пока нет")}</strong>
+        {lastOrder && <span>{tr(statuses[lastOrder.status] ?? lastOrder.status)}</span>}
+      </Link>
+      <Link href="/account/addresses">
+        <span>{tr("Основной адрес")}</span>
+        <strong>{defaultAddress
+          ? [defaultAddress.city, defaultAddress.street].filter(Boolean).join(", ") || defaultAddress.label
+          : tr("Добавить адрес")}</strong>
+      </Link>
+    </section>
+  );
 
   return (
     <CustomerWorkspace
@@ -97,6 +120,7 @@ export default async function AccountPage() {
           </div>
         </header>
 
+        {essentials}
         <section className={styles.desktopKpiGrid} aria-label={tr("Сводка кабинета")}>
           <Link href="/account/orders?tab=active" className={styles.desktopKpiCard}>
             <span className={styles.desktopKpiIcon} aria-hidden="true">
@@ -254,6 +278,7 @@ export default async function AccountPage() {
               </div>
             </div>
 
+            {essentials}
             <div className={styles.profileMetricGrid}>
               <Link href="/account/orders" className={styles.profileMetricCard}>
                 <strong>{activeOrders.length}</strong>

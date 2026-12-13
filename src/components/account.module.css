@@ -2398,3 +2398,33 @@
     border-radius: 20px;
   }
 }
+
+.accountEssentials {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 12px 18px;
+}
+
+.accountEssentials > a {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #e0e8f2;
+  border-radius: 14px;
+  background: #fff;
+  color: #17375b;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.accountEssentials span {
+  font-size: 12px;
+  color: #526982;
+}
+
+.accountEssentials strong {
+  font-size: 14px;
+}
