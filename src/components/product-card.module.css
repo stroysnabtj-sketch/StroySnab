@@ -1,0 +1,85 @@
+.tile.tile :global(.product-card-media-wrap),
+.tile.tile :global(.product-card-image) {
+  border: 0 !important;
+  border-radius: 18px !important;
+  background: #f6f6f5 !important;
+  box-shadow: none !important;
+}
+.tile.tile :global(.product-card-image img) {
+  mix-blend-mode: multiply;
+  object-fit: contain !important;
+}
+.tile.tile :global(.product-quick-btn) {
+  border: none;
+  background: white;
+  box-shadow: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+}
+.tile.tile :global(.product-quick-btn.is-active) {
+  color: #074089;
+  background: #dfecff;
+}
+.tile :global(.is-active .product-favorite-heart) {
+  fill: currentColor;
+}
+.tile.tile :global(.cart-add-icon-btn) {
+  border-radius: 50% !important;
+  width: 40px;
+  height: 40px;
+  box-shadow: none;
+}
+.tile :global(.product-card-footer:has(.card-stepper)) {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.tile :global(.product-card-action-bar:has(.card-stepper)) {
+  width: auto !important;
+}
+.tile :global(.card-stepper) {
+  display: flex;
+  align-items: center;
+  background: #074089;
+  color: white;
+  border-radius: 30px;
+  font-weight: 700;
+  transform-origin: right;
+}
+.tile :global(.card-stepper button) {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tile :global(.card-stepper),
+  .tile :global(.is-active .product-favorite-heart) {
+    animation: reveal 0.24s ease-out;
+  }
+}
+@keyframes reveal {
+  from {
+    opacity: 0.3;
+    transform: scale(0.75);
+  }
+}
+@media (max-width: 760px) {
+  .tile.tile :global(.product-card-sku-inline) {
+    display: none;
+  }
+  .tile.tile :global(.product-card-image) {
+    height: auto !important;
+    aspect-ratio: 1/1.08;
+  }
+  .tile.tile :global(.product-card-title) {
+    font-size: 15px;
+    line-height: 1.3;
+  }
+}

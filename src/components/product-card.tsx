@@ -1,4 +1,5 @@
 "use client";
+import styles from "./product-card.module.css";
 import { useLocale } from "@/i18n/provider";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
@@ -51,7 +52,7 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
     />
   );
   return (
-    <article className="product-card">
+    <article className={`product-card ${styles.tile}`}>
       <div className="product-card-media-wrap">
         <div className="product-card-quick-actions">
           <button
