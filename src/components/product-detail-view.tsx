@@ -5,7 +5,16 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, Check, ChevronRight, Heart, MessageCircle, Scale, ShoppingCart, Truck } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Heart,
+  MessageCircle,
+  Scale,
+  ShoppingCart,
+  Truck,
+} from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
 import { RecentlyViewedSection } from "@/components/recently-viewed-section";
@@ -75,6 +84,7 @@ export function ProductDetailView({
     .filter(({ name }) => !/артикул|модель|штрихкод|код idh|^характеристика$/i.test(name))
     .slice(0, 3);
   const [activeTab, setActiveTab] = useState("description");
+  const zoom = useRef<HTMLDialogElement>(null);
   const [activeImage, setActiveImage] = useState(0);
   const [pending, setPending] = useState<"cart" | "checkout" | null>(null);
   const submitting = useRef(false);
@@ -101,7 +111,7 @@ export function ProductDetailView({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
-        setShowStickyBuy(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+        setShowStickyBuy(!entry.isIntersecting);
       },
       { threshold: 0.05 },
     );
@@ -157,7 +167,15 @@ export function ProductDetailView({
       </nav>
       <article className="product-detail">
         <header className={styles.heading}>
-          <h1 className="product-info-title">{name}</h1>
+          <div className={styles.titleRow}>
+            <h1 className="product-info-title">{name}</h1>
+            {offer && (
+              <div className={styles.topPrice}>
+                <strong>{formatTJS(offer.priceDirams)}</strong>
+                <span>/ {tr(product.unit)}</span>
+              </div>
+            )}
+          </div>
           <div className={styles.identifiers}>
             {product.brand && (
               <Link href={`/catalog?brand=${encodeURIComponent(product.brand)}`}>
@@ -171,6 +189,26 @@ export function ProductDetailView({
         </header>
         <div className="product-gallery-section">
           <div className="product-gallery-main">
+            <div className={styles.photoActions}>
+              <button
+                type="button"
+                className={`product-tool-btn ${isFavorite ? "is-active" : ""}`}
+                aria-pressed={isFavorite}
+                onClick={() => toggleFavorite(product.id)}
+              >
+                <Heart size={20} aria-hidden="true" />
+                <span className="sr-only">{tr(isFavorite ? "В избранном" : "В избранное")}</span>
+              </button>
+              <button
+                type="button"
+                className={`product-tool-btn ${isCompared ? "is-active" : ""}`}
+                aria-pressed={isCompared}
+                onClick={() => toggleCompare(product.id)}
+              >
+                <Scale size={20} aria-hidden="true" />
+                <span className="sr-only">{tr(isCompared ? "В сравнении" : "Сравнить")}</span>
+              </button>
+            </div>
             {images.length > 1 && (
               <span className={styles.galleryCounter}>
                 {activeImage + 1} / {images.length}
@@ -186,20 +224,45 @@ export function ProductDetailView({
                   exit={reduced ? { opacity: 1 } : { opacity: 0.25 }}
                   transition={{ duration: reduced ? 0 : 0.18 }}
                 >
-                  <Image
-                    src={`/api/files/${images[activeImage].fileId}`}
-                    alt={name}
-                    fill
-                    sizes="(max-width: 760px) 100vw, 50vw"
-                    className="product-real-image"
-                    priority
-                  />
+                  <button
+                    type="button"
+                    className={styles.zoomTrigger}
+                    onClick={() => zoom.current?.showModal()}
+                    aria-label={name}
+                  >
+                    <Image
+                      src={`/api/files/${images[activeImage].fileId}`}
+                      alt={name}
+                      fill
+                      sizes="(max-width: 760px) 100vw, 50vw"
+                      className="product-real-image"
+                      priority
+                    />
+                  </button>
                 </motion.div>
               </AnimatePresence>
             ) : (
               <ProductArt variant={art} className="gallery-main-svg" large />
             )}
           </div>
+          <dialog
+            className={styles.zoom}
+            ref={zoom}
+            onClick={() => zoom.current?.close()}
+            aria-label={name}
+          >
+            {images[activeImage] && (
+              <Image
+                src={`/api/files/${images[activeImage].fileId}`}
+                fill
+                sizes="100vw"
+                alt={name}
+              />
+            )}
+            <button type="button" aria-label={tr("Закрыть")}>
+              ×
+            </button>
+          </dialog>
           {images.length > 1 && (
             <div className="product-gallery-thumbs">
               {images.map((image, index) => (
@@ -274,24 +337,6 @@ export function ProductDetailView({
             <p className={styles.unavailable}>{tr("Нет в продаже")}</p>
           )}
           <div className="product-secondary-tools">
-            <button
-              type="button"
-              className={`product-tool-btn ${isFavorite ? "is-active" : ""}`}
-              aria-pressed={isFavorite}
-              onClick={() => toggleFavorite(product.id)}
-            >
-              <Heart size={16} aria-hidden="true" />
-              <span>{tr(isFavorite ? "В избранном" : "В избранное")}</span>
-            </button>
-            <button
-              type="button"
-              className={`product-tool-btn ${isCompared ? "is-active" : ""}`}
-              aria-pressed={isCompared}
-              onClick={() => toggleCompare(product.id)}
-            >
-              <Scale size={16} aria-hidden="true" />
-              <span>{tr(isCompared ? "В сравнении" : "Сравнить")}</span>
-            </button>
             <a
               href={whatsappUrl}
               target="_blank"
