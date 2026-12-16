@@ -53,6 +53,29 @@ async function settled(page: Page) {
     page.getByRole("alert").filter({ hasText: "Не удалось загрузить данные" }),
   ).toHaveCount(0);
 }
+test("admin can archive and restore a published product in bulk", async ({ context }) => {
+  await login(context, "admin");
+  const endpoint = "/api/admin/catalog/products";
+  const list = await context.request.get(endpoint + "?status=PUBLISHED&page=1");
+  expect(list.ok()).toBe(true);
+  const { items } = await list.json();
+  const id = items[0].id;
+  const change = (action: string) => context.request.post(endpoint + "/bulk-status", {
+    headers: { Origin: "http://localhost:24130" },
+    data: { action, ids: [id] },
+  });
+  const archived = await change("archive");
+  expect(archived.ok()).toBe(true);
+  try {
+    expect(await archived.json()).toEqual({ updated: 1 });
+    expect((await change("archive")).status()).toBe(409);
+  } finally {
+    const restored = await change("restore");
+    expect(restored.ok()).toBe(true);
+    expect(await restored.json()).toEqual({ updated: 1 });
+  }
+});
+
 for (const role of ["customer", "admin"] as const) {
   test(`@roles ${role}: every implemented workspace route, mobile layout and accessibility`, async ({
     page,

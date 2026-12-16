@@ -59,7 +59,11 @@ const blank = {
   rejectReason: "",
   attributes: "",
 };
-export function AdminCatalogPanel() {
+export function AdminCatalogPanel({ canModerate = false }: { canModerate?: boolean }) {
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [bulkAction, setBulkAction] = useState<"archive" | "restore" | null>(null);
+  const [bulkPending, setBulkPending] = useState(false);
+  const [bulkNotice, setBulkNotice] = useState("");
   const params = useSearchParams();
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -137,6 +141,7 @@ export function AdminCatalogPanel() {
         tree = await cats.json();
       if (sequence !== loadSequence.current) return;
       setItems(data.items);
+      setSelectedIds([]);
       setTotal(data.total);
       setCategories(tree.items);
     } catch (e) {
@@ -150,6 +155,36 @@ export function AdminCatalogPanel() {
     const timer = setTimeout(() => void load(), 150);
     return () => clearTimeout(timer);
   }, [load]);
+  const selectedRows = items.filter((product) => selectedIds.includes(product.id));
+  const editableRows = items.filter((product) => ["PUBLISHED", "ARCHIVED"].includes(product.status));
+  const selectedForAction = (action: "archive" | "restore") =>
+    selectedRows.filter((product) => product.status === (action === "archive" ? "PUBLISHED" : "ARCHIVED"));
+
+  async function applyBulkStatus() {
+    if (!bulkAction || bulkPending) return;
+    const ids = selectedForAction(bulkAction).map(({ id }) => id);
+    if (!ids.length) return;
+    setBulkPending(true);
+    setBulkNotice("");
+    try {
+      const response = await fetch("/api/admin/catalog/products/bulk-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, action: bulkAction }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error?.message ?? "Не удалось изменить статус товаров.");
+      setBulkAction(null);
+      setBulkNotice("Обновлено товаров: " + data.updated);
+      await load();
+    } catch (error) {
+      setBulkAction(null);
+      setBulkNotice(error instanceof Error ? error.message : "Не удалось изменить статус товаров.");
+    } finally {
+      setBulkPending(false);
+    }
+  }
+
   async function edit(product: Product) {
     const requestId = ++editRequest.current;
     setEditing(product);
@@ -386,11 +421,35 @@ export function AdminCatalogPanel() {
           Найдено товаров: {total}
         </p>
       )}
+      {canModerate && (
+        <div className="table-actions">
+          <label>
+            <input type="checkbox" checked={editableRows.length > 0 && selectedRows.length === editableRows.length}
+              disabled={!editableRows.length || loading || bulkPending}
+              onChange={(event) => setSelectedIds(event.target.checked ? editableRows.map(({ id }) => id) : [])} />
+            {" Выбрать на странице"}
+          </label>
+          <Button variant="secondary" disabled={loading || bulkPending || !selectedForAction("archive").length}
+            onClick={() => setBulkAction("archive")}>В архив ({selectedForAction("archive").length})</Button>
+          <Button variant="secondary" disabled={loading || bulkPending || !selectedForAction("restore").length}
+            onClick={() => setBulkAction("restore")}>Опубликовать из архива ({selectedForAction("restore").length})</Button>
+          {bulkNotice && <span role="status">{bulkNotice}</span>}
+          <Modal open={bulkAction !== null} title={bulkAction === "archive" ? "Снять с публикации" : "Опубликовать из архива"}
+            onClose={() => { if (!bulkPending) setBulkAction(null); }}>
+            {bulkAction && <p>Будет изменён статус товаров: {selectedForAction(bulkAction).length}.</p>}
+            <Button onClick={() => void applyBulkStatus()} disabled={bulkPending} loading={bulkPending}>Подтвердить</Button>
+          </Modal>
+        </div>
+      )}
       <DataTable
-        headers={["Товар", "Категория", "Бренд", "Поставщики", "Предложения", "Статус", "Действия"]}
+        headers={[...(canModerate ? ["Выбор"] : []), "Товар", "Категория", "Бренд", "Поставщики", "Предложения", "Статус", "Действия"]}
       >
         {items.map((product) => (
           <tr key={product.id}>
+            {canModerate && <td><input type="checkbox" aria-label={"Выбрать " + product.nameRu}
+              disabled={loading || bulkPending || !["PUBLISHED", "ARCHIVED"].includes(product.status)}
+              checked={selectedIds.includes(product.id)}
+              onChange={(event) => setSelectedIds((ids) => event.target.checked ? [...ids, product.id] : ids.filter((id) => id !== product.id))} /></td>}
             <td>
               <strong>{product.nameRu}</strong>
               <br />

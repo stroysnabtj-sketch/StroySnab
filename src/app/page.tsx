@@ -252,8 +252,8 @@ export default async function HomePage() {
               </Link>
             </div>
             <HomeCardGrid className="product-grid product-grid-4">
-              {featuredProducts.map((product, index) => (
-                <ProductReveal key={product.id} index={index} columns={4}>
+              {featuredProducts.map((product) => (
+                <ProductReveal key={product.id}>
                   <ProductCard product={product} home />
                 </ProductReveal>
               ))}
@@ -300,8 +300,8 @@ export default async function HomePage() {
                     </Link>
                   </div>
                   <HomeCardGrid className="product-grid product-grid-4">
-                    {collections[kind].map((product, index) => (
-                      <ProductReveal key={product.id} index={index} columns={4}>
+                    {collections[kind].map((product) => (
+                      <ProductReveal key={product.id}>
                         <ProductCard product={product} home />
                       </ProductReveal>
                     ))}
@@ -320,8 +320,8 @@ export default async function HomePage() {
               </Link>
             </div>
             <HomeCardGrid className="product-grid product-grid-4">
-              {moreProducts.map((product, index) => (
-                <ProductReveal key={product.id} index={index} columns={4}>
+              {moreProducts.map((product) => (
+                <ProductReveal key={product.id}>
                   <ProductCard product={product} home />
                 </ProductReveal>
               ))}

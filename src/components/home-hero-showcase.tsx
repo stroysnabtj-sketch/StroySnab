@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useInView, useReducedMotion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { useLocale } from "@/i18n/provider";
 import { formatTJS } from "@/modules/system/money";
@@ -33,6 +33,8 @@ const AUTOPLAY_MS = 5200;
 export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
   const { tr } = useLocale();
   const reduced = useReducedMotion();
+  const heroRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(heroRef, { amount: 0.25 });
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -41,12 +43,12 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
   const current = slides[safeIndex];
 
   useEffect(() => {
-    if (count <= 1 || paused || reduced) return;
+    if (count <= 1 || paused || reduced || !inView) return;
     const timer = window.setInterval(() => {
       setActive((prev) => (prev + 1) % count);
     }, AUTOPLAY_MS);
     return () => window.clearInterval(timer);
-  }, [count, paused, reduced, safeIndex]);
+  }, [count, paused, reduced, inView, safeIndex]);
 
   if (!current) return null;
 
@@ -60,6 +62,7 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
 
   return (
     <div
+      ref={heroRef}
       className={
         isEditorial ? "store-hero hero-kicks-root hero-editorial" : "store-hero hero-kicks-root"
       }
@@ -158,13 +161,7 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
                 exit={reduced ? { opacity: 0 } : { opacity: 0, y: -14, scale: 0.96, rotate: 1.5 }}
                 transition={{ duration: reduced ? 0.08 : 0.4, ease: [0.22, 1, 0.36, 1] }}
               >
-                <motion.div
-                  className="hero-cutout-float"
-                  animate={reduced || isEditorial ? undefined : { y: [0, -7, 0] }}
-                  transition={
-                    reduced ? undefined : { duration: 4.4, repeat: Infinity, ease: "easeInOut" }
-                  }
-                >
+                <div className="hero-cutout-float">
                   <div className="hero-cutout-link" aria-hidden="true">
                     {current.imageUrl ? (
                       <Image
@@ -184,7 +181,7 @@ export function HomeHeroShowcase({ slides }: { slides: HeroShowcaseSlide[] }) {
                       />
                     )}
                   </div>
-                </motion.div>
+                </div>
               </motion.div>
             </AnimatePresence>
           </div>

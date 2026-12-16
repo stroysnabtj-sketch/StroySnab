@@ -69,29 +69,8 @@ export function Reveal({
   );
 }
 
-export function ProductReveal({
-  children,
-  index = 0,
-  columns = 4,
-  className = "",
-  delay = 0,
-}: {
-  children: ReactNode;
-  index?: number;
-  columns?: number;
-  className?: string;
-  delay?: number;
-}) {
-  return (
-    <Reveal
-      className={`product-reveal ${className}`.trim()}
-      ladderIndex={index}
-      columns={columns}
-      delay={delay}
-    >
-      {children}
-    </Reveal>
-  );
+export function ProductReveal({ children }: { children: ReactNode }) {
+  return <div className="product-reveal">{children}</div>;
 }
 
 export function CategoryReveal({
