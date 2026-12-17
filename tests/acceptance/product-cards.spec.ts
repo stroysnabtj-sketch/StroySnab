@@ -30,12 +30,12 @@ test("popular products expose a visible cart action on desktop and mobile", asyn
   }
 });
 
-test("purchase panel keeps delivery and WhatsApp reachable at narrow widths", async ({ page }) => {
+test("purchase panel keeps WhatsApp accessible without delivery details at narrow widths", async ({ page }) => {
   await page.goto("/product/ceresit-2047476");
   const info = page.locator(".product-info");
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(info.locator('a[href="/delivery"]')).toBeVisible();
+    await expect(info.locator('a[href="/delivery"]')).toHaveCount(0);
     await expect(info.getByRole("link", { name: /WhatsApp/ })).toBeVisible();
     await expect(info.locator(".product-actions-row button")).toHaveCount(2);
     expect(await info.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(

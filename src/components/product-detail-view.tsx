@@ -13,7 +13,6 @@ import {
   MessageCircle,
   Scale,
   ShoppingCart,
-  Truck,
 } from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
@@ -348,16 +347,6 @@ export function ProductDetailView({
             <p className={styles.unavailable}>{tr("Нет в продаже")}</p>
           )}
           <div className={styles.support}>
-            {offer && (
-              <Link href="/delivery" className={styles.supportLink}>
-                <Truck size={21} aria-hidden="true" />
-                <span>
-                  <strong>{tr("Доставка или самовывоз")}</strong>
-                  <small>{tr("Условия и стоимость при оформлении")}</small>
-                </span>
-                <ChevronRight size={17} aria-hidden="true" />
-              </Link>
-            )}
             <a
               href={whatsappUrl}
               target="_blank"

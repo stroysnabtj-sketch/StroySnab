@@ -655,9 +655,7 @@
   font-size: 14px;
   line-height: 1.35;
 }
-.supportLink + .supportLink { border-top: 1px solid #dce5ef; }
 .supportLink svg { color: #074089; }
-.supportLink small { display: block; margin-top: 3px; color: #506680; font-size: 13px; }
 .supportLink:hover strong { text-decoration: underline; text-underline-offset: 3px; }
 .previewSpecs { margin: 16px 0 0; font-size: 14px; }
 .previewSpecs > div {
