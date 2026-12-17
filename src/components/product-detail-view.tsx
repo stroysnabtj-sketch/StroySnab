@@ -90,7 +90,7 @@ export function ProductDetailView({
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
   const [showStickyBuy, setShowStickyBuy] = useState(false);
-  const buyBoxRef = useRef<HTMLDivElement>(null);
+  const topPriceRef = useRef<HTMLDivElement>(null);
   const favoriteIds = useFavoriteIds();
   const compareIds = useCompareIds();
   const isFavorite = favoriteIds.includes(product.id);
@@ -106,18 +106,39 @@ export function ProductDetailView({
   const inStock = Boolean(offer?.inStock);
   const art = getArtVariant(category.slug, product.nameRu);
   useEffect(() => {
-    const target = buyBoxRef.current;
-    if (!target || typeof IntersectionObserver === "undefined") return;
+    const price = topPriceRef.current;
+    if (!price) return;
+    const bars = Array.from(
+      document.querySelectorAll<HTMLElement>(".mobile-bottom-nav, .compare-bar"),
+    );
+    const update = () => {
+      const offset = Math.max(
+        0,
+        ...bars.map((bar) =>
+          bar.offsetHeight ? window.innerHeight - bar.getBoundingClientRect().top : 0,
+        ),
+      );
+      price
+        .closest<HTMLElement>(".product-detail-page")
+        ?.style.setProperty("--buy-offset", offset + 8 + "px");
+    };
+    const sizes = new ResizeObserver(update);
+    bars.forEach((bar) => sizes.observe(bar));
+    update();
+    window.addEventListener("resize", update);
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry) return;
-        setShowStickyBuy(!entry.isIntersecting);
+        if (entry) setShowStickyBuy(entry.boundingClientRect.top < 0 && !entry.isIntersecting);
       },
-      { threshold: 0.05 },
+      { rootMargin: "-60px 0px 0px" },
     );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [offer?.id]);
+    observer.observe(price);
+    return () => {
+      observer.disconnect();
+      sizes.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [offer?.id, compareIds.length]);
   async function add(event: MouseEvent<HTMLButtonElement>, destination: "cart" | "checkout") {
     if (!offer || !inStock || submitting.current) return;
     if (destination === "checkout" && added) {
@@ -170,7 +191,7 @@ export function ProductDetailView({
           <div className={styles.titleRow}>
             <h1 className="product-info-title">{name}</h1>
             {offer && (
-              <div className={styles.topPrice}>
+              <div ref={topPriceRef} className={styles.topPrice}>
                 <strong>{formatTJS(offer.priceDirams)}</strong>
                 <span>/ {tr(product.unit)}</span>
               </div>
@@ -282,7 +303,7 @@ export function ProductDetailView({
         </div>
         <div className="product-info">
           {offer ? (
-            <div className="product-buy" ref={buyBoxRef}>
+            <div className="product-buy">
               <div className="product-price">
                 <strong>{formatTJS(offer.priceDirams)}</strong>
                 <span>/ {tr(product.unit)}</span>
@@ -476,7 +497,7 @@ export function ProductDetailView({
           <motion.div
             key="sticky-buy"
             className={styles.mobileStickyBuy}
-            data-with-compare={compareIds.length > 0 || undefined}
+            data-product-purchase=""
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}

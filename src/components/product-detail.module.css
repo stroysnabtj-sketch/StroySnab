@@ -682,7 +682,7 @@
     position: fixed;
     left: 0;
     right: 0;
-    bottom: calc(54px + env(safe-area-inset-bottom, 0px));
+    bottom: var(--buy-offset, calc(84px + env(safe-area-inset-bottom, 0px)));
     z-index: 43;
     display: flex;
     align-items: center;
@@ -694,17 +694,17 @@
     border: 0;
     border-top: 1px solid var(--line);
   }
-  .mobileStickyBuy[data-with-compare="true"] {
-    bottom: calc(144px + env(safe-area-inset-bottom, 0px));
-  }
+  body:has(.mobileStickyBuy) :global(.whatsapp-fab) { display: none; }
+  .product { padding-bottom: calc(var(--buy-offset, 84px) + 86px) !important; }
   .mobileStickyPrice {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
+    display: grid;
+    gap: 1px;
     min-width: 0;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
   }
   .mobileStickyPrice strong {
-    font-size: 17px;
+    font-size: clamp(19px, 5.5vw, 23px);
     font-weight: 750;
     color: #102f57;
     font-variant-numeric: tabular-nums;
@@ -941,10 +941,10 @@ body:has(:global(.compare-bar)) .product {
 .topPrice {display:none}
 @media(max-width:760px) {
   .product :global(.product-detail) {grid-template-areas:"heading" "gallery" "purchase";gap:14px}
-  .titleRow {display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .titleRow {display:grid;gap:10px}
   .product .titleRow :global(.product-info-title) {font-size:clamp(19px,5.5vw,26px);letter-spacing:-.6px;line-height:1.18;margin:0;overflow-wrap:anywhere}
-  .topPrice {display:grid;justify-items:end;flex:none;font-size:13px}
-  .topPrice strong {font-size:clamp(16px,4.6vw,22px);letter-spacing:-.6px}
+  .topPrice {display:flex;flex-wrap:wrap;gap:6px;align-items:baseline;color:#526681;font-size:14px;margin-bottom:8px}
+  .topPrice strong {font-size:clamp(26px,7vw,32px);line-height:1.12;color:#074089;letter-spacing:-.7px;font-variant-numeric:tabular-nums}
   .product :global(.product-price) {display:none}
   .product :global(.product-buy) {padding:0;border:none}
   .product :global(.product-gallery-main) {aspect-ratio:1/1.17 !important;max-height:51dvh;border-radius:18px !important}

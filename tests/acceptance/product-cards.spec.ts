@@ -30,7 +30,9 @@ test("popular products expose a visible cart action on desktop and mobile", asyn
   }
 });
 
-test("purchase panel keeps WhatsApp accessible without delivery details at narrow widths", async ({ page }) => {
+test("purchase panel keeps WhatsApp accessible without delivery details at narrow widths", async ({
+  page,
+}) => {
   await page.goto("/product/ceresit-2047476");
   const info = page.locator(".product-info");
   for (const width of [1440, 390, 320]) {
@@ -41,5 +43,47 @@ test("purchase panel keeps WhatsApp accessible without delivery details at narro
     expect(await info.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(
       1,
     );
+  }
+});
+
+test("mobile price stays clear of navigation and comparison when scrolling", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/product/ceresit-2047476");
+  const price = page.locator(".product-detail header strong").first();
+  const sticky = page.locator("[data-product-purchase]");
+  await expect(price).toBeVisible();
+  expect(
+    await price.evaluate((el) => parseFloat(getComputedStyle(el).fontSize)),
+  ).toBeGreaterThanOrEqual(26);
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.evaluate(() => window.scrollTo({ top: 680, behavior: "instant" }));
+    await expect(sticky).toBeVisible();
+    await expect(sticky.locator("strong")).toHaveText(await price.innerText());
+    await expect
+      .poll(() =>
+        sticky.evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const top = Math.min(
+            ...Array.from(
+              document.querySelectorAll(".mobile-bottom-nav, .compare-bar"),
+              (bar) => bar.getBoundingClientRect().top,
+            ),
+          );
+          return (
+            rect.bottom <= top &&
+            rect.top > 0 &&
+            rect.right <= innerWidth &&
+            el.scrollWidth <= el.clientWidth
+          );
+        }),
+      )
+      .toBe(true);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(sticky).toBeHidden();
+    if (width === 390) {
+      await page.locator(".product-gallery-main .product-tool-btn").last().click();
+      await expect(page.locator(".compare-bar")).toBeVisible();
+    }
   }
 });
