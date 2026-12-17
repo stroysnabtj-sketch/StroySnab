@@ -286,7 +286,13 @@ export function ProductDetailView({
             <div className="product-buy" ref={buyBoxRef}>
               <div className="product-price">
                 <strong>{formatTJS(offer.priceDirams)}</strong>
-                <span>/ {product.unit}</span>
+                <span>/ {tr(product.unit)}</span>
+                {inStock && (
+                  <span className={styles.available}>
+                    <Check size={15} aria-hidden="true" />
+                    {tr("В наличии")}
+                  </span>
+                )}
               </div>
               {inStock ? (
                 <div className="product-actions-row">
@@ -337,26 +343,30 @@ export function ProductDetailView({
                   Перейти в корзину <ArrowRight size={16} />
                 </Link>
               )}
-              <div className="product-delivery-note">
-                <Truck size={19} />
-                <div>
-                  <strong>Доставка или самовывоз</strong>
-                  <span>Условия и стоимость — при оформлении</span>
-                </div>
-              </div>
             </div>
           ) : (
             <p className={styles.unavailable}>{tr("Нет в продаже")}</p>
           )}
-          <div className="product-secondary-tools">
+          <div className={styles.support}>
+            {offer && (
+              <Link href="/delivery" className={styles.supportLink}>
+                <Truck size={21} aria-hidden="true" />
+                <span>
+                  <strong>{tr("Доставка или самовывоз")}</strong>
+                  <small>{tr("Условия и стоимость при оформлении")}</small>
+                </span>
+                <ChevronRight size={17} aria-hidden="true" />
+              </Link>
+            )}
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="product-tool-btn"
+              className={styles.supportLink}
             >
-              <MessageCircle size={16} aria-hidden="true" />
-              <span>{tr("Спросить в WhatsApp")}</span>
+              <MessageCircle size={21} aria-hidden="true" />
+              <strong>{tr("Спросить в WhatsApp")}</strong>
+              <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>
           {previewAttributes.length > 0 && (

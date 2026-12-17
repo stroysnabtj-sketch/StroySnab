@@ -1114,7 +1114,20 @@ body:has(.site-header) .empty {
     max-width: 44px !important;
     height: 44px !important;
     min-height: 44px !important;
-    border-radius: 10px !important;
+    /* Keep the full touch target around the 40px painted surface. */
+    box-sizing: border-box;
+    border: 2px solid transparent !important;
+    border-radius: 12px !important;
+    box-shadow: none;
+  }
+
+  .product-card .product-card-action-bar .button.cart-add-icon-btn:is(:enabled, :disabled) {
+    background-clip: padding-box !important;
+  }
+
+  .product-card .product-card-action-bar .button.cart-add-icon-btn svg {
+    width: 16px;
+    height: 16px;
   }
 }
 
