@@ -29,7 +29,7 @@ export type PublicProduct = {
   priceDirams: string | null;
   minOrderQty: string;
   oldPriceDirams?: string | null;
-  stockQty: string;
+  inStock: boolean;
   offerId: string | null;
   offerCount: number;
   leadTimeDays: number;

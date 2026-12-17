@@ -88,23 +88,20 @@ const HERO_SLOGANS: Array<{ slogan: string; lead: string }> = [
   },
 ];
 
-const getBaseCatalog = unstable_cache(
-  () =>
-    Promise.all([
-      listCatalog({ inStock: true, pageSize: 8, diverse: true }).then((catalog) =>
-        catalog.items.length ? catalog : listCatalog({ pageSize: 8, diverse: true }),
-      ),
-      listCategories(),
-    ]),
-  ["storefront-home-base-v3"],
+const getHomeCategories = unstable_cache(
+  () => listCategories(),
+  ["storefront-home-categories-v1"],
   { revalidate: 30 },
 );
 
 export default async function HomePage() {
   await connection();
   const tr = await getTranslator();
-  const [[catalog, categories], collections, content] = await Promise.all([
-    getBaseCatalog(),
+  const [catalog, categories, collections, content] = await Promise.all([
+    listCatalog({ inStock: true, pageSize: 8, diverse: true }).then((result) =>
+      result.items.length ? result : listCatalog({ pageSize: 8, diverse: true }),
+    ),
+    getHomeCategories(),
     getHomeCollections(),
     getHomeContent(),
   ]);
@@ -229,7 +226,7 @@ export default async function HomePage() {
         imageUrl: idx === 0 && materials.has(item.categorySlug)
           ? "/images/editorial/home-mortar-studio.webp"
           : toHeroCutoutUrl(item.imageUrl, item.categorySlug),
-        offerId: Number(item.stockQty) >= Number(item.minOrderQty) ? item.offerId : null,
+        offerId: item.inStock ? item.offerId : null,
         minOrderQty: item.minOrderQty,
       });
     });

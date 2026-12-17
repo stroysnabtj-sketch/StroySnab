@@ -221,7 +221,7 @@ export async function listCatalog(query: CatalogQuery) {
         unit: product.unit,
         priceDirams: best?.customerPriceDirams.toString() ?? null,
         minOrderQty: best?.minOrderQty ?? "1",
-        stockQty: best ? Math.max(0, Number(best.stockQty) - Number(best.reservedQty)).toString() : "0",
+        inStock: Boolean(best && Number(best.stockQty) - Number(best.reservedQty) >= Number(best.minOrderQty)),
         offerId: best?.id ?? null,
         offerCount: best ? 1 : 0,
         leadTimeDays: best?.leadTimeDays ?? 0,
@@ -248,7 +248,7 @@ export async function listCatalog(query: CatalogQuery) {
   const min = query.minPrice && /^\d+$/.test(query.minPrice) ? BigInt(query.minPrice) : null;
   const max = query.maxPrice && /^\d+$/.test(query.maxPrice) ? BigInt(query.maxPrice) : null;
   const matches = (item: PublicProduct, exclude?: string) => {
-    if (query.inStock && Number(item.stockQty) < Number(item.minOrderQty)) return false;
+    if (query.inStock && !item.inStock) return false;
     if (item.priceDirams === null && (min !== null || max !== null)) return false;
     if (item.priceDirams !== null && (
       (min !== null && BigInt(item.priceDirams) < min) ||
@@ -483,7 +483,7 @@ export async function getPublicProduct(slug: string, includeRelated = true) {
       return {
         id: offer.id,
         priceDirams: offer.customerPriceDirams.toString(),
-        stockQty: Math.max(0, Number(offer.stockQty) - Number(offer.reservedQty)).toString(),
+        inStock: Number(offer.stockQty) - Number(offer.reservedQty) >= Number(offer.minOrderQty),
         minOrderQty: offer.minOrderQty,
         leadTimeDays: offer.leadTimeDays,
       };
@@ -634,9 +634,7 @@ export async function getPublicProductsByIds(
       unit: product.unit,
       priceDirams: best?.customerPriceDirams.toString() ?? null,
       minOrderQty: best?.minOrderQty ?? "1",
-      stockQty: best
-        ? Math.max(0, Number(best.stockQty) - Number(best.reservedQty)).toString()
-        : "0",
+      inStock: Boolean(best && Number(best.stockQty) - Number(best.reservedQty) >= Number(best.minOrderQty)),
       offerId: best?.id ?? null,
       offerCount: best ? 1 : 0,
       leadTimeDays: best?.leadTimeDays ?? 0,

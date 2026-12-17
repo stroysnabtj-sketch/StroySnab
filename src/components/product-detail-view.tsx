@@ -34,7 +34,7 @@ import styles from "./product-detail.module.css";
 interface OfferItem {
   id: string;
   priceDirams: string;
-  stockQty: string;
+  inStock: boolean;
   minOrderQty: string;
   leadTimeDays: number;
 }
@@ -102,12 +102,13 @@ export function ProductDetailView({
   const whatsappUrl = whatsappInquiryHref(
     `Здравствуйте! Интересует ${product.nameRu} (арт. ${product.sku})`,
   );
+  const requestHref = "/catalog/request?product=" + encodeURIComponent(name);
   const offer = offers[0];
-  const inStock = Boolean(offer && Number(offer.stockQty) >= Number(offer.minOrderQty));
+  const inStock = Boolean(offer?.inStock);
   const art = getArtVariant(category.slug, product.nameRu);
   useEffect(() => {
     const target = buyBoxRef.current;
-    if (!target || !inStock || typeof IntersectionObserver === "undefined") return;
+    if (!target || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry) return;
@@ -117,7 +118,7 @@ export function ProductDetailView({
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [inStock]);
+  }, [offer?.id]);
   async function add(event: MouseEvent<HTMLButtonElement>, destination: "cart" | "checkout") {
     if (!offer || !inStock || submitting.current) return;
     if (destination === "checkout" && added) {
@@ -287,7 +288,7 @@ export function ProductDetailView({
                 <strong>{formatTJS(offer.priceDirams)}</strong>
                 <span>/ {product.unit}</span>
               </div>
-              {inStock && (
+              {inStock ? (
                 <div className="product-actions-row">
                   <Button
                     variant="primary"
@@ -308,6 +309,17 @@ export function ProductDetailView({
                     {added ? <Check size={18} /> : <ShoppingCart size={18} />}
                     {added ? tr("Добавлено") : tr("В корзину")}
                   </Button>
+                </div>
+              ) : (
+                <div className={styles.request}>
+                  <span>{tr("Нет в наличии")}</span>
+                  <Link
+                    href={requestHref}
+                    prefetch={false}
+                    className="button button-primary buy-btn"
+                  >
+                    {tr("Заявка на товар")} <ArrowRight size={18} />
+                  </Link>
                 </div>
               )}
               {error && (
@@ -461,7 +473,7 @@ export function ProductDetailView({
       )}
       <RecentlyViewedSection excludeId={product.id} standaloneShell={false} />
       <AnimatePresence>
-        {offer && inStock && showStickyBuy && (
+        {offer && showStickyBuy && (
           <motion.div
             key="sticky-buy"
             className={styles.mobileStickyBuy}
@@ -475,15 +487,25 @@ export function ProductDetailView({
               <strong>{formatTJS(offer.priceDirams)}</strong>
               <span>/ {tr(product.unit)}</span>
             </div>
-            <Button
-              variant="primary"
-              className={styles.mobileStickyAction}
-              onClick={(event) => add(event, added ? "checkout" : "cart")}
-              loading={!!pending}
-              disabled={!!pending}
-            >
-              {added ? tr("К оформлению") : tr("В корзину")}
-            </Button>
+            {inStock ? (
+              <Button
+                variant="primary"
+                className={styles.mobileStickyAction}
+                onClick={(event) => add(event, added ? "checkout" : "cart")}
+                loading={!!pending}
+                disabled={!!pending}
+              >
+                {added ? tr("К оформлению") : tr("В корзину")}
+              </Button>
+            ) : (
+              <Link
+                href={requestHref}
+                prefetch={false}
+                className={`button button-primary ${styles.mobileStickyAction}`}
+              >
+                {tr("Заявка на товар")}
+              </Link>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

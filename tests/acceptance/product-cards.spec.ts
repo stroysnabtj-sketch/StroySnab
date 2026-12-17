@@ -16,3 +16,16 @@ test("product cards update the cart quantity without leaving the catalog", async
   await card.locator(".card-stepper button").first().click();
   await expect(plus).toBeVisible();
 });
+
+test("popular products expose a visible cart action on desktop and mobile", async ({ page }) => {
+  await page.goto("/");
+  const buttons = page.locator(".home-featured-top .cart-add-icon-btn");
+  await expect(buttons.first()).toBeVisible();
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const button of await buttons.all()) {
+      await expect(button.locator("svg.lucide-plus")).toBeVisible();
+      await expect(button).toBeEnabled();
+    }
+  }
+});

@@ -16,7 +16,7 @@ type Item = {
   qty: string;
   minOrderQty: string;
   subtotalDirams: string;
-  stockQty: string;
+  canIncrement: boolean;
   imageUrl?: string | null;
   categorySlug?: string | null;
 };
@@ -125,7 +125,7 @@ export function CartPanel({
                 <button
                   type="button"
                   aria-label={`Увеличить ${item.productName}`}
-                  disabled={!!pending || Number(item.qty) >= Number(item.stockQty)}
+                  disabled={!!pending || !item.canIncrement}
                   onClick={() =>
                     update(item, String(Math.round((Number(item.qty) + 1) * 1000) / 1000))
                   }

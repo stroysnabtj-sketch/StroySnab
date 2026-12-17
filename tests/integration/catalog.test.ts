@@ -62,6 +62,16 @@ describe("public catalog and pricing", () => {
     const validated = await validateImportRows(rows.slice(0, 5));
     expect(validated.every((row) => row.valid)).toBe(true);
   });
+  it("returns availability without publishing stock totals", async () => {
+    const [item] = (await listCatalog({ inStock: true, pageSize: 5 })).items;
+    const detail = await getPublicProduct(item.slug);
+    const [batch] = await getPublicProductsByIds([item.id], true);
+    for (const value of [item, detail?.offers[0], batch]) {
+      expect(value).toHaveProperty("inStock", true);
+      expect(value).not.toHaveProperty("stockQty");
+      expect(value).not.toHaveProperty("reservedQty");
+    }
+  });
   it("persists a guest cart and enforces stock", async () => {
     const db = await getDb();
     const [offer] = await db.select().from(supplierOffers).limit(1);
@@ -75,6 +85,8 @@ describe("public catalog and pricing", () => {
       const cart = await getCart(undefined, token);
       expect(cart.items).toHaveLength(1);
       expect(cart.items[0]).not.toHaveProperty("supplierPriceDirams");
+      expect(cart.items[0]).not.toHaveProperty("stockQty");
+      expect(cart.items[0].canIncrement).toBe(true);
       await expect(addCartItem({ offerId, qty: "100001", guestToken: token })).rejects.toThrow();
       if (cart.id) await db.delete(carts).where(eq(carts.id, cart.id));
     } finally {

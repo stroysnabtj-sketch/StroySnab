@@ -34,7 +34,8 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
       : name;
   const categoryName =
     locale === "tg" ? product.categoryNameTg?.trim() || product.categoryName : product.categoryName;
-  const inStock = Number(product.stockQty) >= Number(product.minOrderQty);
+  const inStock = product.inStock;
+  const requestHref = "/catalog/request?product=" + encodeURIComponent(name);
   const photo = product.imageUrl || product.imageKey;
   const image = photo || (home ? categoryPhoto(product.categorySlug, product.name) : null);
   const media = image ? (
@@ -131,7 +132,7 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
               )}
             </div>
           </div>
-          {inStock && product.offerId && (
+          {inStock && product.offerId ? (
             <div className="product-card-action-bar">
               <AddToCartButton
                 offerId={product.offerId}
@@ -139,6 +140,10 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
                 iconOnly
               />
             </div>
+          ) : (
+            <Link href={requestHref} prefetch={false} className={styles.request}>
+              {tr("Заявка на товар")}
+            </Link>
           )}
         </div>
       </div>
@@ -188,8 +193,12 @@ export function ProductCard({ product, home = false }: { product: PublicProduct;
                   <Scale size={16} aria-hidden="true" />
                   {isCompared ? tr("Убрать из сравнения") : tr("В сравнение")}
                 </button>
-                {inStock && product.offerId && (
+                {inStock && product.offerId ? (
                   <AddToCartButton offerId={product.offerId} minOrderQty={product.minOrderQty} />
+                ) : (
+                  <Link href={requestHref} prefetch={false} className="button button-primary">
+                    {tr("Заявка на товар")}
+                  </Link>
                 )}
                 <Link
                   className="button"
