@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               priceCurrency: "TJS",
               price: fromDirams(best.priceDirams),
               availability:
-                best && Number(best.stockQty) > 0
+                best?.inStock
                   ? "https://schema.org/InStock"
                   : "https://schema.org/OutOfStock",
             }

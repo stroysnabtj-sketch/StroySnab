@@ -102,7 +102,7 @@ export async function addCartItem(input: {
     if (total < minOrder)
       throw new ApiError(400, "minimum_order", `Минимальный заказ: ${offerRow.offer.minOrderQty}`);
     if (total > available)
-      throw new ApiError(409, "out_of_stock", `Доступно только ${offerRow.offer.stockQty}`);
+      throw new ApiError(409, "out_of_stock", "Количество превышает остаток");
     if (existing) {
       const [updated] = await tx
         .update(cartItems)
@@ -174,7 +174,8 @@ export async function getCart(userId?: string, guestToken?: string) {
       minOrderQty: row.offer.minOrderQty,
       priceDirams: price.priceDirams.toString(),
       subtotalDirams: price.subtotalDirams.toString(),
-      stockQty: (Number(row.offer.stockQty) - Number(row.offer.reservedQty)).toString(),
+      canIncrement: quantityMillis(row.item.qty) + 1000n <=
+        stockMillis(row.offer.stockQty) - stockMillis(row.offer.reservedQty),
       imageUrl: primaryImageByProduct.get(row.product.id) ?? null,
       categorySlug: row.categorySlug ?? null,
     };

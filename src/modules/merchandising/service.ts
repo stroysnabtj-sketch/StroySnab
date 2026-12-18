@@ -125,7 +125,7 @@ export async function getHomeCollections(): Promise<Record<HomeCollectionKind, P
       unit: detail.product.unit,
       priceDirams: offer.priceDirams,
       minOrderQty: offer.minOrderQty,
-      stockQty: offer.stockQty,
+      inStock: offer.inStock,
       offerId: offer.id,
       offerCount: detail.offers.length,
       leadTimeDays: offer.leadTimeDays,

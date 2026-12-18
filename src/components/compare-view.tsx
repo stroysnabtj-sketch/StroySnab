@@ -229,7 +229,7 @@ export function CompareView() {
                   {items.map((product) => {
                     const name =
                       locale === "tg" ? product.nameTg?.trim() || product.name : product.name;
-                    const inStock = Number(product.stockQty) >= Number(product.minOrderQty);
+                    const inStock = product.inStock;
                     const image = product.imageUrl || product.imageKey;
                     return (
                       <th key={product.id} className="compare-product-col">
@@ -375,7 +375,7 @@ export function CompareView() {
                   if (!product) return null;
                   const name =
                     locale === "tg" ? product.nameTg?.trim() || product.name : product.name;
-                  const inStock = Number(product.stockQty) >= Number(product.minOrderQty);
+                  const inStock = product.inStock;
                   const image = product.imageUrl || product.imageKey;
                   return (
                     <article key={`mobile-${side}-${product.id}`} className="compare-mobile-card">

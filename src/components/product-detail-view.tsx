@@ -13,7 +13,6 @@ import {
   MessageCircle,
   Scale,
   ShoppingCart,
-  Truck,
 } from "lucide-react";
 import { ProductArt, getArtVariant } from "@/components/product-art";
 import { ProductCard } from "@/components/product-card";
@@ -34,7 +33,7 @@ import styles from "./product-detail.module.css";
 interface OfferItem {
   id: string;
   priceDirams: string;
-  stockQty: string;
+  inStock: boolean;
   minOrderQty: string;
   leadTimeDays: number;
 }
@@ -91,7 +90,7 @@ export function ProductDetailView({
   const [added, setAdded] = useState(false);
   const [error, setError] = useState("");
   const [showStickyBuy, setShowStickyBuy] = useState(false);
-  const buyBoxRef = useRef<HTMLDivElement>(null);
+  const topPriceRef = useRef<HTMLDivElement>(null);
   const favoriteIds = useFavoriteIds();
   const compareIds = useCompareIds();
   const isFavorite = favoriteIds.includes(product.id);
@@ -102,22 +101,44 @@ export function ProductDetailView({
   const whatsappUrl = whatsappInquiryHref(
     `Здравствуйте! Интересует ${product.nameRu} (арт. ${product.sku})`,
   );
+  const requestHref = "/catalog/request?product=" + encodeURIComponent(name);
   const offer = offers[0];
-  const inStock = Boolean(offer && Number(offer.stockQty) >= Number(offer.minOrderQty));
+  const inStock = Boolean(offer?.inStock);
   const art = getArtVariant(category.slug, product.nameRu);
   useEffect(() => {
-    const target = buyBoxRef.current;
-    if (!target || !inStock || typeof IntersectionObserver === "undefined") return;
+    const price = topPriceRef.current;
+    if (!price) return;
+    const bars = Array.from(
+      document.querySelectorAll<HTMLElement>(".mobile-bottom-nav, .compare-bar"),
+    );
+    const update = () => {
+      const offset = Math.max(
+        0,
+        ...bars.map((bar) =>
+          bar.offsetHeight ? window.innerHeight - bar.getBoundingClientRect().top : 0,
+        ),
+      );
+      price
+        .closest<HTMLElement>(".product-detail-page")
+        ?.style.setProperty("--buy-offset", offset + 8 + "px");
+    };
+    const sizes = new ResizeObserver(update);
+    bars.forEach((bar) => sizes.observe(bar));
+    update();
+    window.addEventListener("resize", update);
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry) return;
-        setShowStickyBuy(!entry.isIntersecting);
+        if (entry) setShowStickyBuy(entry.boundingClientRect.top < 0 && !entry.isIntersecting);
       },
-      { threshold: 0.05 },
+      { rootMargin: "-60px 0px 0px" },
     );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [inStock]);
+    observer.observe(price);
+    return () => {
+      observer.disconnect();
+      sizes.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [offer?.id, compareIds.length]);
   async function add(event: MouseEvent<HTMLButtonElement>, destination: "cart" | "checkout") {
     if (!offer || !inStock || submitting.current) return;
     if (destination === "checkout" && added) {
@@ -170,7 +191,7 @@ export function ProductDetailView({
           <div className={styles.titleRow}>
             <h1 className="product-info-title">{name}</h1>
             {offer && (
-              <div className={styles.topPrice}>
+              <div ref={topPriceRef} className={styles.topPrice}>
                 <strong>{formatTJS(offer.priceDirams)}</strong>
                 <span>/ {tr(product.unit)}</span>
               </div>
@@ -282,12 +303,18 @@ export function ProductDetailView({
         </div>
         <div className="product-info">
           {offer ? (
-            <div className="product-buy" ref={buyBoxRef}>
+            <div className="product-buy">
               <div className="product-price">
                 <strong>{formatTJS(offer.priceDirams)}</strong>
-                <span>/ {product.unit}</span>
+                <span>/ {tr(product.unit)}</span>
+                {inStock && (
+                  <span className={styles.available}>
+                    <Check size={15} aria-hidden="true" />
+                    {tr("В наличии")}
+                  </span>
+                )}
               </div>
-              {inStock && (
+              {inStock ? (
                 <div className="product-actions-row">
                   <Button
                     variant="primary"
@@ -309,6 +336,17 @@ export function ProductDetailView({
                     {added ? tr("Добавлено") : tr("В корзину")}
                   </Button>
                 </div>
+              ) : (
+                <div className={styles.request}>
+                  <span>{tr("Нет в наличии")}</span>
+                  <Link
+                    href={requestHref}
+                    prefetch={false}
+                    className="button button-primary buy-btn"
+                  >
+                    {tr("Заявка на товар")} <ArrowRight size={18} />
+                  </Link>
+                </div>
               )}
               {error && (
                 <p className="form-alert" role="alert">
@@ -325,26 +363,20 @@ export function ProductDetailView({
                   Перейти в корзину <ArrowRight size={16} />
                 </Link>
               )}
-              <div className="product-delivery-note">
-                <Truck size={19} />
-                <div>
-                  <strong>Доставка или самовывоз</strong>
-                  <span>Условия и стоимость — при оформлении</span>
-                </div>
-              </div>
             </div>
           ) : (
             <p className={styles.unavailable}>{tr("Нет в продаже")}</p>
           )}
-          <div className="product-secondary-tools">
+          <div className={styles.support}>
             <a
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="product-tool-btn"
+              className={styles.supportLink}
             >
-              <MessageCircle size={16} aria-hidden="true" />
-              <span>{tr("Спросить в WhatsApp")}</span>
+              <MessageCircle size={21} aria-hidden="true" />
+              <strong>{tr("Спросить в WhatsApp")}</strong>
+              <ArrowRight size={17} aria-hidden="true" />
             </a>
           </div>
           {previewAttributes.length > 0 && (
@@ -461,11 +493,11 @@ export function ProductDetailView({
       )}
       <RecentlyViewedSection excludeId={product.id} standaloneShell={false} />
       <AnimatePresence>
-        {offer && inStock && showStickyBuy && (
+        {offer && showStickyBuy && (
           <motion.div
             key="sticky-buy"
             className={styles.mobileStickyBuy}
-            data-with-compare={compareIds.length > 0 || undefined}
+            data-product-purchase=""
             initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? { opacity: 0 } : { opacity: 0, y: 24 }}
@@ -475,15 +507,25 @@ export function ProductDetailView({
               <strong>{formatTJS(offer.priceDirams)}</strong>
               <span>/ {tr(product.unit)}</span>
             </div>
-            <Button
-              variant="primary"
-              className={styles.mobileStickyAction}
-              onClick={(event) => add(event, added ? "checkout" : "cart")}
-              loading={!!pending}
-              disabled={!!pending}
-            >
-              {added ? tr("К оформлению") : tr("В корзину")}
-            </Button>
+            {inStock ? (
+              <Button
+                variant="primary"
+                className={styles.mobileStickyAction}
+                onClick={(event) => add(event, added ? "checkout" : "cart")}
+                loading={!!pending}
+                disabled={!!pending}
+              >
+                {added ? tr("К оформлению") : tr("В корзину")}
+              </Button>
+            ) : (
+              <Link
+                href={requestHref}
+                prefetch={false}
+                className={`button button-primary ${styles.mobileStickyAction}`}
+              >
+                {tr("Заявка на товар")}
+              </Link>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
