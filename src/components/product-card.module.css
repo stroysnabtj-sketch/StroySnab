@@ -30,36 +30,8 @@
   height: 40px;
   box-shadow: none;
 }
-.tile :global(.product-card-footer:has(.card-stepper)) {
-  display: flex !important;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-.tile :global(.product-card-action-bar:has(.card-stepper)) {
-  width: auto !important;
-}
-.tile :global(.card-stepper) {
-  display: flex;
-  align-items: center;
-  background: #074089;
-  color: white;
-  border-radius: 30px;
-  font-weight: 700;
-  transform-origin: right;
-}
-.tile :global(.card-stepper button) {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  background: transparent;
-  color: inherit;
-  border: none;
-  cursor: pointer;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .tile :global(.card-stepper),
+  .tile :global(.cart-add-icon-btn[data-added] svg),
   .tile :global(.is-active .product-favorite-heart) {
     animation: reveal 0.24s ease-out;
   }

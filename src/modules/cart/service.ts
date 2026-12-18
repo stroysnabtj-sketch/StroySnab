@@ -262,15 +262,13 @@ export async function fillCustomerCart(
   });
 }
 
-export async function getCartCount(userId?: string, guestToken?: string): Promise<number> {
-  if (!userId && !guestToken) return 0;
+export async function getCartOfferIds(userId?: string, guestToken?: string): Promise<string[]> {
+  if (!userId && !guestToken) return [];
   const { db, cart } = await findCart(userId, guestToken);
-  if (!cart) return 0;
-  const [row] = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(cartItems)
+  if (!cart) return [];
+  const rows = await db.select({ id: cartItems.offerId }).from(cartItems)
     .where(eq(cartItems.cartId, cart.id));
-  return row.count;
+  return rows.map(row => row.id);
 }
 export async function updateCartItem(input: {
   itemId: string;

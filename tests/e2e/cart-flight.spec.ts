@@ -16,7 +16,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".product-card").first()).toBeVisible();
 });
 
-test("successful add flies a copy and keeps the original card", async ({ page }) => {
+test("successful add shows a check and keeps the original card", async ({ page }) => {
   let posts = 0;
   await page.route("**/api/public/cart/items", async (route) => {
     posts++;
@@ -29,12 +29,8 @@ test("successful add flies a copy and keeps the original card", async ({ page })
   const card = button.locator("xpath=ancestor::article");
   const title = await card.locator("h3").textContent();
   await button.click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as typeof window & { cartFlights: number }).cartFlights),
-    )
-    .toBe(1);
-  await expect(page.locator("[data-cart-flight]")).toHaveCount(1);
+  await expect(page.locator(".cart-add-icon-btn .lucide-check")).toHaveCount(1);
+  expect(await page.evaluate(() => (window as typeof window & { cartFlights: number }).cartFlights)).toBe(0);
   await expect(
     page
       .locator("main .product-card")
@@ -64,7 +60,7 @@ test("failed add produces no flight", async ({ page }) => {
   ).toBe(0);
 });
 
-test("rapid different cards create one mutation and one independent flight per card", async ({
+test("rapid different cards create one mutation and one check per card", async ({
   page,
 }) => {
   let posts = 0;
@@ -72,16 +68,11 @@ test("rapid different cards create one mutation and one independent flight per c
     posts++;
     await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
   });
-  const buttons = page
-    .locator(".product-card")
-    .getByRole("button", { name: "В корзину", exact: true });
+  const buttons = page.locator(".product-card .cart-add-icon-btn");
   await buttons.nth(0).click();
   await buttons.nth(1).click();
-  await expect
-    .poll(() =>
-      page.evaluate(() => (window as typeof window & { cartFlights: number }).cartFlights),
-    )
-    .toBe(2);
+  await expect(page.locator(".cart-add-icon-btn .lucide-check")).toHaveCount(2);
+  expect(await page.evaluate(() => (window as typeof window & { cartFlights: number }).cartFlights)).toBe(0);
   await expect(page.locator("[data-cart-flight]")).toHaveCount(0);
   expect(posts).toBe(2);
 });
@@ -98,7 +89,7 @@ test("reduced motion skips the copy while the cart request succeeds", async ({ p
     .getByRole("button", { name: "В корзину", exact: true })
     .first()
     .click();
-  await expect(page.getByRole("status").filter({ hasText: "Товар добавлен" })).toBeVisible();
+  await expect(page.locator(".cart-add-icon-btn .lucide-check").first()).toBeVisible();
   expect(posts).toBe(1);
   expect(
     await page.evaluate(() => (window as typeof window & { cartFlights: number }).cartFlights),

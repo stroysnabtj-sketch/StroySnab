@@ -156,6 +156,7 @@ export function CheckoutView({
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error?.message ?? tr("Не удалось оформить заказ"));
+      window.dispatchEvent(new Event("cartUpdated"));
       router.push(`/orders/${data.id}`);
       router.refresh();
     } catch (err) {
