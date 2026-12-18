@@ -33,17 +33,17 @@ export function CartPanel({
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const router = useRouter();
   useEffect(() => {
-    setDrafts(Object.fromEntries(initialItems.map((i) => [i.id, i.qty])));
+    setDrafts(Object.fromEntries(initialItems.map((i) => [i.id, String(Number(i.qty))])));
   }, [initialItems]);
   async function update(item: Item, value: string) {
     if (pending) return;
     const qty = value.trim().replace(",", ".");
     if (!/^\d+(?:\.\d{1,3})?$/.test(qty)) {
       setError(tr("Укажите количество: не больше трёх знаков после запятой."));
-      setDrafts((d) => ({ ...d, [item.id]: item.qty }));
+      setDrafts((d) => ({ ...d, [item.id]: String(Number(item.qty)) }));
       return;
     }
-    if (qty === item.qty) return;
+    if (Number(qty) === Number(item.qty)) return;
     setPending(item.id);
     setError("");
     try {
@@ -60,7 +60,7 @@ export function CartPanel({
       router.refresh();
     } catch (e) {
       setError(e instanceof Error ? e.message : tr("Проверьте подключение к интернету"));
-      setDrafts((d) => ({ ...d, [item.id]: item.qty }));
+      setDrafts((d) => ({ ...d, [item.id]: String(Number(item.qty)) }));
     } finally {
       setPending("");
     }
@@ -111,7 +111,7 @@ export function CartPanel({
                 </button>
                 <input
                   aria-label={`Количество ${item.productName}`}
-                  value={drafts[item.id] ?? item.qty}
+                  value={drafts[item.id] ?? String(Number(item.qty))}
                   onChange={(e) => setDrafts((d) => ({ ...d, [item.id]: e.target.value }))}
                   onBlur={(e) => {
                     if (e.target.value !== item.qty) void update(item, e.target.value);
