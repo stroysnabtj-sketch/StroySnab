@@ -1,4 +1,5 @@
 "use client";
+import { syncCart } from "./cart-membership";
 import { BrandMark } from "./brand-mark";
 import { useLocale } from "@/i18n/provider";
 import { LanguageSwitch } from "./language-switch";
@@ -71,11 +72,18 @@ export function SiteHeader({ className = "" }: { className?: string }) {
   }, [searchPinned]);
   const [session, setSession] = useState<{ role?: string; cartCount?: number }>({});
   useEffect(() => {
-    const controller = new AbortController();
+    let controller = new AbortController();
     const refresh = () => {
+      controller.abort();
+      controller = new AbortController();
+      const { signal } = controller;
       fetch("/api/auth/me", { signal: controller.signal, cache: "no-store" })
         .then((r) => (r.ok ? r.json() : {}))
-        .then(setSession)
+        .then((data: { role?: string; cartCount?: number; cartOfferIds?: string[] }) => {
+          if (signal.aborted) return;
+          setSession(data);
+          if (Array.isArray(data.cartOfferIds)) syncCart(data.cartOfferIds);
+        })
         .catch(() => {});
     };
     refresh();

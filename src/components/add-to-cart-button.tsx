@@ -1,9 +1,10 @@
 "use client";
 import { useLocale } from "@/i18n/provider";
-import { Check, Minus, Plus, ShoppingCart } from "lucide-react";
+import { Check, Plus, ShoppingCart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Button, Toast } from "@/components/ui";
+import { useInCart } from "./cart-membership";
 import { flyToCart } from "./cart-flight";
 
 export function AddToCartButton({
@@ -20,46 +21,7 @@ export function AddToCartButton({
   iconOnly?: boolean;
 }) {
   const { tr } = useLocale();
-  const [line, setLine] = useState<{ id: string; qty: string } | null>(null);
-  useEffect(() => {
-    if (!iconOnly) return;
-    const reset = (event: Event) => {
-      if (event instanceof CustomEvent && event.detail?.offerId) {
-        if (event.detail.offerId === offerId) setLine(event.detail.item);
-      } else setLine(null);
-    };
-    window.addEventListener("cartUpdated", reset);
-    window.addEventListener("pageshow", reset);
-    return () => {
-      window.removeEventListener("cartUpdated", reset);
-      window.removeEventListener("pageshow", reset);
-    };
-  }, [offerId, iconOnly]);
-  async function decrease() {
-    if (!line || submitting.current) return;
-    submitting.current = true;
-    setPending(true);
-    setError("");
-    const qty = Math.round((Number(line.qty) - Number(minOrderQty)) * 1000) / 1000;
-    const remove = qty <= 0;
-    const nextQty = String(Math.max(qty, Number(minOrderQty)));
-    try {
-      const response = await fetch("/api/public/cart/items/" + line.id, {
-        method: remove ? "DELETE" : "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: remove ? undefined : JSON.stringify({ qty: nextQty }),
-      });
-      if (!response.ok) throw new Error();
-      const item = remove ? null : { ...line, qty: nextQty };
-      window.dispatchEvent(new CustomEvent("cartUpdated", { detail: { offerId, item } }));
-      router.refresh();
-    } catch {
-      setError(tr("Не удалось изменить количество"));
-    } finally {
-      submitting.current = false;
-      setPending(false);
-    }
-  }
+  const inCart = useInCart(offerId);
   const [pending, setPending] = useState(false);
   const [added, setAdded] = useState(false);
   const submitting = useRef(false);
@@ -101,8 +63,10 @@ export function AddToCartButton({
       setAdded(true);
       if (addedTimer.current) window.clearTimeout(addedTimer.current);
       addedTimer.current = window.setTimeout(() => setAdded(false), 900);
-      setMessage(tr("Товар добавлен в корзину"));
-      flyToCart(source, button);
+      if (!iconOnly) {
+        setMessage(tr("Товар добавлен в корзину"));
+        flyToCart(source, button);
+      }
       window.dispatchEvent(
         new CustomEvent("cartUpdated", { detail: { offerId, item: data?.item ?? null } }),
       );
@@ -115,40 +79,21 @@ export function AddToCartButton({
     }
   }
 
-  const actionLabel = disabled ? tr("Нет в наличии") : tr("В корзину");
+  const checked = iconOnly && (inCart || added);
+  const actionLabel = checked ? tr("Корзина") : disabled ? tr("Нет в наличии") : tr("В корзину");
   return (
     <>
-      {iconOnly && line ? (
-        <div className="card-stepper">
-          <button
-            type="button"
-            disabled={disabled || pending}
-            onClick={decrease}
-            aria-label={tr("Уменьшить количество")}
-          >
-            <Minus size={16} />
-          </button>
-          <span aria-live="polite">{Number(line.qty)}</span>
-          <button
-            type="button"
-            disabled={disabled || pending}
-            onClick={add}
-            aria-label={tr("Увеличить количество")}
-          >
-            <Plus size={16} />
-          </button>
-        </div>
-      ) : iconOnly ? (
+      {iconOnly ? (
         <button
           type="button"
-          onClick={add}
+          onClick={checked ? () => router.push("/cart") : add}
           disabled={disabled || pending}
-          data-added={added || undefined}
+          data-added={checked || undefined}
           className="button button-primary cart-add-icon-btn"
           aria-label={actionLabel}
           title={actionLabel}
         >
-          {added ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+          {checked ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
         </button>
       ) : (
         <Button

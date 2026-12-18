@@ -1,20 +1,19 @@
 import { expect, test } from "@playwright/test";
 
-test("product cards update the cart quantity without leaving the catalog", async ({ page }) => {
+test("product cards show a stable check mark without leaving the catalog", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/catalog?q=" + encodeURIComponent("цемент"));
   const card = page.locator(".product-card:has(.product-card-action-bar)").first();
   const plus = card.locator(".cart-add-icon-btn");
+  const before = await plus.boundingBox();
   await plus.click();
-  const qty = card.locator(".card-stepper span");
-  await expect(qty).toBeVisible();
-  const min = Number(await qty.textContent());
-  await card.locator(".card-stepper button").last().click();
-  await expect(qty).toHaveText(String(min * 2));
-  await card.locator(".card-stepper button").first().click();
-  await expect(qty).toHaveText(String(min));
-  await card.locator(".card-stepper button").first().click();
-  await expect(plus).toBeVisible();
+  await expect(plus.locator(".lucide-check")).toBeVisible();
+  await expect(card.locator(".card-stepper")).toHaveCount(0);
+  expect((await plus.boundingBox())?.width).toBe(before?.width);
+  await page.reload();
+  await expect(plus.locator(".lucide-check")).toBeVisible();
+  await plus.click();
+  await expect(page).toHaveURL(/cart$/);
 });
 
 test("popular products expose a visible cart action on desktop and mobile", async ({ page }) => {

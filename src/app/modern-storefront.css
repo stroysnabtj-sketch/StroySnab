@@ -1023,8 +1023,7 @@ body:has(.site-header) .empty {
 }
 
 .product-card .product-card-action-bar .button.cart-add-icon-btn[data-added="true"] {
-  background: #0d7a4e !important;
-  transform: scale(1.06);
+  background: #074089 !important;
 }
 
 .product-card .product-card-action-bar .button.cart-add-icon-btn:hover:not(:disabled) {
@@ -1401,9 +1400,8 @@ body:has(.site-header) .empty {
   position: relative;
   width: 82px;
   height: 82px;
-  border-radius: 14px;
-  background: #f2f5f9;
-  border: 1px solid rgba(16, 47, 87, 0.05);
+  border: 0;
+  background: white;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -1412,7 +1410,11 @@ body:has(.site-header) .empty {
 
 .cart-item-thumb img {
   object-fit: contain;
-  padding: 8px;
+  padding: 0;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cart-item-thumb img { transition: transform 160ms ease; }
+  .cart-item-thumb:hover img { transform: scale(1.04); }
 }
 
 .cart-item-thumb svg {
